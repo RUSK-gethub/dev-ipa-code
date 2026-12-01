@@ -1,0 +1,36 @@
+name: Feature request
+description: Suggest a feature or improvement
+title: "[Feature]: "
+labels:
+  - enhancement
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or use case
+      description: What should the project make possible?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior
+      description: Describe the expected CLI, GUI, or documentation behavior
+    validations:
+      required: true
+  - type: textarea
+    id: boundaries
+    attributes:
+      label: Windows and Apple toolchain impact
+      description: |
+        Note any dependency on Apple SDKs, signing, notarization, or device
+        installation. Do not propose bypassing platform security controls.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I checked the roadmap and existing issues
+          required: true
+        - label: This request does not rely on bypassing Apple signing or device controls
+          required: true

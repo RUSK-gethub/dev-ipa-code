@@ -1,0 +1,56 @@
+name: Bug report
+description: Report a reproducible problem with Dev ipa code
+title: "[Bug]: "
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not include Apple certificates, provisioning profiles, private keys,
+        passwords, or tokens. Use the private security flow for vulnerabilities.
+  - type: input
+    id: version
+    attributes:
+      label: dsap version
+      description: Output of `dsap --version`
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version
+      description: Windows 10/11 edition and build number
+    validations:
+      required: true
+  - type: input
+    id: python
+    attributes:
+      label: Python version
+      description: Output of `python --version`
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: Command and expected behavior
+      description: Exact command, expected result, and actual result
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Relevant output, with secrets removed
+      render: text
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I am not reporting a security vulnerability publicly
+          required: true
+        - label: I used a current version and reproduced the problem
+          required: true
+        - label: I removed secrets and personal data from logs
+          required: true

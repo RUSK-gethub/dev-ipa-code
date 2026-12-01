@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security report
+    url: https://github.com/RUSK-gethub/dev-ipa-code/security
+    about: Report vulnerabilities privately, not in a public issue.
+  - name: Project documentation
+    url: https://github.com/RUSK-gethub/dev-ipa-code/blob/main/docs/README.md
+    about: Read the current status, CLI reference, and limitations.

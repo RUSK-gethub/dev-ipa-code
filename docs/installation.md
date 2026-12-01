@@ -1,0 +1,52 @@
+# Installation
+
+## v0.1: source installation
+
+No Windows installer or portable release is published yet.
+
+```powershell
+git clone https://github.com/RUSK-gethub/dev-ipa-code.git
+cd dev-ipa-code
+py -3.11 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -e ".[dev]"
+.\.venv\Scripts\dsap.exe --help
+```
+
+For a runtime-only install, omit `[dev]`:
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -e .
+```
+
+## Using `dsap` from the project environment
+
+```powershell
+.\.venv\Scripts\dsap.exe --version
+.\.venv\Scripts\dsap.exe doctor
+```
+
+To make the command available in a shell session:
+
+```powershell
+$env:PATH = "$PWD\.venv\Scripts;$env:PATH"
+dsap --version
+```
+
+## Uninstall
+
+```powershell
+.\.venv\Scripts\python.exe -m pip uninstall dev-ipa-code
+```
+
+Delete the `.venv` directory to remove the isolated environment.
+
+## Planned distribution
+
+Phase 13 plans:
+
+- `Dev-ipa-code-Setup.exe`
+- `Dev-ipa-code-Portable.zip`
+- `checksums.txt`
+- installer validation for clean install, upgrade, uninstall, PATH, CLI, and GUI
+
+None of these artifacts exist yet. Do not link to placeholder releases.

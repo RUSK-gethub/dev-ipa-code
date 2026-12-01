@@ -1,0 +1,253 @@
+"""Environment checks used by ``dsap doctor`` and ``dsap report``."""
+
+from __future__ import annotations
+
+import os
+import platform
+import shutil
+import struct
+import sys
+import tempfile
+from dataclasses import asdict, dataclass
+from pathlib import Path
+from typing import Literal, TypeAlias
+
+from dsap.compilers import get_adapters
+from dsap.config import LoadedProject
+from dsap.core.fs import format_size
+from dsap.utils.process import CommandError, run_command
+
+CheckStatus: TypeAlias = Literal["ok", "warn", "fail", "info"]
+
+
+@dataclass(frozen=True)
+class CheckResult:
+    key: str
+    status: CheckStatus
+    label: str
+    detail: str
+
+    def to_dict(self) -> dict[str, str]:
+        return asdict(self)
+
+
+def _windows_name_and_build() -> tuple[str, int]:
+    if platform.system() != "Windows":
+        return platform.system(), 0
+    try:
+        build = int(platform.version().split(".")[2])
+    except (IndexError, ValueError):
+        build = 0
+    name = "Windows 11" if build >= 22000 else "Windows 10"
+    return name, build
+
+
+def _python_check() -> CheckResult:
+    version = platform.python_version()
+    bits = struct.calcsize("P") * 8
+    implementation = platform.python_implementation()
+    ok = sys.version_info >= (3, 11)
+    return CheckResult(
+        key="python",
+        status="ok" if ok else "fail",
+        label="Python",
+        detail=f"{implementation} {version} ({bits}-bit) at {sys.executable}",
+    )
+
+
+def _git_check() -> CheckResult:
+    executable = shutil.which("git")
+    if executable is None:
+        return CheckResult(
+            key="git",
+            status="warn",
+            label="Git",
+            detail="not found on PATH",
+        )
+    try:
+        version = run_command((executable, "--version"), timeout=5.0).first_line
+    except CommandError as exc:
+        return CheckResult(
+            key="git",
+            status="warn",
+            label="Git",
+            detail=f"found at {executable}, but version lookup failed: {exc.message}",
+        )
+    return CheckResult(
+        key="git",
+        status="ok",
+        label="Git",
+        detail=f"{version} at {executable}",
+    )
+
+
+def _powershell_check() -> CheckResult:
+    executable = shutil.which("pwsh") or shutil.which("powershell")
+    if executable is None:
+        return CheckResult(
+            key="powershell",
+            status="warn",
+            label="PowerShell",
+            detail="not found on PATH",
+        )
+    return CheckResult(
+        key="powershell",
+        status="info",
+        label="PowerShell",
+        detail=f"found at {executable} (integrated terminal is planned, not implemented in v0.1)",
+    )
+
+
+def _apple_toolchain_check() -> CheckResult:
+    found = [tool for tool in ("xcrun", "xcodebuild") if shutil.which(tool)]
+    sdkroot = os.environ.get("SDKROOT")
+    if found or sdkroot:
+        entries = ", ".join(found + ([f"SDKROOT={sdkroot}"] if sdkroot else []))
+        return CheckResult(
+            key="apple_toolchain",
+            status="info",
+            label="Apple toolchain",
+            detail=f"entries found ({entries}); iOS SDK, signing, and device install are not verified",
+        )
+    return CheckResult(
+        key="apple_toolchain",
+        status="warn",
+        label="Apple toolchain",
+        detail=(
+            "iOS SDK / xcrun / xcodebuild not found. This is expected on Windows; "
+            "real iOS builds and signing require Apple tooling."
+        ),
+    )
+
+
+def _project_check(
+    project: LoadedProject | None,
+    project_error: str | None,
+) -> CheckResult:
+    if project_error is not None:
+        return CheckResult(
+            key="project",
+            status="fail",
+            label="Project configuration",
+            detail=project_error,
+        )
+    if project is None:
+        return CheckResult(
+            key="project",
+            status="warn",
+            label="Project configuration",
+            detail="No dsap.toml found from the current directory upward",
+        )
+    return CheckResult(
+        key="project",
+        status="ok",
+        label="Project configuration",
+        detail=(
+            f"{project.config.project.name} "
+            f"(bundle {project.config.project.bundle_id}) at {project.config_path}"
+        ),
+    )
+
+
+def _writable_check(path: Path) -> CheckResult:
+    try:
+        descriptor, temporary = tempfile.mkstemp(prefix=".dsap-write-test-", dir=path)
+        try:
+            os.close(descriptor)
+        finally:
+            Path(temporary).unlink(missing_ok=True)
+    except OSError as exc:
+        return CheckResult(
+            key="writable",
+            status="fail",
+            label="Write access",
+            detail=f"cannot write to {path}: {exc}",
+        )
+    return CheckResult(
+        key="writable",
+        status="ok",
+        label="Write access",
+        detail=str(path),
+    )
+
+
+def _disk_check(path: Path) -> CheckResult:
+    try:
+        usage = shutil.disk_usage(path)
+    except OSError as exc:
+        return CheckResult(
+            key="disk",
+            status="warn",
+            label="Disk space",
+            detail=f"could not read disk usage for {path}: {exc}",
+        )
+    return CheckResult(
+        key="disk",
+        status="info",
+        label="Disk space",
+        detail=(
+            f"{format_size(usage.free)} free of {format_size(usage.total)} on {path.anchor or path}"
+        ),
+    )
+
+
+def _compiler_checks() -> list[CheckResult]:
+    checks: list[CheckResult] = []
+    for adapter in get_adapters():
+        executable = adapter.executable_path
+        if executable is None:
+            checks.append(
+                CheckResult(
+                    key=f"compiler.{adapter.adapter_id}",
+                    status="warn",
+                    label=adapter.display_name,
+                    detail=f"not found (looked for: {', '.join(adapter.executable_names)})",
+                )
+            )
+            continue
+
+        version = adapter.get_version() or "version unavailable"
+        checks.append(
+            CheckResult(
+                key=f"compiler.{adapter.adapter_id}",
+                status="info",
+                label=adapter.display_name,
+                detail=(f"{version} at {executable}; iOS compilation is not verified in v0.1"),
+            )
+        )
+    return checks
+
+
+def collect_checks(
+    project: LoadedProject | None = None,
+    project_error: str | None = None,
+) -> list[CheckResult]:
+    """Collect all v0.1 environment checks in display order."""
+
+    name, build = _windows_name_and_build()
+    checks: list[CheckResult] = [
+        CheckResult(
+            key="os",
+            status="ok" if platform.system() == "Windows" else "warn",
+            label="Operating system",
+            detail=(f"{name} (build {build})" if build else f"{name} {platform.release()}"),
+        ),
+        _python_check(),
+        _git_check(),
+        _powershell_check(),
+        _apple_toolchain_check(),
+        _project_check(project, project_error),
+    ]
+
+    writable_root = project.root if project is not None else Path.cwd()
+    checks.append(_writable_check(writable_root))
+    checks.append(_disk_check(writable_root))
+    checks.extend(_compiler_checks())
+    return checks
+
+
+def summarise(checks: list[CheckResult]) -> dict[str, int]:
+    summary = {"ok": 0, "warn": 0, "fail": 0, "info": 0}
+    for check in checks:
+        summary[check.status] += 1
+    return summary

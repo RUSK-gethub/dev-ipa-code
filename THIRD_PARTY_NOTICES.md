@@ -1,0 +1,59 @@
+# Third-Party Notices
+
+Dev ipa code is licensed under **GPL-3.0-only**. This file records third-party
+components used by the project. Full license texts are stored under
+`THIRD_PARTY_LICENSES/`.
+
+This inventory is a preliminary compliance record, not legal advice. Verify the
+final bundled dependency set again before publishing a release artifact.
+
+## Runtime dependencies
+
+These packages are required by the `dsap` CLI and are installed by pip. They are
+not vendored into the source tree.
+
+| Name | Version | License (SPDX) | Source | Usage | Distribution |
+|---|---|---|---|---|---|
+| pydantic | 2.14.4 | MIT | https://github.com/pydantic/pydantic | configuration models and validation | external dependency |
+| pydantic-core | 2.50.5 | MIT | https://github.com/pydantic/pydantic-core | pydantic runtime | external dependency |
+| annotated-types | 0.8.0 | MIT | https://github.com/annotated-types/annotated-types | pydantic typing support | external dependency |
+| typing-extensions | 4.16.0 | PSF-2.0 | https://github.com/python/typing_extensions | typing backports | external dependency |
+| typing-inspection | 0.4.5 | MIT | https://github.com/pydantic/typing-inspection | pydantic introspection | external dependency |
+
+Compatibility assessment: MIT and PSF-2.0 are permissive licenses compatible
+with distributing this project under GPL-3.0-only, provided copyright and
+license notices are preserved. `THIRD_PARTY_LICENSES/` contains the license texts
+shipped with the installed distributions.
+
+## Development-only tooling
+
+The following tools are used to build and test the project and are not declared
+as runtime dependencies. They are not included in the `dsap` wheel.
+
+| Name | Version | License (SPDX) | Usage |
+|---|---|---|---|
+| pytest | 9.2.0 | MIT | unit and integration tests |
+| pytest-cov | 7.1.0 | MIT | coverage reporting |
+| coverage | 7.18.0 | Apache-2.0 | coverage engine |
+| mypy | 2.4.1 | MIT | static type checking |
+| ruff | 0.17.6 | MIT | linting and formatting |
+| build | 1.6.1 | MIT | wheel and sdist builds |
+| setuptools | 80.10.2 | MIT | build backend |
+| wheel | 0.48.0 | MIT | wheel tooling |
+
+## Optional GUI dependency (not bundled in v0.1)
+
+PySide6 is planned for the GUI phase. It is **not installed or bundled** in
+v0.1. Qt for Python is offered under LGPL-3.0, GPL-3.0, or commercial terms.
+Before distributing a GUI build, review the chosen Qt licensing path, dynamic
+linking requirements, notices, and relinking obligations.
+
+## Assets
+
+No third-party fonts, icons, or images are included in v0.1.
+
+## Reporting a notice issue
+
+If a required copyright or license notice is missing, open an issue at
+https://github.com/RUSK-gethub/dev-ipa-code/issues with the component name and
+the source of the file.

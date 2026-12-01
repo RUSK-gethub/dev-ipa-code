@@ -1,0 +1,42 @@
+# Security Policy
+
+## Supported versions
+
+The `0.1.x` development line is the only line currently receiving security
+attention. No release artifacts are published yet.
+
+## Reporting a vulnerability
+
+Please do not open a public issue for a suspected vulnerability. Use the
+repository's private security reporting flow:
+
+- https://github.com/RUSK-gethub/dev-ipa-code/security
+
+If private advisories are unavailable, open an issue that describes the impact
+without including credentials, personal data, or a working exploit, and request
+a private channel.
+
+## Scope
+
+Relevant areas include:
+
+- `dsap.toml` parsing and validation
+- path traversal and unsafe filesystem cleanup
+- external-process invocation and argument handling
+- extension loading and permissions (planned)
+- handling of untrusted IPA archives (planned)
+- release checksum generation and distribution (planned)
+
+## Boundaries
+
+- Dev ipa code does not bypass Apple code signing, sandboxing, notarization, or
+  device installation controls.
+- A matching SHA-1 or SHA-256 checksum proves file integrity only; it does not
+  prove that a download came from an authentic source.
+- The project does not promise that an IPA produced on Windows is installable or
+  executable on a normal iPhone.
+
+## Handling secrets
+
+Never include Apple certificates, provisioning profiles, private keys,
+passwords, or tokens in issues, pull requests, logs, or test fixtures.

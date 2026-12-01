@@ -1,0 +1,91 @@
+# Getting Started
+
+## Requirements
+
+- Windows 10 or Windows 11
+- Python 3.11 or newer
+- Git (recommended, not required for `init`)
+- Optional: C/C++/Objective-C/Swift/Rust compilers for future build phases
+
+v0.1 does not require an Apple SDK because it does not compile, sign, or package
+iOS apps yet.
+
+## Install from source
+
+```powershell
+git clone https://github.com/RUSK-gethub/dev-ipa-code.git
+cd dev-ipa-code
+py -3.11 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -e ".[dev]"
+.\.venv\Scripts\dsap.exe --version
+```
+
+No installer or portable release is published yet.
+
+## Create a project
+
+```powershell
+dsap init MyApp
+cd MyApp
+dsap doctor
+```
+
+`dsap init` creates:
+
+```text
+MyApp/
+    dsap.toml
+    Sources/
+    Resources/
+    README.md
+    .gitignore
+```
+
+It never overwrites an existing non-empty directory.
+
+## Inspect the environment
+
+```powershell
+dsap doctor
+dsap doctor --json
+dsap languages
+dsap report
+```
+
+`doctor` reports Windows, Python, Git, PowerShell, Apple toolchain availability,
+the project configuration, write access, disk space, and detected compilers. A
+found compiler is not proof of iOS compatibility.
+
+## Hash a file
+
+```powershell
+dsap hash .\dist\MyApp.ipa
+dsap hash .\dist\MyApp.ipa --algorithm sha1
+dsap hash .\dist\MyApp.ipa --all
+```
+
+Verify a digest case-insensitively:
+
+```powershell
+dsap hash verify .\dist\MyApp.ipa --algorithm sha256 --value EXPECTED_HASH
+```
+
+A match proves integrity only, not the authenticity of the download source.
+
+## Clean generated output
+
+```powershell
+dsap clean --dry-run
+dsap clean
+```
+
+`clean` removes the configured `build.output` directory and `build/`. It refuses
+paths outside the project and non-directory targets.
+
+## Current limitations
+
+- `dsap build`, `dsap inspect`, `dsap licenses`, `dsap extensions`, and
+  `dsap gui` are not implemented and return exit code 3.
+- There is no IPA packaging, signing, validation, GUI, terminal, or installer.
+- A generated IPA is not installable on a normal iPhone with Windows alone.
+  Apple tooling and signing requirements still apply.

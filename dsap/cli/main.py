@@ -1,0 +1,310 @@
+"""``dsap`` command-line entry point and argument parser."""
+
+from __future__ import annotations
+
+import argparse
+import logging
+import sys
+import traceback
+from collections.abc import Callable, Sequence
+
+from dsap import (
+    __cli_name__,
+    __license_id__,
+    __license_name__,
+    __product_name__,
+    __project_name__,
+    __readme_url__,
+    __repository_url__,
+    __version__,
+)
+from dsap.cli.commands import (
+    clean,
+    credits,
+    doctor,
+    hash_cmd,
+    init,
+    languages,
+    report,
+    stubs,
+)
+from dsap.core.console import Console
+from dsap.core.errors import DsapError
+from dsap.core.exit_codes import ExitCode
+from dsap.hash import SUPPORTED_ALGORITHMS
+
+CommandHandler = Callable[[argparse.Namespace, Console], int]
+
+_VERSION_TEXT = (
+    f"{__project_name__} {__version__}\n"
+    f"{__product_name__}\n"
+    f"Repository: {__repository_url__}\n"
+    f"License: {__license_name__} ({__license_id__})"
+)
+
+_EPILOG = f"""examples:
+  dsap init MyApp
+  dsap doctor
+  dsap languages
+  dsap hash .\\dist\\MyApp.ipa
+  dsap hash verify .\\dist\\MyApp.ipa --algorithm sha256 --value EXPECTED_HASH
+  dsap credits
+
+project:
+  {__repository_url__}
+  {__readme_url__}
+"""
+
+_COMMON = argparse.ArgumentParser(add_help=False)
+_COMMON.add_argument(
+    "-v",
+    "--verbose",
+    action="store_true",
+    default=argparse.SUPPRESS,
+    help="enable debug logging",
+)
+_COMMON.add_argument(
+    "-q",
+    "--quiet",
+    action="store_true",
+    default=argparse.SUPPRESS,
+    help="reduce output where supported",
+)
+_COMMON.add_argument(
+    "--no-color",
+    action="store_true",
+    default=argparse.SUPPRESS,
+    help="disable ANSI colors",
+)
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog=__cli_name__,
+        description=f"{__project_name__} - {__product_name__}",
+        epilog=_EPILOG,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        parents=[_COMMON],
+    )
+    parser.add_argument(
+        "-V",
+        "--version",
+        action="version",
+        version=_VERSION_TEXT,
+        help="show version and project information",
+    )
+
+    subparsers = parser.add_subparsers(
+        dest="command",
+        title="commands",
+        metavar="COMMAND",
+    )
+
+    init_parser = subparsers.add_parser(
+        "init",
+        parents=[_COMMON],
+        help="create a new project scaffold",
+        description="Create a new Dev ipa code project directory.",
+    )
+    init_parser.add_argument("name", help="project directory name")
+    init_parser.add_argument(
+        "--bundle-id",
+        help="override the generated bundle identifier",
+    )
+
+    doctor_parser = subparsers.add_parser(
+        "doctor",
+        parents=[_COMMON],
+        help="diagnose the local development environment",
+    )
+    doctor_parser.add_argument("--json", action="store_true", help="emit JSON")
+
+    clean_parser = subparsers.add_parser(
+        "clean",
+        parents=[_COMMON],
+        help="remove generated build output",
+    )
+    clean_parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="list what would be removed without deleting anything",
+    )
+
+    build_parser = subparsers.add_parser(
+        "build",
+        parents=[_COMMON],
+        help="build the project (not implemented in v0.1)",
+    )
+    build_parser.add_argument("--target", help="target identifier, for example ios17")
+    build_parser.add_argument(
+        "--configuration",
+        choices=("debug", "release"),
+        help="build configuration",
+    )
+
+    inspect_parser = subparsers.add_parser(
+        "inspect",
+        parents=[_COMMON],
+        help="inspect an IPA file (not implemented in v0.1)",
+    )
+    inspect_parser.add_argument("path", help="path to an .ipa file")
+
+    languages_parser = subparsers.add_parser(
+        "languages",
+        parents=[_COMMON],
+        help="list language adapters and detected tools",
+    )
+    languages_parser.add_argument("--json", action="store_true", help="emit JSON")
+
+    report_parser = subparsers.add_parser(
+        "report",
+        parents=[_COMMON],
+        help="print a diagnostic report",
+    )
+    report_parser.add_argument("--json", action="store_true", help="emit JSON")
+
+    subparsers.add_parser(
+        "credits",
+        parents=[_COMMON],
+        help="show project, license, and repository credits",
+    )
+
+    hash_parser = subparsers.add_parser(
+        "hash",
+        parents=[_COMMON],
+        help="generate or verify SHA-1 / SHA-256 hashes",
+        description=(
+            "Generate SHA-1 / SHA-256 hashes, or use "
+            "'dsap hash verify FILE --value HASH' to verify a digest."
+        ),
+    )
+    hash_parser.add_argument("paths", nargs="+", metavar="FILE", help="file to hash")
+    hash_parser.add_argument(
+        "--algorithm",
+        choices=SUPPORTED_ALGORITHMS,
+        default=None,
+        help="hash algorithm (default: sha256)",
+    )
+    hash_parser.add_argument(
+        "--all",
+        action="store_true",
+        help="generate both SHA-1 and SHA-256",
+    )
+    hash_parser.add_argument(
+        "--value",
+        metavar="EXPECTED_HASH",
+        help="expected digest for 'hash verify'",
+    )
+    hash_parser.add_argument("--json", action="store_true", help="emit JSON")
+    hash_parser.add_argument(
+        "--no-progress",
+        action="store_true",
+        help="disable interactive progress output",
+    )
+
+    licenses_parser = subparsers.add_parser(
+        "licenses",
+        parents=[_COMMON],
+        help="license inventory commands (not implemented in v0.1)",
+    )
+    licenses_sub = licenses_parser.add_subparsers(
+        dest="licenses_command",
+        metavar="ACTION",
+    )
+    for action in ("scan", "report", "check"):
+        licenses_sub.add_parser(action, parents=[_COMMON])
+
+    extensions_parser = subparsers.add_parser(
+        "extensions",
+        parents=[_COMMON],
+        help="extension management commands (not implemented in v0.1)",
+    )
+    extensions_sub = extensions_parser.add_subparsers(
+        dest="extensions_command",
+        metavar="ACTION",
+    )
+    for action in ("list", "install", "enable", "disable", "remove"):
+        action_parser = extensions_sub.add_parser(action, parents=[_COMMON])
+        if action != "list":
+            action_parser.add_argument("name", nargs="?", help="extension identifier")
+
+    subparsers.add_parser(
+        "gui",
+        parents=[_COMMON],
+        help="launch the GUI (not implemented in v0.1)",
+    )
+
+    return parser
+
+
+_HANDLERS: dict[str, CommandHandler] = {
+    "init": init.run,
+    "doctor": doctor.run,
+    "clean": clean.run,
+    "build": stubs.run,
+    "inspect": stubs.run,
+    "languages": languages.run,
+    "report": report.run,
+    "credits": credits.run,
+    "hash": hash_cmd.run,
+    "licenses": stubs.run,
+    "extensions": stubs.run,
+    "gui": stubs.run,
+}
+
+
+def _configure_logging(args: argparse.Namespace) -> None:
+    if getattr(args, "quiet", False):
+        level = logging.ERROR
+    elif getattr(args, "verbose", False):
+        level = logging.DEBUG
+    else:
+        level = logging.INFO
+
+    logging.basicConfig(
+        level=level,
+        format="%(levelname)s %(name)s: %(message)s",
+        stream=sys.stderr,
+        force=True,
+    )
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    _configure_logging(args)
+
+    console = Console(color=False if getattr(args, "no_color", False) else None)
+    command = getattr(args, "command", None)
+    if command is None:
+        parser.print_help()
+        return int(ExitCode.OK)
+
+    handler = _HANDLERS.get(command)
+    if handler is None:
+        parser.error(f"unknown command: {command}")
+        return int(ExitCode.USAGE)
+
+    try:
+        return int(handler(args, console))
+    except DsapError as exc:
+        console.error(exc.message)
+        if exc.hint:
+            console.hint(exc.hint)
+        return int(exc.exit_code)
+    except KeyboardInterrupt:
+        console.error("Interrupted.")
+        return 130
+    except BrokenPipeError:
+        return int(ExitCode.OK)
+    except Exception as exc:  # pragma: no cover - defensive boundary
+        if getattr(args, "verbose", False):
+            traceback.print_exc()
+        else:
+            console.error(f"Unexpected error: {exc}")
+            console.hint("Re-run with --verbose for a traceback.")
+        return int(ExitCode.ERROR)
+
+
+def entrypoint() -> None:
+    raise SystemExit(main())
