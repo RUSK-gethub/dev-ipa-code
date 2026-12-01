@@ -14,7 +14,7 @@
 `dsap` (**Dev ipa code** / **Development tool for creating IPA files on Windows**) is an experimental project exploring Windows-native tooling for IPA packaging, structural validation, and build pipeline checks without pretending that Windows alone replaces Apple's official build environment.
 
 ### Current Status & Expectations
-- **Work in progress:** This project is still in early development. Nothing has been uploaded or published online yet while building and experimenting locally.
+- **Source code unreleased:** The source code is currently unreleased and still in early development locally. It will be published once it reaches a releasable state.
 - **No promises / May be dropped:** This is a personal project. Depending on time, technical hurdles, or priorities, development may pause or be abandoned altogether. Please keep that in mind before relying on it.
 
 ### Stance on AI & Development
@@ -34,7 +34,7 @@
 `dsap`（通称：**Dev ipa code** / 正式名称：**Development tool for creating IPA files on Windows**）は、Windows環境でIPAパッケージングや構成検証・ビルドパイプラインの仕組みを形にするための実験的プロジェクトだ。Windows単体でできることと、Apple公式環境が必要なことの境界線を最初からはっきり分けるスタンスで進めている。
 
 ### 現在の状況とお願い（必ず読んでほしいこと）
-- **まだ作り途中・未公開：** 今はローカルで試行錯誤しながら作っている段階で、ネット上には一切上げていない。公開できるレベル・形になったと判断したら順次追加していく。
+- **ソースコード未公開：** ソースコードは現在未公開で、まだ作り途中の段階だ。公開できるレベル・形になったと判断したら順次追加していく。
 - **個人プロジェクト・諦める可能性あり：** あくまで個人の趣味・実験プロジェクトだから、モチベーションや技術的な壁、他の優先事項次第では途中で止まったり、そのまま諦めるかもしれない。その点だけは理解してほしい。
 
 ### AIとの向き合い方
