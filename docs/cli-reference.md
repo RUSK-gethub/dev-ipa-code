@@ -52,6 +52,38 @@ Prints project and environment details. Supports `--json`.
 Shows the language adapters and whether their candidate executables were found.
 Detection is not a claim of iOS compilation support. Supports `--json`.
 
+### `dsap build`
+
+Runs the Phase 2 build pipeline: project analysis, language detection,
+dependency resolution, and compiler dispatch planning.
+
+```powershell
+dsap build --analyze
+dsap build --analyze --json
+dsap build --target ios18.1 --configuration debug --analyze
+dsap build
+```
+
+Options:
+
+- `--analyze` (alias `--dry-run`) stops after analysis and planning. No
+  compiler is executed.
+- `--target` accepts `ios17`, `ios17.2`, or `ios18.1.2`; the version must be at
+  least the project minimum and iOS 17.0.
+- `--configuration debug|release` overrides `build.configuration`.
+- `--json` emits the structured build report.
+
+Plain `dsap build` runs the same analysis and then stops at the compilation
+stage with exit code 3. Compiler execution, linking, packaging, and signing are
+not implemented.
+
+Exit behavior:
+
+- 0: analysis completed (warnings are allowed)
+- 1: analysis blocked by errors, such as no supported sources
+- 2: invalid target, configuration, or project file
+- 3: compilation requested but not implemented
+
 ### `dsap clean`
 
 Removes the configured `build.output` directory and `build/`.
@@ -96,15 +128,18 @@ Prints the project name, product description, version, GitHub account display
 name (`RUSK`), repository URL, README URL, GPL-3.0-only license, and copyright
 line.
 
-## Not implemented in v0.1
+## Not implemented in v0.2
 
 These commands parse arguments but return exit code 3 with a clear message:
 
-- `dsap build [--target ...] [--configuration ...]`
 - `dsap inspect FILE`
 - `dsap licenses scan|report|check`
 - `dsap extensions list|install|enable|disable|remove`
 - `dsap gui`
+
+Plain `dsap build` also returns exit code 3 after analysis because compiler
+execution is not implemented; use `dsap build --analyze` for the completed
+Phase 2 workflow.
 
 They must not be described as functional until the corresponding phase is
 implemented and tested.

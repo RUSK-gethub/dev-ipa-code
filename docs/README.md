@@ -2,11 +2,12 @@
 
 Dev ipa code (`dsap`) documentation.
 
-## Implemented in v0.1
+## Implemented in v0.2
 
 - [Getting started](getting-started.md)
 - [Architecture](architecture.md)
 - [CLI reference](cli-reference.md)
+- [Build system](build-system.md) — analysis and dispatch planning only
 - [Project format](project-format.md)
 - [Hash verification](hash-verification.md)
 - [Supported languages](supported-languages.md)
@@ -17,10 +18,10 @@ Dev ipa code (`dsap`) documentation.
 - [Troubleshooting](troubleshooting.md)
 - [Roadmap](roadmap.md)
 - [v0.1 implementation report](implementation-report-v0.1.md)
+- [v0.2 implementation report](implementation-report-v0.2.md)
 
 ## Planned (documentation stubs)
 
-- [Build system](build-system.md)
 - [GUI guide](gui-guide.md)
 - [Terminal guide](terminal-guide.md)
 - [Extension development](extension-development.md)

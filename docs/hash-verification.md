@@ -3,7 +3,7 @@
 ## Purpose
 
 `dsap hash` identifies files, checks download integrity, and supports release
-checksum workflows. v0.1 implements file hashing only; automatic release
+checksum workflows. v0.2 implements file hashing only; automatic release
 checksum files are planned for a later phase.
 
 ## Algorithms

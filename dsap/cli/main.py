@@ -19,6 +19,7 @@ from dsap import (
     __version__,
 )
 from dsap.cli.commands import (
+    build_cmd,
     clean,
     credits,
     doctor,
@@ -45,6 +46,7 @@ _VERSION_TEXT = (
 _EPILOG = f"""examples:
   dsap init MyApp
   dsap doctor
+  dsap build --analyze
   dsap languages
   dsap hash .\\dist\\MyApp.ipa
   dsap hash verify .\\dist\\MyApp.ipa --algorithm sha256 --value EXPECTED_HASH
@@ -133,19 +135,34 @@ def build_parser() -> argparse.ArgumentParser:
     build_parser = subparsers.add_parser(
         "build",
         parents=[_COMMON],
-        help="build the project (not implemented in v0.1)",
+        help="analyze or build the project (compiler execution not implemented)",
+        description=(
+            "Run the Phase 2 build pipeline. Compilation, linking, packaging, "
+            "and signing are not implemented; compiler execution is planned for Phase 3."
+        ),
     )
-    build_parser.add_argument("--target", help="target identifier, for example ios17")
+    build_parser.add_argument(
+        "--target",
+        help="target identifier, for example ios17 or ios18.1",
+    )
     build_parser.add_argument(
         "--configuration",
         choices=("debug", "release"),
-        help="build configuration",
+        help="build configuration override",
     )
+    build_parser.add_argument(
+        "--analyze",
+        "--dry-run",
+        dest="analyze",
+        action="store_true",
+        help="run analysis and dispatch planning without attempting compilation",
+    )
+    build_parser.add_argument("--json", action="store_true", help="emit JSON")
 
     inspect_parser = subparsers.add_parser(
         "inspect",
         parents=[_COMMON],
-        help="inspect an IPA file (not implemented in v0.1)",
+        help="inspect an IPA file (not implemented in v0.2)",
     )
     inspect_parser.add_argument("path", help="path to an .ipa file")
 
@@ -205,7 +222,7 @@ def build_parser() -> argparse.ArgumentParser:
     licenses_parser = subparsers.add_parser(
         "licenses",
         parents=[_COMMON],
-        help="license inventory commands (not implemented in v0.1)",
+        help="license inventory commands (not implemented in v0.2)",
     )
     licenses_sub = licenses_parser.add_subparsers(
         dest="licenses_command",
@@ -217,7 +234,7 @@ def build_parser() -> argparse.ArgumentParser:
     extensions_parser = subparsers.add_parser(
         "extensions",
         parents=[_COMMON],
-        help="extension management commands (not implemented in v0.1)",
+        help="extension management commands (not implemented in v0.2)",
     )
     extensions_sub = extensions_parser.add_subparsers(
         dest="extensions_command",
@@ -231,7 +248,7 @@ def build_parser() -> argparse.ArgumentParser:
     subparsers.add_parser(
         "gui",
         parents=[_COMMON],
-        help="launch the GUI (not implemented in v0.1)",
+        help="launch the GUI (not implemented in v0.2)",
     )
 
     return parser
@@ -241,7 +258,7 @@ _HANDLERS: dict[str, CommandHandler] = {
     "init": init.run,
     "doctor": doctor.run,
     "clean": clean.run,
-    "build": stubs.run,
+    "build": build_cmd.run,
     "inspect": stubs.run,
     "languages": languages.run,
     "report": report.run,

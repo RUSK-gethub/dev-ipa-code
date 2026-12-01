@@ -12,7 +12,7 @@ def test_help_and_version_via_subprocess(run_cli) -> None:
 
     version_result = run_cli("--version")
     assert version_result.returncode == 0
-    assert "Dev ipa code 0.1.0" in version_result.stdout
+    assert "Dev ipa code 0.2.0" in version_result.stdout
     assert "https://github.com/RUSK-gethub/dev-ipa-code" in version_result.stdout
 
 
@@ -78,10 +78,46 @@ def test_init_doctor_hash_clean_workflow(run_cli, tmp_path: Path) -> None:
     assert not (project / "build").exists()
 
 
+def test_build_analysis_workflow(run_cli, tmp_path: Path) -> None:
+    init_result = run_cli("init", "BuildDemo", cwd=tmp_path)
+    assert init_result.returncode == 0, init_result.stderr
+
+    project = tmp_path / "BuildDemo"
+    (project / "Sources" / "main.swift").write_text('print("hello")\n', encoding="utf-8")
+
+    analyze_result = run_cli("build", "--analyze", "--json", cwd=project)
+    assert analyze_result.returncode == 0, analyze_result.stderr
+    payload = json.loads(analyze_result.stdout)
+    assert payload["mode"] == "analyze"
+    assert payload["outcome"] == "analysis-complete"
+    assert payload["sources"]["count"] == 1
+    assert payload["target"]["version"] == "17.0"
+    assert [stage["name"] for stage in payload["stages"]] == [
+        "analyze",
+        "detect",
+        "resolve",
+        "dispatch",
+        "compile",
+    ]
+    assert payload["stages"][-1]["status"] == "skipped"
+
+    human_result = run_cli("build", "--analyze", cwd=project)
+    assert human_result.returncode == 0, human_result.stderr
+    assert "Build analysis complete" in human_result.stdout
+    assert "No compiler was executed" in human_result.stdout
+
+    build_result = run_cli("build", cwd=project)
+    assert build_result.returncode == 3, build_result.stderr
+    assert "not-implemented" in build_result.stdout
+    assert "Compiler execution is not implemented in v0.2.0" in build_result.stderr
+
+    target_result = run_cli("build", "--target", "ios16", cwd=project)
+    assert target_result.returncode == 2
+    assert "Unsupported target" in target_result.stderr
+
+
 def test_stub_commands_return_exit_code_three(run_cli) -> None:
     for args in (
-        ("build",),
-        ("build", "--target", "ios17"),
         ("inspect", "example.ipa"),
         ("licenses", "scan"),
         ("extensions", "list"),
@@ -89,7 +125,7 @@ def test_stub_commands_return_exit_code_three(run_cli) -> None:
     ):
         result = run_cli(*args)
         assert result.returncode == 3, (args, result.stdout, result.stderr)
-        assert "not implemented in v0.1.0" in result.stderr
+        assert "not implemented in v0.2.0" in result.stderr
 
 
 def test_unknown_command_returns_usage_error(run_cli) -> None:

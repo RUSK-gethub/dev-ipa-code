@@ -27,8 +27,8 @@ _PROJECT_README = """# {name}
 
 Created with Dev ipa code (`dsap`) v{version}.
 
-> Status: project scaffold only. The compile, link, IPA packaging, signing,
-> and device-install pipeline is not implemented yet.
+> Status: project scaffold and build analysis. Compiler execution, linking,
+> IPA packaging, signing, and device install are not implemented yet.
 
 ## Layout
 
@@ -40,10 +40,12 @@ Created with Dev ipa code (`dsap`) v{version}.
 
 ```powershell
 dsap doctor
+dsap build --analyze
 ```
 
-The `doctor` command reports the local toolchain. A successful IPA build is not
-available in v0.1.0.
+The `doctor` command reports the local toolchain. `build --analyze` inventories
+sources and plans compiler dispatch without executing a compiler. A successful
+IPA build is not available in v0.2.0.
 """
 
 

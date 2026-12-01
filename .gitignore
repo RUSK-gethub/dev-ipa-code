@@ -4,8 +4,9 @@ __pycache__/
 *.egg-info/
 .eggs/
 .venv/
-build/
-dist/
+# Root-level generated output only; nested packages such as dsap/build/ are source.
+/build/
+/dist/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/

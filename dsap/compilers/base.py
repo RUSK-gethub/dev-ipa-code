@@ -1,8 +1,8 @@
 """Compiler adapter interface and shared command-line implementation.
 
-v0.1 implements discovery and version reporting only.  Compilation, linking,
+v0.2 implements discovery and version reporting only. Compilation, linking,
 and Apple SDK verification are deliberately left unimplemented and are never
-reported as working.
+reported as working. Build analysis uses these adapters for dispatch planning.
 """
 
 from __future__ import annotations
@@ -75,12 +75,12 @@ class CompilerAdapter(ABC):
             return [
                 f"{self.display_name} not found (looked for: {', '.join(self.executable_names)})"
             ]
-        return ["Executable detected, but iOS target/SDK compatibility is not verified in v0.1."]
+        return ["Executable detected, but iOS target/SDK compatibility is not verified in v0.2."]
 
     def compile(self, context: CompileContext) -> CompileResult:
         raise NotImplementedFeatureError(
-            f"{self.display_name} compilation is not implemented in v0.1.",
-            hint="The build pipeline is planned for Phase 2-5; see docs/roadmap.md.",
+            f"{self.display_name} compilation is not implemented in v0.2.0.",
+            hint="Compiler execution is planned for Phase 3; see docs/roadmap.md.",
         )
 
     def get_version(self) -> str | None:

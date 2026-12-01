@@ -2,10 +2,10 @@
 
 ## Current reality
 
-`dsap` can detect compilers but cannot use them in v0.1. The build pipeline is
-not implemented.
+`dsap` can detect compilers and plan compiler dispatch, but it cannot execute a
+compiler in v0.2. The build pipeline stops at the compilation stage.
 
-On the machine used for the v0.1 implementation:
+On the machine used for the v0.2 implementation:
 
 - Windows 11 (build 26300)
 - Python 3.11.0 (64-bit)
@@ -57,4 +57,6 @@ A future build implementation will need to record and validate:
 - compile options, stdout/stderr, and exit code
 - unsupported combinations
 
-Until that exists, `dsap build` returns exit code 3.
+Until that exists, `dsap build` analyzes and plans, then returns exit code 3 at
+the compilation stage. `dsap build --analyze` completes without attempting to
+run a compiler.

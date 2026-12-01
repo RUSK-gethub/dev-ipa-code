@@ -45,7 +45,8 @@ def run(args: argparse.Namespace, console: Console) -> int:
         console.blank()
         console.info(
             "Compiler detection does not prove iOS compatibility. "
-            "Build, packaging, signing, and device install are not implemented in v0.1.0."
+            "Build analysis is available, but compiler execution, packaging, signing, "
+            "and device install are not implemented in v0.2.0."
         )
 
     return 1 if any(check.status == "fail" for check in checks) else 0

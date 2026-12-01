@@ -1,8 +1,8 @@
 # Architecture
 
-## Scope of v0.1
+## Scope of v0.2
 
-v0.1 is a Windows CLI foundation. It implements:
+v0.2 is a Windows CLI foundation with a build-analysis pipeline. It implements:
 
 - project scaffolding (`init`)
 - validated `dsap.toml` loading
@@ -11,10 +11,12 @@ v0.1 is a Windows CLI foundation. It implements:
 - safe output cleanup (`clean`)
 - streaming SHA-1 / SHA-256 generation and verification (`hash`)
 - credits and public project references
+- project analysis, language detection, dependency resolution, compiler
+  dispatch planning, and build reports (`build --analyze`)
 
-It does **not** implement compilation, linking, app bundling, IPA packaging,
-signing, IPA validation, the GUI, the terminal, the extension runtime, or the
-installer.
+It does **not** implement compiler execution, linking, app bundling, IPA
+packaging, signing, IPA validation, the GUI, the terminal, the extension
+runtime, or the installer.
 
 ## Layers
 
@@ -28,7 +30,7 @@ dsap.exe / python -m dsap
   dsap/cli/commands/*
           |
           v
-  core services: config | hash | diagnostics | compilers | utils
+  core services: build | config | hash | diagnostics | compilers | sdk | utils
           |
           v
     Python standard library + pydantic
@@ -40,10 +42,11 @@ from the master specification.
 
 ## Package map
 
-| Path | Responsibility | v0.1 status |
+| Path | Responsibility | v0.2 status |
 |---|---|---|
 | `dsap/cli/main.py` | parser, dispatch, logging, error boundary | implemented |
-| `dsap/cli/commands/` | command handlers | init/doctor/clean/hash/languages/report/credits implemented; others are honest stubs |
+| `dsap/cli/commands/` | command handlers | init/doctor/clean/build/hash/languages/report/credits implemented; others are honest stubs |
+| `dsap/build/` | analyzer, language detector, dependency resolver, dispatch planner, pipeline | analysis and planning implemented; execution not implemented |
 | `dsap/config/` | Pydantic models + TOML loader | implemented |
 | `dsap/hash/` | streaming hashing and verification | implemented |
 | `dsap/diagnostics/` | environment checks and reports | implemented |
@@ -52,7 +55,7 @@ from the master specification.
 | `dsap/linker/` | link stage | placeholder |
 | `dsap/packager/` | IPA creation | placeholder |
 | `dsap/validator/` | IPA validation | placeholder |
-| `dsap/sdk/` | Apple SDK discovery | placeholder |
+| `dsap/sdk/` | Apple toolchain presence detection | presence checks only |
 | `dsap/licenses/` | license inventory | placeholder |
 | `ide/` | PySide6 IDE | planned |
 | `extensions/` | extension runtime | planned |
@@ -83,14 +86,23 @@ IPA into memory. Tests exercise a tiny chunk size to prove the streaming path.
 ### Honest feature boundaries
 
 Unimplemented commands return exit code 3 and a clear message. Compiler
-detection does not imply iOS support. `doctor` reports the missing Apple
-toolchain instead of claiming that Windows alone can sign and install iOS apps.
+detection does not imply iOS support. `doctor` and `build --analyze` report the
+missing Apple toolchain instead of claiming that Windows alone can sign and
+install iOS apps.
+
+### Analysis is separate from execution
+
+`dsap/build/` produces immutable data models for diagnostics, sources,
+languages, dependencies, dispatch plans, and reports. The pipeline can complete
+an analysis with warnings and blockers without pretending that compilation
+succeeded. Plain `dsap build` reuses the same analysis, then raises the
+not-implemented boundary at the compiler stage.
 
 ## Future architecture work
 
-- Build pipeline stages and a shared build report model
-- Linker and IPA packager interfaces
+- compiler argument construction and execution with log capture
+- linker and IPA packager interfaces
 - IPA structural validator
 - GUI on top of the same core services
-- Permissioned extension API
-- Installer and portable distribution
+- permissioned extension API
+- installer and portable distribution

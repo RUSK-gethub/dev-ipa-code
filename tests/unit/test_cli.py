@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import json
+
 import pytest
 from dsap.cli.main import main
 
@@ -17,7 +19,7 @@ def test_version_exits_successfully(capsys) -> None:
 
     assert exc_info.value.code == 0
     output = capsys.readouterr().out
-    assert "Dev ipa code 0.1.0" in output
+    assert "Dev ipa code 0.2.0" in output
     assert "https://github.com/RUSK-gethub/dev-ipa-code" in output
     assert "GPL-3.0-only" in output
 
@@ -33,8 +35,6 @@ def test_credits_contains_public_references(capsys) -> None:
 @pytest.mark.parametrize(
     "args",
     [
-        ["build"],
-        ["build", "--target", "ios17"],
         ["inspect", "example.ipa"],
         ["licenses", "scan"],
         ["licenses", "report"],
@@ -48,7 +48,7 @@ def test_unimplemented_commands_return_exit_code_three(args: list[str], capsys) 
     assert main(args) == 3
     output = capsys.readouterr()
     assert "[ERROR]" in output.err
-    assert "not implemented in v0.1.0" in output.err
+    assert "not implemented in v0.2.0" in output.err
 
 
 def test_unknown_command_is_a_usage_error() -> None:
@@ -70,3 +70,55 @@ def test_hash_missing_file_returns_error(tmp_path, monkeypatch, capsys) -> None:
     monkeypatch.chdir(tmp_path)
     assert main(["hash", "missing.bin"]) == 1
     assert "File not found" in capsys.readouterr().err
+
+
+def test_build_requires_a_project(tmp_path, monkeypatch, capsys) -> None:
+    monkeypatch.chdir(tmp_path)
+
+    assert main(["build", "--analyze"]) == 2
+    assert "No dsap.toml found" in capsys.readouterr().err
+
+
+def test_build_analyze_json_succeeds_with_warnings(project_factory, monkeypatch, capsys) -> None:
+    project = project_factory(sources={"Sources/main.swift": "print(1)"})
+    monkeypatch.chdir(project.root)
+
+    assert main(["build", "--analyze", "--json"]) == 0
+
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["mode"] == "analyze"
+    assert payload["outcome"] == "analysis-complete"
+    assert payload["sources"]["count"] == 1
+    assert payload["summary"]["errors"] == 0
+
+
+def test_build_without_compiler_execution_returns_not_implemented(
+    project_factory, monkeypatch, capsys
+) -> None:
+    project = project_factory(sources={"Sources/main.swift": "print(1)"})
+    monkeypatch.chdir(project.root)
+
+    assert main(["build"]) == 3
+
+    captured = capsys.readouterr()
+    assert "not-implemented" in captured.out
+    assert "Compiler execution is not implemented in v0.2.0" in captured.err
+
+
+def test_build_analyze_without_sources_is_blocked(project_factory, monkeypatch, capsys) -> None:
+    project = project_factory(sources={"README.md": "nothing"})
+    monkeypatch.chdir(project.root)
+
+    assert main(["build", "--analyze", "--json"]) == 1
+
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["outcome"] == "blocked"
+    assert any(item["code"] == "build.no-sources" for item in payload["diagnostics"])
+
+
+def test_build_rejects_invalid_target(project_factory, monkeypatch, capsys) -> None:
+    project = project_factory(sources={"Sources/main.swift": "print(1)"})
+    monkeypatch.chdir(project.root)
+
+    assert main(["build", "--target", "ios16"]) == 2
+    assert "Unsupported target" in capsys.readouterr().err

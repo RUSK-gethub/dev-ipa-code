@@ -2,7 +2,7 @@
 
 ## Status: not implemented
 
-The integrated terminal is planned for Phase 9. v0.1 has no terminal widget,
+The integrated terminal is planned for Phase 9. v0.2 has no terminal widget,
 shell session manager, or GUI.
 
 ## Planned support

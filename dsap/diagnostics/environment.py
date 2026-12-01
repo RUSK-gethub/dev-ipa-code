@@ -94,7 +94,7 @@ def _powershell_check() -> CheckResult:
         key="powershell",
         status="info",
         label="PowerShell",
-        detail=f"found at {executable} (integrated terminal is planned, not implemented in v0.1)",
+        detail=f"found at {executable} (integrated terminal is planned, not implemented in v0.2)",
     )
 
 
@@ -212,7 +212,7 @@ def _compiler_checks() -> list[CheckResult]:
                 key=f"compiler.{adapter.adapter_id}",
                 status="info",
                 label=adapter.display_name,
-                detail=(f"{version} at {executable}; iOS compilation is not verified in v0.1"),
+                detail=(f"{version} at {executable}; iOS compilation is not verified in v0.2"),
             )
         )
     return checks
@@ -222,7 +222,7 @@ def collect_checks(
     project: LoadedProject | None = None,
     project_error: str | None = None,
 ) -> list[CheckResult]:
-    """Collect all v0.1 environment checks in display order."""
+    """Collect all v0.2 environment checks in display order."""
 
     name, build = _windows_name_and_build()
     checks: list[CheckResult] = [

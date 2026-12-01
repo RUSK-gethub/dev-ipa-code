@@ -2,7 +2,7 @@
 
 ## Status: design only
 
-The extension runtime is not implemented in v0.1. This page records security
+The extension runtime is not implemented in v0.2. This page records security
 requirements for the future implementation; it is not a description of existing
 enforcement.
 

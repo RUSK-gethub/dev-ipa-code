@@ -48,7 +48,7 @@ def run(args: argparse.Namespace, console: Console) -> int:
         return 0
 
     console.heading("Dev ipa code Languages")
-    console.print("Supported language adapters (compile pipeline not implemented in v0.1)")
+    console.print("Supported language adapters (compiler execution is planned for Phase 3)")
     console.blank()
     table_rows = []
     for row in rows:

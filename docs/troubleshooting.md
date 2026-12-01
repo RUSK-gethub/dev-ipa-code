@@ -37,14 +37,31 @@ unusual path manually after verifying it.
 
 ## Compiler not found
 
-`dsap languages` only searches `PATH`. Compiler installation is not part of v0.1.
-Even after installing a compiler, iOS compilation and signing remain
-unavailable without Apple tooling.
+`dsap languages` and `dsap build --analyze` only search `PATH`. Compiler
+installation is not part of the tool. Even after installing a compiler, iOS
+compilation and signing remain unavailable without Apple tooling.
 
-## `dsap build` says not implemented
+## `dsap build` says compiler execution is not implemented
 
-That is expected. Build, packaging, signing, and IPA validation are planned for
-later phases. The command returns exit code 3 rather than pretending to succeed.
+That is expected. v0.2 runs the analysis pipeline, then stops at the compilation
+stage because compiler invocation is not implemented. The command returns exit
+code 3 rather than pretending to compile or package an IPA.
+
+Use `dsap build --analyze` to inspect source discovery, language detection,
+dependency blockers, and the dispatch plan without attempting compilation.
+
+## `dsap build` reports no sources
+
+The analyzer scans the project for supported source extensions and skips
+`build/`, the configured output directory, the resource directory, hidden
+directories, caches, and virtual environments. Add sources under `Sources/` or
+fix the project layout, then rerun `dsap build --analyze`.
+
+## `dsap build` reports a language is not enabled
+
+Add the language to `languages.enabled` in `dsap.toml`. When
+`compiler.strict = true`, a detected language that is not listed blocks the
+analysis; when `false`, it is reported as a warning.
 
 ## GUI does not launch
 

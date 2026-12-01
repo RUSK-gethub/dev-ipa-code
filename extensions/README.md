@@ -1,7 +1,7 @@
 # Extensions
 
 The extension runtime is planned for Phase 10. No extension is loaded or
-executed in v0.1.
+executed in v0.2.
 
 Planned layout:
 

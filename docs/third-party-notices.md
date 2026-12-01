@@ -21,7 +21,7 @@ wheel.
 
 ## GUI dependency status
 
-PySide6 is not bundled in v0.1. Qt for Python licensing (LGPL-3.0, GPL-3.0, or
+PySide6 is not bundled in v0.2. Qt for Python licensing (LGPL-3.0, GPL-3.0, or
 commercial) must be reviewed before a GUI distribution is produced.
 
 ## Updating this record

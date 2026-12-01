@@ -7,7 +7,7 @@
 - Git (recommended, not required for `init`)
 - Optional: C/C++/Objective-C/Swift/Rust compilers for future build phases
 
-v0.1 does not require an Apple SDK because it does not compile, sign, or package
+v0.2 does not require an Apple SDK because it does not compile, sign, or package
 iOS apps yet.
 
 ## Install from source
@@ -56,6 +56,21 @@ dsap report
 the project configuration, write access, disk space, and detected compilers. A
 found compiler is not proof of iOS compatibility.
 
+## Analyze a project
+
+```powershell
+dsap build --analyze
+dsap build --analyze --json
+```
+
+Analysis inventories supported Swift, C, C++, Objective-C, Rust, and C# sources,
+validates the target, checks language enablement, resolves compiler and Apple
+toolchain presence, and produces a dispatch plan. It does not run a compiler,
+link, package, sign, or install anything.
+
+Plain `dsap build` runs the same analysis and stops at the compilation stage with
+exit code 3 because compiler execution is not implemented yet.
+
 ## Hash a file
 
 ```powershell
@@ -84,8 +99,11 @@ paths outside the project and non-directory targets.
 
 ## Current limitations
 
-- `dsap build`, `dsap inspect`, `dsap licenses`, `dsap extensions`, and
-  `dsap gui` are not implemented and return exit code 3.
-- There is no IPA packaging, signing, validation, GUI, terminal, or installer.
+- `dsap build --analyze` is implemented; plain `dsap build` stops at the
+  compilation stage and returns exit code 3.
+- `dsap inspect`, `dsap licenses`, `dsap extensions`, and `dsap gui` are not
+  implemented and return exit code 3.
+- There is no compiler execution, IPA packaging, signing, validation, GUI,
+  terminal, or installer.
 - A generated IPA is not installable on a normal iPhone with Windows alone.
   Apple tooling and signing requirements still apply.
