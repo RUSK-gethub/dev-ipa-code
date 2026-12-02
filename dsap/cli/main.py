@@ -135,10 +135,12 @@ def build_parser() -> argparse.ArgumentParser:
     build_parser = subparsers.add_parser(
         "build",
         parents=[_COMMON],
-        help="analyze or build the project (compiler execution not implemented)",
+        help="analyze the project or compile source files to objects",
         description=(
-            "Run the Phase 2 build pipeline. Compilation, linking, packaging, "
-            "and signing are not implemented; compiler execution is planned for Phase 3."
+            "Run build analysis and compile C, C++, Objective-C, Swift, and Rust "
+            "sources to object files for the configured iOS target. Linking, app "
+            "bundling, IPA packaging, and signing are not implemented, so no IPA "
+            "is produced. Use --analyze for a compiler-free report."
         ),
     )
     build_parser.add_argument(
@@ -162,7 +164,7 @@ def build_parser() -> argparse.ArgumentParser:
     inspect_parser = subparsers.add_parser(
         "inspect",
         parents=[_COMMON],
-        help="inspect an IPA file (not implemented in v0.2)",
+        help="inspect an IPA file (not implemented in v0.3.0)",
     )
     inspect_parser.add_argument("path", help="path to an .ipa file")
 
@@ -222,7 +224,7 @@ def build_parser() -> argparse.ArgumentParser:
     licenses_parser = subparsers.add_parser(
         "licenses",
         parents=[_COMMON],
-        help="license inventory commands (not implemented in v0.2)",
+        help="license inventory commands (not implemented in v0.3.0)",
     )
     licenses_sub = licenses_parser.add_subparsers(
         dest="licenses_command",
@@ -234,7 +236,7 @@ def build_parser() -> argparse.ArgumentParser:
     extensions_parser = subparsers.add_parser(
         "extensions",
         parents=[_COMMON],
-        help="extension management commands (not implemented in v0.2)",
+        help="extension management commands (not implemented in v0.3.0)",
     )
     extensions_sub = extensions_parser.add_subparsers(
         dest="extensions_command",
@@ -248,7 +250,7 @@ def build_parser() -> argparse.ArgumentParser:
     subparsers.add_parser(
         "gui",
         parents=[_COMMON],
-        help="launch the GUI (not implemented in v0.2)",
+        help="launch the GUI (not implemented in v0.3.0)",
     )
 
     return parser

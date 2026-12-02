@@ -1,7 +1,10 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
+
+import pytest
 
 
 def test_help_and_version_via_subprocess(run_cli) -> None:
@@ -12,7 +15,7 @@ def test_help_and_version_via_subprocess(run_cli) -> None:
 
     version_result = run_cli("--version")
     assert version_result.returncode == 0
-    assert "Dev ipa code 0.2.0" in version_result.stdout
+    assert "Dev ipa code 0.3.0" in version_result.stdout
     assert "https://github.com/RUSK-gethub/dev-ipa-code" in version_result.stdout
 
 
@@ -106,14 +109,67 @@ def test_build_analysis_workflow(run_cli, tmp_path: Path) -> None:
     assert "Build analysis complete" in human_result.stdout
     assert "No compiler was executed" in human_result.stdout
 
-    build_result = run_cli("build", cwd=project)
-    assert build_result.returncode == 3, build_result.stderr
-    assert "not-implemented" in build_result.stdout
-    assert "Compiler execution is not implemented in v0.2.0" in build_result.stderr
+    empty_bin = tmp_path / "empty-bin"
+    empty_bin.mkdir()
+    portable_env = {
+        "PATH": str(empty_bin),
+        "SDKROOT": "",
+        "DEVELOPER_DIR": "",
+    }
+    build_result = run_cli("build", cwd=project, extra_env=portable_env)
+    assert build_result.returncode == 1, build_result.stderr
+    assert "build.dependencies-blocked" in build_result.stdout
+    assert "Build is blocked by errors" in build_result.stdout
 
     target_result = run_cli("build", "--target", "ios16", cwd=project)
     assert target_result.returncode == 2
     assert "Unsupported target" in target_result.stderr
+
+
+def test_build_compiles_objects_with_fake_swift_toolchain(
+    run_cli, tmp_path: Path, fake_compiler
+) -> None:
+    if os.name != "nt":
+        pytest.skip("fake compiler wrappers use Windows .cmd files")
+
+    init_result = run_cli("init", "CompileDemo", cwd=tmp_path)
+    assert init_result.returncode == 0, init_result.stderr
+
+    project = tmp_path / "CompileDemo"
+    sources = project / "Sources"
+    (sources / "main.swift").write_text('print("hello")\n', encoding="utf-8")
+    (sources / "Model.swift").write_text("struct Model {}\n", encoding="utf-8")
+
+    fake_compiler.make("swiftc")
+    sdk = tmp_path / "iPhoneOS17.0.sdk"
+    sdk.mkdir()
+    (sdk / "SDKSettings.json").write_text('{"Version": "17.0"}', encoding="utf-8")
+    environment = {
+        "PATH": str(fake_compiler.bin_dir) + os.pathsep + os.environ.get("PATH", ""),
+        "SDKROOT": str(sdk),
+        "DEVELOPER_DIR": "",
+    }
+
+    result = run_cli("build", "--json", cwd=project, extra_env=environment)
+
+    assert result.returncode == 3, result.stderr
+    payload = json.loads(result.stdout)
+    assert payload["outcome"] == "compile-complete"
+    assert payload["summary"]["objects"] == 2
+    assert payload["compilation"][0]["status"] == "ok"
+    assert payload["stages"][-1]["name"] == "link"
+    assert payload["stages"][-1]["status"] == "not-implemented"
+    objects = list((project / "build" / "objects" / "release" / "swift").rglob("*.o"))
+    assert len(objects) == 2
+    assert all(path.stat().st_size > 0 for path in objects)
+
+    human = run_cli("build", cwd=project, extra_env=environment)
+    assert human.returncode == 3, human.stderr
+    assert "Object compilation complete" in human.stdout
+    assert "Linking, app-bundle assembly, packaging, and signing are not implemented" in (
+        human.stdout
+    )
+    assert "No IPA was produced" in human.stdout
 
 
 def test_stub_commands_return_exit_code_three(run_cli) -> None:
@@ -125,7 +181,7 @@ def test_stub_commands_return_exit_code_three(run_cli) -> None:
     ):
         result = run_cli(*args)
         assert result.returncode == 3, (args, result.stdout, result.stderr)
-        assert "not implemented in v0.2.0" in result.stderr
+        assert "not implemented in v0.3.0" in result.stderr
 
 
 def test_unknown_command_returns_usage_error(run_cli) -> None:

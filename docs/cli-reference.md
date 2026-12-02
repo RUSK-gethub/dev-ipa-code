@@ -54,14 +54,15 @@ Detection is not a claim of iOS compilation support. Supports `--json`.
 
 ### `dsap build`
 
-Runs the Phase 2 build pipeline: project analysis, language detection,
-dependency resolution, and compiler dispatch planning.
+Runs the build pipeline: project analysis, language detection, dependency
+resolution, compiler dispatch planning, and compile-only object generation.
 
 ```powershell
 dsap build --analyze
 dsap build --analyze --json
-dsap build --target ios18.1 --configuration debug --analyze
 dsap build
+dsap build --json
+dsap build --target ios18.1 --configuration debug
 ```
 
 Options:
@@ -71,18 +72,22 @@ Options:
 - `--target` accepts `ios17`, `ios17.2`, or `ios18.1.2`; the version must be at
   least the project minimum and iOS 17.0.
 - `--configuration debug|release` overrides `build.configuration`.
-- `--json` emits the structured build report.
+- `--json` emits the structured build report, including compiler commands,
+  captured output, return codes, and object paths.
 
-Plain `dsap build` runs the same analysis and then stops at the compilation
-stage with exit code 3. Compiler execution, linking, packaging, and signing are
-not implemented.
+Plain `dsap build` requires a supported compiler and an iPhoneOS SDK. It
+compiles every selected source to `build/objects/<configuration>/<language>/`,
+then stops before linking. Linking, app-bundle assembly, packaging, and signing
+are not implemented. No IPA is produced.
 
 Exit behavior:
 
 - 0: analysis completed (warnings are allowed)
-- 1: analysis blocked by errors, such as no supported sources
+- 1: analysis or build blocked by errors, missing dependencies, or compiler
+  failure
 - 2: invalid target, configuration, or project file
-- 3: compilation requested but not implemented
+- 3: object compilation completed, but linking and later stages are not
+  implemented
 
 ### `dsap clean`
 
@@ -128,7 +133,7 @@ Prints the project name, product description, version, GitHub account display
 name (`RUSK`), repository URL, README URL, GPL-3.0-only license, and copyright
 line.
 
-## Not implemented in v0.2
+## Not implemented in v0.3.0
 
 These commands parse arguments but return exit code 3 with a clear message:
 
@@ -137,9 +142,10 @@ These commands parse arguments but return exit code 3 with a clear message:
 - `dsap extensions list|install|enable|disable|remove`
 - `dsap gui`
 
-Plain `dsap build` also returns exit code 3 after analysis because compiler
-execution is not implemented; use `dsap build --analyze` for the completed
-Phase 2 workflow.
+Linking, app-bundle assembly, resource processing, IPA packaging, IPA
+validation, signing, and device installation are not implemented. A
+`compile-complete` build also returns exit code 3 because the pipeline stops
+before linking.
 
 They must not be described as functional until the corresponding phase is
 implemented and tested.

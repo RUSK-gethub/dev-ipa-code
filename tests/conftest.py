@@ -9,7 +9,12 @@ from collections.abc import Callable
 from pathlib import Path
 
 import pytest
-from dsap.compilers import CompilerAdapter
+from dsap.compilers import (
+    CompileContext,
+    CompileInvocation,
+    CompilerAdapter,
+    CompileResult,
+)
 from dsap.config import LoadedProject, load_project
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -51,10 +56,13 @@ def run_cli() -> CliRunner:
     def _run(
         *args: str,
         cwd: Path | None = None,
+        extra_env: dict[str, str] | None = None,
     ) -> subprocess.CompletedProcess[str]:
         environment = os.environ.copy()
         environment["PYTHONIOENCODING"] = "utf-8"
         environment["NO_COLOR"] = "1"
+        if extra_env:
+            environment.update(extra_env)
         existing_path = environment.get("PYTHONPATH")
         environment["PYTHONPATH"] = os.pathsep.join(
             part for part in (str(REPO_ROOT), existing_path) if part
@@ -120,10 +128,13 @@ def adapter_factory() -> AdapterFactory:
         adapter_id: str,
         language: str,
         executable: str | None = None,
+        *,
+        compile_error: str | None = None,
     ) -> CompilerAdapter:
         fake_id = adapter_id
         fake_language = language
         fake_executable = Path(executable) if executable is not None else None
+        fake_compile_error = compile_error
 
         class FakeAdapter(CompilerAdapter):
             adapter_id = fake_id
@@ -141,6 +152,117 @@ def adapter_factory() -> AdapterFactory:
             def get_version(self) -> str | None:
                 return "fake 1.0" if fake_executable is not None else None
 
+            def plan_invocation(self, context: CompileContext) -> CompileInvocation:
+                outputs = tuple(context.object_path(source) for source in context.sources)
+                commands = tuple(
+                    ("fake-compiler", str(source), "-o", str(output))
+                    for source, output in zip(context.sources, outputs, strict=True)
+                )
+                return CompileInvocation(commands=commands, output_files=outputs)
+
+            def compile(self, context: CompileContext) -> CompileResult:
+                if fake_compile_error is not None:
+                    return CompileResult(
+                        succeeded=False,
+                        error=fake_compile_error,
+                        returncode=1,
+                        stdout="fake stdout",
+                        stderr="fake stderr",
+                    )
+                outputs = []
+                for source in context.sources:
+                    output = context.object_path(source)
+                    output.parent.mkdir(parents=True, exist_ok=True)
+                    output.write_text("fake object", encoding="utf-8")
+                    outputs.append(output)
+                return CompileResult(
+                    succeeded=True,
+                    output_files=tuple(outputs),
+                    commands=(("fake-compiler",),),
+                    returncode=0,
+                    stdout="fake compile succeeded",
+                )
+
         return FakeAdapter()
 
     return _make
+
+
+_FAKE_COMPILER_SCRIPT = """\
+import json
+import os
+import sys
+from pathlib import Path
+
+
+def write_output(path: str) -> None:
+    target = Path(path)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text("fake object file", encoding="utf-8")
+
+
+def main() -> int:
+    args = sys.argv[1:]
+    log = os.environ.get("FAKE_COMPILER_LOG")
+    if log:
+        with open(log, "a", encoding="utf-8") as handle:
+            handle.write(json.dumps(args) + "\\n")
+
+    if "--version" in args:
+        print("fake compiler 1.0")
+        return 0
+
+    exit_code = int(os.environ.get("FAKE_COMPILER_EXIT", "0"))
+    if exit_code != 0:
+        print("synthetic compiler failure", file=sys.stderr)
+        return exit_code
+
+    outputs: list[str] = []
+    if "-output-file-map" in args:
+        index = args.index("-output-file-map")
+        payload = json.loads(Path(args[index + 1]).read_text(encoding="utf-8"))
+        for entry in payload.values():
+            if isinstance(entry, dict) and isinstance(entry.get("object"), str):
+                outputs.append(entry["object"])
+    for index, argument in enumerate(args):
+        if argument == "-o" and index + 1 < len(args):
+            outputs.append(args[index + 1])
+
+    if os.environ.get("FAKE_COMPILER_SKIP_OUTPUT") != "1":
+        for output in outputs:
+            write_output(output)
+
+    print("fake compiler: ok")
+    return 0
+
+
+raise SystemExit(main())
+"""
+
+
+class FakeCompilerToolchain:
+    """Create Windows .cmd wrappers around a Python fake compiler."""
+
+    def __init__(self, root: Path) -> None:
+        self.bin_dir = root / "fake-toolchain"
+        self.bin_dir.mkdir(parents=True, exist_ok=True)
+        self.script = self.bin_dir / "fake_compiler.py"
+        self.script.write_text(_FAKE_COMPILER_SCRIPT, encoding="utf-8")
+
+    def make(self, name: str) -> Path:
+        wrapper = self.bin_dir / f"{name}.cmd"
+        wrapper.write_text(
+            f'@echo off\r\n"{sys.executable}" "{self.script}" %*\r\nexit /b %ERRORLEVEL%\r\n',
+            encoding="utf-8",
+        )
+        return wrapper
+
+
+@pytest.fixture
+def fake_compiler(tmp_path: Path) -> FakeCompilerToolchain:
+    return FakeCompilerToolchain(tmp_path)
+
+
+def require_windows() -> None:
+    if os.name != "nt":
+        pytest.skip("fake compiler wrappers use Windows .cmd files")

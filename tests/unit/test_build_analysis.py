@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import pytest
 from dsap.build import (
     CompilerDispatcher,
     analyze_project,
@@ -8,7 +7,7 @@ from dsap.build import (
     resolve_dependencies,
     select_adapter,
 )
-from dsap.core.errors import NotImplementedFeatureError
+from dsap.compilers import get_adapter
 from dsap.sdk import AppleToolchainStatus
 
 
@@ -201,25 +200,29 @@ def test_missing_compiler_and_apple_toolchain_are_blockers(
     )
 
     blocker_keys = {check.key for check in dependencies.blockers}
-    assert blocker_keys == {"compiler.swift", "apple.toolchain"}
+    assert blocker_keys == {"compiler.swift", "apple.ios-sdk"}
     codes = {item.code for item in dependencies.diagnostics}
     assert "build.dependency-missing" in codes
     assert "build.apple-toolchain-missing" in codes
 
 
 def test_detected_compiler_and_apple_toolchain_are_reported(
-    project_factory, adapter_factory
+    project_factory, adapter_factory, tmp_path
 ) -> None:
     project = project_factory(sources={"Sources/main.swift": ""})
     analysis = analyze_project(project)
     adapter = adapter_factory("swift", "swift", "C:/fake/swiftc.exe")
     detection = detect_languages(analysis, [adapter])
+    sdk_directory = tmp_path / "iPhoneOS17.0.sdk"
+    sdk_directory.mkdir()
     sdk = AppleToolchainStatus(
         xcrun="C:/fake/xcrun.exe",
         xcodebuild="C:/fake/xcodebuild.exe",
         codesign="C:/fake/codesign.exe",
         sdkroot=None,
         developer_dir=None,
+        sdk_path=str(sdk_directory),
+        sdk_version="17.0",
     )
 
     dependencies = resolve_dependencies(
@@ -233,9 +236,87 @@ def test_detected_compiler_and_apple_toolchain_are_reported(
     compiler = next(check for check in dependencies.checks if check.key == "compiler.swift")
     assert compiler.found is True
     assert compiler.version == "fake 1.0"
+    sdk_check = next(check for check in dependencies.checks if check.key == "apple.ios-sdk")
+    assert sdk_check.found is True
     codes = {item.code for item in dependencies.diagnostics}
     assert "build.apple-toolchain-unverified" in codes
     assert "build.ios-compatibility-unverified" in codes
+
+
+def test_incompatible_compiler_driver_is_a_blocker(project_factory, tmp_path, monkeypatch) -> None:
+    project = project_factory(sources={"Sources/main.c": ""})
+    analysis = analyze_project(project)
+    adapter = get_adapter("c")
+    assert adapter is not None
+    executable = tmp_path / "gcc.exe"
+    monkeypatch.setattr(type(adapter), "executable_path", property(lambda self: executable))
+    detection = detect_languages(analysis, [adapter])
+    sdk_directory = tmp_path / "iPhoneOS17.0.sdk"
+    sdk_directory.mkdir()
+    sdk = AppleToolchainStatus(
+        xcrun=None,
+        xcodebuild=None,
+        codesign=None,
+        sdkroot=None,
+        developer_dir=None,
+        sdk_path=str(sdk_directory),
+        sdk_version="17.0",
+    )
+
+    dependencies = resolve_dependencies(
+        analysis,
+        detection,
+        [adapter],
+        sdk_status=sdk,
+    )
+    dispatcher = CompilerDispatcher(
+        analysis,
+        detection,
+        adapters=[adapter],
+        sdk_status=sdk,
+    )
+
+    compiler = next(check for check in dependencies.checks if check.key == "compiler.c")
+    assert compiler.found is False
+    assert "not usable for iOS" in compiler.detail
+    assert any(check.key == "compiler.c" for check in dependencies.blockers)
+    assert any(
+        item.code == "build.compiler-target-unsupported" for item in dependencies.diagnostics
+    )
+    assert dispatcher.plan()[0].status == "unsupported"
+
+
+def test_sdk_older_than_target_is_an_error(project_factory, adapter_factory, tmp_path) -> None:
+    project = project_factory(
+        minimum_version="18.0",
+        sources={"Sources/main.swift": ""},
+    )
+    analysis = analyze_project(project)
+    adapter = adapter_factory("swift", "swift", "C:/fake/swiftc.exe")
+    detection = detect_languages(analysis, [adapter])
+    sdk_directory = tmp_path / "iPhoneOS17.0.sdk"
+    sdk_directory.mkdir()
+    sdk = AppleToolchainStatus(
+        xcrun=None,
+        xcodebuild=None,
+        codesign=None,
+        sdkroot=None,
+        developer_dir=None,
+        sdk_path=str(sdk_directory),
+        sdk_version="17.0",
+    )
+
+    dependencies = resolve_dependencies(
+        analysis,
+        detection,
+        [adapter],
+        sdk_status=sdk,
+    )
+
+    assert any(
+        item.code == "build.sdk-too-old" and item.severity == "error"
+        for item in dependencies.diagnostics
+    )
 
 
 def test_missing_resource_directory_is_a_warning(project_factory) -> None:
@@ -253,7 +334,9 @@ def test_missing_resource_directory_is_a_warning(project_factory) -> None:
     assert any(item.code == "build.resources-missing" for item in dependencies.diagnostics)
 
 
-def test_dispatcher_plans_and_refuses_execution(project_factory, adapter_factory) -> None:
+def test_dispatcher_plans_and_executes_ready_adapters(
+    project_factory, adapter_factory, tmp_path
+) -> None:
     project = project_factory(
         languages=["swift", "c", "csharp"],
         sources={
@@ -263,16 +346,35 @@ def test_dispatcher_plans_and_refuses_execution(project_factory, adapter_factory
         },
     )
     analysis = analyze_project(project)
-    detection = detect_languages(
-        analysis,
-        [
-            adapter_factory("swift", "swift", "C:/fake/swiftc.exe"),
-            adapter_factory("c", "c"),
-        ],
+    adapters = [
+        adapter_factory("swift", "swift", "C:/fake/swiftc.exe"),
+        adapter_factory("c", "c"),
+    ]
+    detection = detect_languages(analysis, adapters)
+    sdk_directory = tmp_path / "iPhoneOS17.0.sdk"
+    sdk_directory.mkdir()
+    sdk = AppleToolchainStatus(
+        xcrun=None,
+        xcodebuild=None,
+        codesign=None,
+        sdkroot=None,
+        developer_dir=None,
+        sdk_path=str(sdk_directory),
+        sdk_version="17.0",
     )
-    dispatcher = CompilerDispatcher(analysis, detection)
+    dispatcher = CompilerDispatcher(
+        analysis,
+        detection,
+        adapters=adapters,
+        sdk_status=sdk,
+    )
     plans = dispatcher.plan()
 
     assert [plan.status for plan in plans] == ["ready", "missing-tool", "unsupported"]
-    with pytest.raises(NotImplementedFeatureError):
-        dispatcher.execute(plans)
+
+    results = dispatcher.execute(plans)
+    assert [result.status for result in results] == ["ok", "skipped", "skipped"]
+    assert results[0].output_files
+    assert results[0].target_triple == "arm64-apple-ios17.0"
+    assert results[0].executable is not None
+    assert results[0].executable.endswith("swiftc.exe")

@@ -2,7 +2,7 @@
 
 ## Status: not implemented
 
-The GUI IDE is planned for Phase 7-9. `dsap gui` returns exit code 3 in v0.2.
+The GUI IDE is planned for Phase 7-9. `dsap gui` returns exit code 3 in v0.3.
 There is no PySide6 application code, editor, explorer, terminal, or settings UI
 in this repository yet.
 

@@ -1,4 +1,4 @@
-"""``dsap build`` - Phase 2 build analysis and dispatch planning."""
+"""``dsap build`` - analysis, dispatch planning, and object compilation."""
 
 from __future__ import annotations
 
@@ -9,6 +9,7 @@ from dsap.build import (
     BuildDiagnostic,
     BuildPipeline,
     BuildRun,
+    CompilationResult,
 )
 from dsap.config import load_project
 from dsap.core.console import Console
@@ -34,7 +35,41 @@ def _print_diagnostics(console: Console, diagnostics: tuple[BuildDiagnostic, ...
             console.detail(f"Hint: {item.hint}")
 
 
-def _print_report(console: Console, run: BuildRun) -> None:
+def _print_compilation(
+    console: Console,
+    compilations: tuple[CompilationResult, ...],
+    *,
+    verbose: bool,
+) -> None:
+    console.heading("Compilation")
+    if not compilations:
+        console.detail("No compiler process was executed.")
+        return
+
+    console.table(
+        ["Language", "Status", "Sources", "Objects", "Detail"],
+        [
+            [
+                result.language,
+                result.status,
+                str(result.source_count),
+                str(len(result.output_files)),
+                result.error or f"{result.duration_seconds:.2f}s",
+            ]
+            for result in compilations
+        ],
+    )
+    if verbose:
+        for result in compilations:
+            for command in result.commands:
+                console.detail("$ " + " ".join(command))
+            for path in result.output_files:
+                console.detail(f"object: {path}")
+            if result.stderr:
+                console.detail(result.stderr)
+
+
+def _print_report(console: Console, run: BuildRun, *, verbose: bool = False) -> None:
     analysis = run.analysis
     config = analysis.project.config
 
@@ -102,6 +137,10 @@ def _print_report(console: Console, run: BuildRun) -> None:
         console.detail("No dispatch plans.")
     console.blank()
 
+    if run.mode == "build":
+        _print_compilation(console, run.compilations, verbose=verbose)
+        console.blank()
+
     console.heading("Stages")
     console.table(
         ["Stage", "Status", "Detail"],
@@ -115,19 +154,24 @@ def _print_report(console: Console, run: BuildRun) -> None:
     console.rule()
     console.print(
         f"Summary: {len(run.errors)} error(s), {len(run.warnings)} warning(s), "
-        f"{len(run.blockers)} toolchain blocker(s)"
+        f"{len(run.blockers)} toolchain blocker(s), {run.object_count} object(s)"
     )
 
     if run.errors:
-        console.fail("Build analysis is blocked by errors.")
+        console.fail("Build is blocked by errors; no IPA was produced.")
     elif run.mode == "analyze":
         console.success("Build analysis complete. No compiler was executed.")
-    else:
-        console.error("Compiler execution is not implemented in v0.2.0 (Phase 2).")
-        console.hint(
-            "Use 'dsap build --analyze' to inspect the plan. "
-            "Compiler invocation is planned for Phase 3."
+    elif run.outcome == "compile-complete":
+        console.success(f"Object compilation complete: {run.object_count} object file(s).")
+        console.warn(
+            "Linking, app-bundle assembly, packaging, and signing are not implemented. "
+            "No IPA was produced."
         )
+    elif run.outcome == "build-complete":
+        console.success("Build completed.")
+    else:
+        console.error("Compiler execution did not complete.")
+        console.hint("Run 'dsap build --analyze' to inspect the dependency and dispatch report.")
 
 
 def _exit_code(run: BuildRun) -> int:
@@ -135,7 +179,7 @@ def _exit_code(run: BuildRun) -> int:
         return int(ExitCode.ERROR)
     if run.outcome == "analysis-complete":
         return int(ExitCode.OK)
-    if run.outcome == "not-implemented":
+    if run.outcome in {"not-implemented", "compile-complete"}:
         return int(ExitCode.NOT_IMPLEMENTED)
     return int(ExitCode.OK)
 
@@ -157,11 +201,16 @@ def run(args: argparse.Namespace, console: Console) -> int:
         if report.errors:
             for item in report.errors:
                 console.error(f"{item.code}: {item.message}")
-        elif report.mode == "build":
-            console.error("Compiler execution is not implemented in v0.2.0 (Phase 2).")
-        else:
+        elif report.mode == "analyze":
             console.print(f"analysis-complete: {report.outcome}")
+        elif report.outcome == "compile-complete":
+            console.print(
+                f"compile-complete: {report.object_count} object(s); "
+                "linking and packaging are not implemented"
+            )
+        else:
+            console.error("Compiler execution did not complete.")
         return _exit_code(report)
 
-    _print_report(console, report)
+    _print_report(console, report, verbose=bool(getattr(args, "verbose", False)))
     return _exit_code(report)

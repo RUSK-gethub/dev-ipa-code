@@ -3,7 +3,7 @@
 ## Status: not implemented
 
 The extension system is planned for Phase 10. There is no runtime, loader,
-manifest validator, permission engine, or extension manager in v0.2.
+manifest validator, permission engine, or extension manager in v0.3.
 
 ## Planned manifest
 

@@ -1,4 +1,4 @@
-"""Dependency Resolver: required tools, SDK entries, and project paths."""
+"""Dependency Resolver: required tools, Apple SDK, and project paths."""
 
 from __future__ import annotations
 
@@ -11,7 +11,9 @@ from dsap.build.models import (
     ProjectAnalysis,
     ResolvedDependencies,
 )
+from dsap.build.target import version_tuple
 from dsap.compilers import CompilerAdapter
+from dsap.core.errors import DsapError
 from dsap.sdk import AppleToolchainStatus, detect_apple_toolchain
 
 
@@ -69,23 +71,148 @@ def _compiler_checks(
             )
             continue
 
-        any_detected = True
         version = adapter.get_version()
+        compatibility = adapter.target_compatibility_issue()
+        detail = f"detected at {executable}" if version is None else f"{version} at {executable}"
+        usable = compatibility is None
+        if usable:
+            any_detected = True
+        if compatibility is not None:
+            detail = f"{detail}; not usable for iOS: {compatibility}"
+            diagnostics.append(
+                BuildDiagnostic(
+                    severity="warning",
+                    code="build.compiler-target-unsupported",
+                    message=(
+                        f"{adapter.display_name} at {executable} cannot target iOS "
+                        "with the current driver."
+                    ),
+                    hint=compatibility,
+                    stage="resolve",
+                )
+            )
         checks.append(
             DependencyCheck(
                 key=f"compiler.{usage.language}",
                 label=adapter.display_name,
                 kind="compiler",
                 required=True,
-                found=True,
-                detail=(
-                    f"detected at {executable}" if version is None else f"{version} at {executable}"
-                ),
+                found=usable,
+                detail=detail,
                 version=version,
             )
         )
 
     return checks, diagnostics, any_detected
+
+
+def _apple_checks(
+    analysis: ProjectAnalysis,
+    apple: AppleToolchainStatus,
+) -> tuple[list[DependencyCheck], list[BuildDiagnostic]]:
+    checks: list[DependencyCheck] = [
+        DependencyCheck(
+            key="apple.toolchain",
+            label="Apple toolchain entries",
+            kind="sdk",
+            required=False,
+            found=apple.found,
+            detail=apple.detail,
+        ),
+        DependencyCheck(
+            key="apple.ios-sdk",
+            label="iPhoneOS SDK",
+            kind="sdk",
+            required=True,
+            found=apple.sdk_available,
+            detail=(
+                f"{apple.sdk_path} (version {apple.sdk_version})"
+                if apple.sdk_available and apple.sdk_version
+                else (
+                    apple.sdk_path
+                    if apple.sdk_available and apple.sdk_path
+                    else "No usable iPhoneOS SDK directory was located"
+                )
+            ),
+        ),
+    ]
+    diagnostics: list[BuildDiagnostic] = []
+
+    if apple.sdk_available:
+        if apple.sdk_version is None:
+            diagnostics.append(
+                BuildDiagnostic(
+                    severity="warning",
+                    code="build.sdk-version-unknown",
+                    message=(
+                        f"iPhoneOS SDK at {apple.sdk_path} was found, but its "
+                        "version could not be read."
+                    ),
+                    hint=(
+                        "The compiler will validate headers during compilation; "
+                        "SDK-version compatibility is not assumed."
+                    ),
+                    stage="resolve",
+                )
+            )
+        else:
+            sdk_version: tuple[int, int, int] | None
+            try:
+                sdk_version = version_tuple(apple.sdk_version)
+            except DsapError:
+                sdk_version = None
+            target_version = version_tuple(analysis.target.version)
+            if sdk_version is not None and sdk_version < target_version:
+                diagnostics.append(
+                    BuildDiagnostic(
+                        severity="error",
+                        code="build.sdk-too-old",
+                        message=(
+                            f"iPhoneOS SDK {apple.sdk_version} is older than the "
+                            f"project target iOS {analysis.target.version}."
+                        ),
+                        hint=(
+                            "Use an SDK that supports the configured deployment target, "
+                            "or lower target.minimum_version if the project truly "
+                            "supports an older iOS version."
+                        ),
+                        stage="resolve",
+                    )
+                )
+        diagnostics.append(
+            BuildDiagnostic(
+                severity="warning",
+                code="build.apple-toolchain-unverified",
+                message="An iPhoneOS SDK was found, but linking and signing are not verified.",
+                hint=(
+                    "Compiler invocation validates the SDK by building objects. "
+                    "Apple's linker, signing identities, provisioning profiles, and "
+                    "device installation still require separate validation."
+                ),
+                stage="resolve",
+            )
+        )
+    else:
+        message = (
+            "Apple toolchain entries were found, but no usable iPhoneOS SDK directory was located."
+            if apple.found
+            else "Apple iOS SDK / toolchain was not found."
+        )
+        diagnostics.append(
+            BuildDiagnostic(
+                severity="warning",
+                code="build.apple-toolchain-missing",
+                message=message,
+                hint=(
+                    "Set SDKROOT to an iPhoneOS SDK directory, or run on a machine "
+                    "with Apple command-line tools. Windows alone cannot provide the "
+                    "official iOS SDK, linker, signing, or device installation."
+                ),
+                stage="resolve",
+            )
+        )
+
+    return checks, diagnostics
 
 
 def resolve_dependencies(
@@ -100,42 +227,9 @@ def resolve_dependencies(
     checks, diagnostics, any_compiler_detected = _compiler_checks(detection, adapters)
 
     apple = sdk_status if sdk_status is not None else detect_apple_toolchain()
-    checks.append(
-        DependencyCheck(
-            key="apple.toolchain",
-            label="Apple iOS toolchain",
-            kind="sdk",
-            required=True,
-            found=apple.found,
-            detail=apple.detail,
-        )
-    )
-    if apple.found:
-        diagnostics.append(
-            BuildDiagnostic(
-                severity="warning",
-                code="build.apple-toolchain-unverified",
-                message="Apple toolchain entries were found, but build readiness is unverified.",
-                hint=(
-                    "SDK version, linker compatibility, signing identities, "
-                    "provisioning profiles, and device install are not validated in v0.2.0."
-                ),
-                stage="resolve",
-            )
-        )
-    else:
-        diagnostics.append(
-            BuildDiagnostic(
-                severity="warning",
-                code="build.apple-toolchain-missing",
-                message="Apple iOS SDK / toolchain was not found.",
-                hint=(
-                    "Windows alone cannot provide the official iOS SDK, Apple linker, "
-                    "code signing, or device installation. Those requirements remain."
-                ),
-                stage="resolve",
-            )
-        )
+    apple_checks, apple_diagnostics = _apple_checks(analysis, apple)
+    checks.extend(apple_checks)
+    diagnostics.extend(apple_diagnostics)
 
     resources_path = analysis.project.root / analysis.project.config.resources.directory
     resources_found = resources_path.is_dir()
@@ -168,10 +262,14 @@ def resolve_dependencies(
             BuildDiagnostic(
                 severity="warning",
                 code="build.ios-compatibility-unverified",
-                message="A compiler executable was detected, but iOS target compatibility is not verified.",
+                message=(
+                    "A compiler executable was detected; object compilation will "
+                    "exercise the target and SDK, but linker, signing, and device "
+                    "support remain unverified."
+                ),
                 hint=(
-                    "Compiler discovery does not validate the Apple SDK, target triple, "
-                    "linker, runtime libraries, signing, or device installation."
+                    "Successful object compilation does not prove that an IPA can be "
+                    "linked, signed, or installed."
                 ),
                 stage="resolve",
             )

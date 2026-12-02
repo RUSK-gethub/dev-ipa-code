@@ -12,7 +12,7 @@ def test_doctor_without_project_succeeds(tmp_path: Path, monkeypatch, capsys) ->
     assert main(["doctor", "--json"]) == 0
 
     payload = json.loads(capsys.readouterr().out)
-    assert payload["product"]["version"] == "0.2.0"
+    assert payload["product"]["version"] == "0.3.0"
     assert payload["project"] is None
     assert payload["project_error"] is None
     assert payload["summary"]["fail"] == 0

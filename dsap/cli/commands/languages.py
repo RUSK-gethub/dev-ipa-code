@@ -20,8 +20,9 @@ def _adapter_row(adapter: CompilerAdapter) -> dict[str, object]:
         "version": version,
         "detected": executable is not None,
         "ios_ready": False,
+        "ios_object_compilation": executable is not None,
         "note": (
-            "detected; iOS compatibility not verified"
+            "detected; object compilation requires an iPhoneOS SDK"
             if executable is not None
             else f"not found ({', '.join(adapter.executable_names)})"
         ),
@@ -48,7 +49,7 @@ def run(args: argparse.Namespace, console: Console) -> int:
         return 0
 
     console.heading("Dev ipa code Languages")
-    console.print("Supported language adapters (compiler execution is planned for Phase 3)")
+    console.print("Supported language adapters (compile-only support in v0.3.0)")
     console.blank()
     table_rows = []
     for row in rows:
@@ -63,7 +64,7 @@ def run(args: argparse.Namespace, console: Console) -> int:
     console.table(["Language", "Priority", "Adapter", "Tool / status"], table_rows)
     console.blank()
     console.info(
-        "Detection only. A found compiler is not proof that iOS targets, "
-        "the Apple SDK, linking, or signing will work."
+        "Detection and object compilation only. A found compiler is not proof that "
+        "the configured SDK, linker, signing, or device install will work."
     )
     return 0

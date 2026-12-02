@@ -4,6 +4,56 @@ All notable changes to Dev ipa code are documented here.
 
 The project uses `MAJOR.MINOR.PATCH` semantic versioning.
 
+## [0.3.0] - 2026-12-02
+
+### Added
+
+- Phase 3 compile-only support for C, C++, Objective-C, Swift, and Rust.
+- Compiler adapters now build real commands with `arm64-apple-ios<version>`
+  (clang/Swift) or `aarch64-apple-ios` (Rust), an explicit iPhoneOS SDK sysroot,
+  include directories, and debug/release flags.
+- Shell-free compiler execution with a working directory, timeout, captured
+  stdout/stderr, return code, duration, and command list.
+- Object-file verification: an exit code of zero without every expected object
+  file is reported as a failure.
+- Swift multi-file module compilation using `-output-file-map`; single-source
+  builds use `-o`.
+- Rust crate-root handling (`main.rs`/`lib.rs`, or each file when no root
+  exists), direct `rustc` invocation, and `--emit=obj`.
+- iPhoneOS SDK discovery through `SDKROOT`, `xcrun --show-sdk-path`, and
+  `DEVELOPER_DIR`; `SDKSettings.json` or directory names provide the version.
+- SDK-version checks against the project target (`build.sdk-too-old`).
+- Compiler-driver checks that reject GCC and MSVC as iOS compilers.
+- Build reports include compilation results, commands, logs, object paths, and
+  an `objects` summary count.
+- `compile-complete` outcome: object compilation succeeded, then the pipeline
+  stops before linking with exit code 3.
+- C# future-adapter design document.
+- Unit and integration tests for command construction, real fake-compiler
+  process execution, failure modes, missing output, SDK detection, and
+  end-to-end CLI object compilation (151 tests).
+
+### Changed
+
+- Plain `dsap build` now attempts compile-only execution when a compiler and
+  iPhoneOS SDK are available. Missing dependencies block the build with exit
+  code 1 instead of returning a not-implemented message.
+- `dsap build --analyze` remains compiler-free.
+- `dsap doctor` and `dsap languages` report SDK discovery and compile-only
+  support without claiming linking or signing readiness.
+- Version bumped to `0.3.0`.
+
+### Not implemented
+
+- Linking, app-bundle assembly, resource processing, IPA packaging, and IPA
+  validation.
+- Code signing, provisioning, notarization, and device installation.
+- Real iOS compilation validation on the v0.3 development machine, which has no
+  compiler or Apple SDK; automated tests use fake compiler processes.
+- `dsap inspect`, `dsap licenses`, `dsap extensions`, and `dsap gui` still
+  return exit code 3 with an explicit message.
+- GUI IDE, integrated terminal, extension runtime, and Windows installer.
+
 ## [0.2.0] - 2026-12-02
 
 ### Added

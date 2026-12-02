@@ -5,10 +5,12 @@
 - Windows 10 or Windows 11
 - Python 3.11 or newer
 - Git (recommended, not required for `init`)
-- Optional: C/C++/Objective-C/Swift/Rust compilers for future build phases
+- Optional: C/C++/Objective-C/Swift/Rust compilers and an iPhoneOS SDK for
+  object compilation
 
-v0.2 does not require an Apple SDK because it does not compile, sign, or package
-iOS apps yet.
+v0.3 can analyze projects without an Apple SDK. A compile-only build requires a
+compatible compiler and iPhoneOS SDK; linking, packaging, and signing still
+require Apple-compatible tooling.
 
 ## Install from source
 
@@ -68,8 +70,10 @@ validates the target, checks language enablement, resolves compiler and Apple
 toolchain presence, and produces a dispatch plan. It does not run a compiler,
 link, package, sign, or install anything.
 
-Plain `dsap build` runs the same analysis and stops at the compilation stage with
-exit code 3 because compiler execution is not implemented yet.
+Plain `dsap build` checks dependencies and, when a compiler and iPhoneOS SDK are
+available, compiles sources to object files under `build/objects/`. It then
+stops before linking. Linking, packaging, and signing are not implemented, so a
+compile-only build returns exit code 3 and no IPA is produced.
 
 ## Hash a file
 
@@ -99,11 +103,12 @@ paths outside the project and non-directory targets.
 
 ## Current limitations
 
-- `dsap build --analyze` is implemented; plain `dsap build` stops at the
-  compilation stage and returns exit code 3.
+- `dsap build --analyze` is implemented; plain `dsap build` can compile sources
+  to object files only when a compatible compiler and iPhoneOS SDK are present.
+  It stops before linking and returns exit code 3 on success.
 - `dsap inspect`, `dsap licenses`, `dsap extensions`, and `dsap gui` are not
   implemented and return exit code 3.
-- There is no compiler execution, IPA packaging, signing, validation, GUI,
-  terminal, or installer.
+- There is no linking, app-bundle assembly, IPA packaging, signing, validation,
+  GUI, terminal, or installer.
 - A generated IPA is not installable on a normal iPhone with Windows alone.
   Apple tooling and signing requirements still apply.

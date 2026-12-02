@@ -19,7 +19,7 @@ def test_version_exits_successfully(capsys) -> None:
 
     assert exc_info.value.code == 0
     output = capsys.readouterr().out
-    assert "Dev ipa code 0.2.0" in output
+    assert "Dev ipa code 0.3.0" in output
     assert "https://github.com/RUSK-gethub/dev-ipa-code" in output
     assert "GPL-3.0-only" in output
 
@@ -48,7 +48,7 @@ def test_unimplemented_commands_return_exit_code_three(args: list[str], capsys) 
     assert main(args) == 3
     output = capsys.readouterr()
     assert "[ERROR]" in output.err
-    assert "not implemented in v0.2.0" in output.err
+    assert "not implemented in v0.3.0" in output.err
 
 
 def test_unknown_command_is_a_usage_error() -> None:
@@ -92,17 +92,53 @@ def test_build_analyze_json_succeeds_with_warnings(project_factory, monkeypatch,
     assert payload["summary"]["errors"] == 0
 
 
-def test_build_without_compiler_execution_returns_not_implemented(
-    project_factory, monkeypatch, capsys
-) -> None:
+def test_build_blocks_when_dependencies_are_missing(project_factory, monkeypatch, capsys) -> None:
+    from dsap.sdk import AppleToolchainStatus
+
     project = project_factory(sources={"Sources/main.swift": "print(1)"})
     monkeypatch.chdir(project.root)
+    monkeypatch.setattr("dsap.compilers.base.shutil.which", lambda _name: None)
+    monkeypatch.setattr(
+        "dsap.build.pipeline.detect_apple_toolchain",
+        lambda: AppleToolchainStatus(
+            xcrun=None,
+            xcodebuild=None,
+            codesign=None,
+            sdkroot=None,
+            developer_dir=None,
+        ),
+    )
 
-    assert main(["build"]) == 3
+    assert main(["build"]) == 1
 
     captured = capsys.readouterr()
-    assert "not-implemented" in captured.out
-    assert "Compiler execution is not implemented in v0.2.0" in captured.err
+    assert "build.dependencies-blocked" in captured.out
+    assert "Build is blocked by errors" in captured.out
+
+
+def test_build_json_reports_blocked_dependencies(project_factory, monkeypatch, capsys) -> None:
+    from dsap.sdk import AppleToolchainStatus
+
+    project = project_factory(sources={"Sources/main.swift": "print(1)"})
+    monkeypatch.chdir(project.root)
+    monkeypatch.setattr("dsap.compilers.base.shutil.which", lambda _name: None)
+    monkeypatch.setattr(
+        "dsap.build.pipeline.detect_apple_toolchain",
+        lambda: AppleToolchainStatus(
+            xcrun=None,
+            xcodebuild=None,
+            codesign=None,
+            sdkroot=None,
+            developer_dir=None,
+        ),
+    )
+
+    assert main(["build", "--json"]) == 1
+
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["outcome"] == "blocked"
+    assert payload["compilation"] == []
+    assert any(item["code"] == "build.dependencies-blocked" for item in payload["diagnostics"])
 
 
 def test_build_analyze_without_sources_is_blocked(project_factory, monkeypatch, capsys) -> None:

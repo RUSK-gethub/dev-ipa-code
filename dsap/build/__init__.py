@@ -1,9 +1,9 @@
-"""Phase 2 core build-system foundation.
+"""Core build system: analysis, planning, and object compilation.
 
 The package implements project analysis, language detection, dependency
-resolution, dispatch planning, and structured diagnostics. Compiler execution,
-linking, packaging, and signing remain unimplemented and are never reported as
-working.
+resolution, dispatch planning, compile-only execution, and structured
+diagnostics. Linking, app-bundle assembly, IPA packaging, signing, and device
+installation remain unimplemented and are never reported as working.
 """
 
 from __future__ import annotations
@@ -21,6 +21,7 @@ from dsap.build.languages import (
 )
 from dsap.build.models import (
     BuildDiagnostic,
+    CompilationResult,
     DependencyCheck,
     DispatchPlan,
     LanguageDetection,
@@ -51,6 +52,7 @@ __all__ = [
     "BuildPipeline",
     "BuildRun",
     "BuildTarget",
+    "CompilationResult",
     "CompilerDispatcher",
     "DependencyCheck",
     "DispatchPlan",

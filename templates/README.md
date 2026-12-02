@@ -1,6 +1,6 @@
 # Templates
 
-v0.2 `dsap init` generates its project scaffold directly from the CLI code. This
+v0.3 `dsap init` generates its project scaffold directly from the CLI code. This
 directory is reserved for future project and extension templates.
 
 Planned templates must:

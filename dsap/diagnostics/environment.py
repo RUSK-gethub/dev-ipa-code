@@ -15,6 +15,7 @@ from typing import Literal, TypeAlias
 from dsap.compilers import get_adapters
 from dsap.config import LoadedProject
 from dsap.core.fs import format_size
+from dsap.sdk import detect_apple_toolchain
 from dsap.utils.process import CommandError, run_command
 
 CheckStatus: TypeAlias = Literal["ok", "warn", "fail", "info"]
@@ -94,11 +95,22 @@ def _powershell_check() -> CheckResult:
         key="powershell",
         status="info",
         label="PowerShell",
-        detail=f"found at {executable} (integrated terminal is planned, not implemented in v0.2)",
+        detail=f"found at {executable} (integrated terminal is planned, not implemented)",
     )
 
 
 def _apple_toolchain_check() -> CheckResult:
+    status = detect_apple_toolchain()
+    if status.sdk_available:
+        return CheckResult(
+            key="apple_toolchain",
+            status="info",
+            label="Apple toolchain",
+            detail=(
+                f"{status.detail}. Object compilation can use this SDK; "
+                "linking, signing, and device install remain unverified"
+            ),
+        )
     found = [tool for tool in ("xcrun", "xcodebuild") if shutil.which(tool)]
     sdkroot = os.environ.get("SDKROOT")
     if found or sdkroot:
@@ -107,7 +119,7 @@ def _apple_toolchain_check() -> CheckResult:
             key="apple_toolchain",
             status="info",
             label="Apple toolchain",
-            detail=f"entries found ({entries}); iOS SDK, signing, and device install are not verified",
+            detail=f"entries found ({entries}); no usable iPhoneOS SDK or iOS build readiness",
         )
     return CheckResult(
         key="apple_toolchain",
@@ -115,7 +127,7 @@ def _apple_toolchain_check() -> CheckResult:
         label="Apple toolchain",
         detail=(
             "iOS SDK / xcrun / xcodebuild not found. This is expected on Windows; "
-            "real iOS builds and signing require Apple tooling."
+            "real iOS compilation and signing require Apple-compatible tooling."
         ),
     )
 
@@ -212,7 +224,10 @@ def _compiler_checks() -> list[CheckResult]:
                 key=f"compiler.{adapter.adapter_id}",
                 status="info",
                 label=adapter.display_name,
-                detail=(f"{version} at {executable}; iOS compilation is not verified in v0.2"),
+                detail=(
+                    f"{version} at {executable}; object compilation requires an "
+                    "iPhoneOS SDK and is verified during build"
+                ),
             )
         )
     return checks
@@ -222,7 +237,7 @@ def collect_checks(
     project: LoadedProject | None = None,
     project_error: str | None = None,
 ) -> list[CheckResult]:
-    """Collect all v0.2 environment checks in display order."""
+    """Collect environment checks in display order."""
 
     name, build = _windows_name_and_build()
     checks: list[CheckResult] = [

@@ -1,6 +1,6 @@
 # IDE
 
-The PySide6 GUI IDE is planned for Phase 7-9. No GUI code exists in v0.2.
+The PySide6 GUI IDE is planned for Phase 7-9. No GUI code exists in v0.3.
 
 Planned modules:
 

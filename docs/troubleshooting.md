@@ -37,15 +37,54 @@ unusual path manually after verifying it.
 
 ## Compiler not found
 
-`dsap languages` and `dsap build --analyze` only search `PATH`. Compiler
-installation is not part of the tool. Even after installing a compiler, iOS
-compilation and signing remain unavailable without Apple tooling.
+`dsap languages` and `dsap build --analyze` search `PATH` for candidate
+executables. Compiler installation is not part of the tool. For an actual
+compile-only build, install a compatible compiler and configure an iPhoneOS SDK
+through `SDKROOT` or Apple's tools. Even then, linking and signing require
+Apple-compatible tooling.
 
-## `dsap build` says compiler execution is not implemented
+## `dsap build` is blocked by missing dependencies
 
-That is expected. v0.2 runs the analysis pipeline, then stops at the compilation
-stage because compiler invocation is not implemented. The command returns exit
-code 3 rather than pretending to compile or package an IPA.
+A build does not start unless every detected language has a compiler and a
+usable iPhoneOS SDK is available. Run:
+
+```powershell
+dsap build --analyze
+```
+
+The dependency table shows `MISSING` entries such as `compiler.swift` or
+`apple.ios-sdk`. Compiler execution is not attempted while any blocker exists.
+
+## Compiler is detected but rejected for iOS
+
+GCC and MSVC drivers are recognized but cannot target Apple iOS in this build
+system. Install clang with Apple target support. `build.compiler-target-unsupported`
+explains the specific driver.
+
+## SDK is missing or too old
+
+- Set `SDKROOT` to a complete iPhoneOS SDK directory, or install Xcode
+  command-line tools.
+- If the SDK version is below the project target, `dsap` blocks the build with
+  `build.sdk-too-old`. Use a matching SDK or lower `target.minimum_version` only
+  if the project genuinely supports an older iOS version.
+- If the SDK version cannot be read, the report warns that compatibility is
+  unverified; the compiler still has to prove it by compiling.
+
+## Compiler fails or no object files appear
+
+The JSON report includes the exact command, stdout, stderr, return code, and
+duration. Common causes are an incomplete SDK sysroot, a missing Rust
+`aarch64-apple-ios` standard library, missing third-party headers, or unsupported
+source code. A zero exit code with missing object files is still treated as a
+failure.
+
+## `dsap build` succeeds but returns exit code 3
+
+`compile-complete` means object files were produced under `build/objects/`. It
+does not mean an app or IPA exists. Linking, app-bundle assembly, resource
+processing, packaging, and signing are not implemented. Exit code 3 marks the
+intentional pipeline boundary.
 
 Use `dsap build --analyze` to inspect source discovery, language detection,
 dependency blockers, and the dispatch plan without attempting compilation.

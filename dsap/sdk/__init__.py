@@ -1,28 +1,55 @@
 """Apple toolchain discovery.
 
-v0.2 detects the presence of Apple command-line entries and SDK environment
-variables. Detection is not verification: the iOS SDK version, linker
-compatibility, signing identities, provisioning profiles, and device install
-support are not validated here.
+This module detects Apple command-line entries and an iPhoneOS SDK sysroot.
+Detection is not verification: signing identities, provisioning profiles, the
+linker, and device installation support are outside this module. The build
+pipeline uses ``sdk_path`` to pass an explicit ``-isysroot``/``-sdk`` to a
+compiler and lets the compiler itself validate headers and modules.
 """
 
 from __future__ import annotations
 
+import json
 import os
+import re
 import shutil
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
+
+from dsap.utils.process import CommandError, run_command
+
+_SDK_NAME_RE = re.compile(r"iPhoneOS(?P<version>\d+(?:\.\d+)*)\.sdk$", re.IGNORECASE)
+_CANONICAL_NAME_RE = re.compile(r"iphoneos(?P<version>\d+(?:\.\d+)*)$", re.IGNORECASE)
 
 
 @dataclass(frozen=True)
 class AppleToolchainStatus:
-    """Detected Apple toolchain entries, without claiming build readiness."""
+    """Detected Apple toolchain entries, without claiming signing readiness."""
 
     xcrun: str | None
     xcodebuild: str | None
     codesign: str | None
     sdkroot: str | None
     developer_dir: str | None
+    sdk_path: str | None = None
+    sdk_version: str | None = None
+
+    @property
+    def sdk_directory(self) -> Path | None:
+        """Return the detected iPhoneOS SDK directory, if it still exists."""
+
+        if self.sdk_path is None:
+            return None
+        path = Path(self.sdk_path)
+        try:
+            return path if path.is_dir() else None
+        except OSError:
+            return None
+
+    @property
+    def sdk_available(self) -> bool:
+        return self.sdk_directory is not None
 
     @property
     def entries(self) -> tuple[str, ...]:
@@ -33,6 +60,8 @@ class AppleToolchainStatus:
             found.append(f"xcodebuild at {self.xcodebuild}")
         if self.codesign:
             found.append(f"codesign at {self.codesign}")
+        if self.sdk_path:
+            found.append(f"SDK at {self.sdk_path}")
         if self.sdkroot:
             found.append(f"SDKROOT={self.sdkroot}")
         if self.developer_dir:
@@ -45,6 +74,7 @@ class AppleToolchainStatus:
             (
                 self.xcrun,
                 self.xcodebuild,
+                self.sdk_path,
                 self.sdkroot,
                 self.developer_dir,
             )
@@ -54,31 +84,139 @@ class AppleToolchainStatus:
     def detail(self) -> str:
         if not self.found:
             return "iOS SDK / xcrun / xcodebuild not found"
+        if not self.sdk_available:
+            return (
+                "toolchain entries found ("
+                + ", ".join(self.entries)
+                + "); no usable iPhoneOS SDK directory was located"
+            )
+        version = f" (version {self.sdk_version})" if self.sdk_version else ""
         return (
-            "entries found ("
-            + ", ".join(self.entries)
-            + "); SDK compatibility and signing identities are not verified"
+            f"iPhoneOS SDK{version} at {self.sdk_path}; "
+            "linker, signing identities, provisioning, and device install are not verified"
         )
 
     def to_dict(self) -> dict[str, Any]:
         return {
             "found": self.found,
+            "sdk_available": self.sdk_available,
             "detail": self.detail,
             "xcrun": self.xcrun,
             "xcodebuild": self.xcodebuild,
             "codesign": self.codesign,
             "sdkroot": self.sdkroot,
             "developer_dir": self.developer_dir,
+            "sdk_path": self.sdk_path,
+            "sdk_version": self.sdk_version,
         }
 
 
-def detect_apple_toolchain() -> AppleToolchainStatus:
-    """Detect Apple tooling without treating presence as build readiness."""
+def _existing_directory(value: str | Path | None) -> str | None:
+    if value is None:
+        return None
+    text = str(value).strip()
+    if not text:
+        return None
+    path = Path(text)
+    try:
+        if path.is_dir():
+            return str(path.resolve())
+    except OSError:
+        return None
+    return None
 
+
+def _sdk_path_from_xcrun(xcrun: str | None) -> str | None:
+    if xcrun is None:
+        return None
+    try:
+        result = run_command(
+            (xcrun, "--sdk", "iphoneos", "--show-sdk-path"),
+            timeout=10.0,
+        )
+    except CommandError:
+        return None
+    if result.returncode != 0:
+        return None
+    for line in result.stdout.splitlines():
+        candidate = line.strip()
+        if candidate:
+            return _existing_directory(candidate)
+    return None
+
+
+def _version_from_path(path: Path) -> str | None:
+    match = _SDK_NAME_RE.search(path.name)
+    return match.group("version") if match is not None else None
+
+
+def _sdk_path_from_developer_dir(developer_dir: str | None) -> str | None:
+    if developer_dir is None:
+        return None
+    text = developer_dir.strip()
+    if not text:
+        return None
+    sdk_root = Path(text) / "Platforms" / "iPhoneOS.platform" / "Developer" / "SDKs"
+    try:
+        candidates = [path for path in sdk_root.glob("iPhoneOS*.sdk") if path.is_dir()]
+    except OSError:
+        return None
+
+    def sort_key(path: Path) -> tuple[int, ...]:
+        version = _version_from_path(path)
+        if version is None:
+            return ()
+        return tuple(int(part) for part in version.split("."))
+
+    if not candidates:
+        return None
+    try:
+        return str(max(candidates, key=sort_key).resolve())
+    except OSError:
+        return None
+
+
+def _read_sdk_version(sdk_path: str | None) -> str | None:
+    if sdk_path is None:
+        return None
+    directory = Path(sdk_path)
+    settings = directory / "SDKSettings.json"
+    try:
+        payload = json.loads(settings.read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError):
+        payload = None
+
+    if isinstance(payload, dict):
+        version = payload.get("Version")
+        if isinstance(version, str) and version.strip():
+            return version.strip()
+        canonical = payload.get("CanonicalName")
+        if isinstance(canonical, str):
+            match = _CANONICAL_NAME_RE.fullmatch(canonical.strip())
+            if match is not None:
+                return match.group("version")
+
+    return _version_from_path(directory)
+
+
+def detect_apple_toolchain() -> AppleToolchainStatus:
+    """Detect Apple tooling and a usable iPhoneOS SDK directory."""
+
+    sdkroot = os.environ.get("SDKROOT")
+    developer_dir = os.environ.get("DEVELOPER_DIR")
+    xcrun = shutil.which("xcrun")
+
+    sdk_path = (
+        _existing_directory(sdkroot)
+        or _sdk_path_from_xcrun(xcrun)
+        or _sdk_path_from_developer_dir(developer_dir)
+    )
     return AppleToolchainStatus(
-        xcrun=shutil.which("xcrun"),
+        xcrun=xcrun,
         xcodebuild=shutil.which("xcodebuild"),
         codesign=shutil.which("codesign"),
-        sdkroot=os.environ.get("SDKROOT"),
-        developer_dir=os.environ.get("DEVELOPER_DIR"),
+        sdkroot=sdkroot,
+        developer_dir=developer_dir,
+        sdk_path=sdk_path,
+        sdk_version=_read_sdk_version(sdk_path),
     )

@@ -24,6 +24,6 @@ def run(args: argparse.Namespace, console: Console) -> int:
     action = getattr(args, "licenses_command", None) or getattr(args, "extensions_command", None)
     suffix = f" ({action})" if action else ""
     raise NotImplementedFeatureError(
-        f"{feature}{suffix} is not implemented in v0.2.0.",
+        f"{feature}{suffix} is not implemented in v0.3.0.",
         hint=f"Planned for {phase}. See {document} and docs/roadmap.md.",
     )

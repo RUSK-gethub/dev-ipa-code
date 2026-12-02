@@ -1,13 +1,13 @@
-"""C compiler discovery adapter."""
+"""C compiler adapter."""
 
 from __future__ import annotations
 
 from typing import ClassVar
 
-from dsap.compilers.base import CompilerAdapter
+from dsap.compilers.clang import ClangCompilerAdapter
 
 
-class CCompilerAdapter(CompilerAdapter):
+class CCompilerAdapter(ClangCompilerAdapter):
     adapter_id: ClassVar[str] = "c"
     display_name: ClassVar[str] = "C compiler"
     languages: ClassVar[tuple[str, ...]] = ("c",)

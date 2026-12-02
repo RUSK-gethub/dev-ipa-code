@@ -1,6 +1,6 @@
 """Compiler adapter registry.
 
-Adapters are intentionally registered explicitly in v0.2. A future extension
+Adapters are intentionally registered explicitly. A future extension
 system can add adapters through a reviewed entry point.
 """
 

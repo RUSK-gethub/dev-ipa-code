@@ -1,4 +1,4 @@
-"""Shared data models for the Phase 2 build system."""
+"""Shared data models for the build system."""
 
 from __future__ import annotations
 
@@ -12,6 +12,7 @@ from dsap.config import LoadedProject
 Severity: TypeAlias = Literal["info", "warning", "error"]
 PlanStatus: TypeAlias = Literal["ready", "missing-tool", "unsupported"]
 DependencyKind: TypeAlias = Literal["compiler", "sdk", "project"]
+CompilationStatus: TypeAlias = Literal["ok", "failed", "skipped"]
 
 
 @dataclass(frozen=True)
@@ -198,4 +199,42 @@ class DispatchPlan:
             "source_count": self.source_count,
             "status": self.status,
             "note": self.note,
+        }
+
+
+@dataclass(frozen=True)
+class CompilationResult:
+    """Outcome of executing one language's compile plan."""
+
+    language: str
+    adapter_id: str | None
+    adapter_name: str | None
+    executable: str | None
+    target_triple: str
+    source_count: int
+    status: CompilationStatus
+    output_files: tuple[Path, ...] = ()
+    commands: tuple[tuple[str, ...], ...] = ()
+    stdout: str = ""
+    stderr: str = ""
+    returncode: int | None = None
+    duration_seconds: float = 0.0
+    error: str | None = None
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "language": self.language,
+            "adapter_id": self.adapter_id,
+            "adapter_name": self.adapter_name,
+            "executable": self.executable,
+            "target_triple": self.target_triple,
+            "source_count": self.source_count,
+            "status": self.status,
+            "output_files": [str(path) for path in self.output_files],
+            "commands": [list(command) for command in self.commands],
+            "stdout": self.stdout,
+            "stderr": self.stderr,
+            "returncode": self.returncode,
+            "duration_seconds": round(self.duration_seconds, 3),
+            "error": self.error,
         }

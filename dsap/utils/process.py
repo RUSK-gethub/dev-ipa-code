@@ -10,6 +10,7 @@ from __future__ import annotations
 import subprocess
 from collections.abc import Sequence
 from dataclasses import dataclass
+from pathlib import Path
 
 from dsap.core.errors import DsapError
 
@@ -38,7 +39,12 @@ class CommandResult:
         return "unknown"
 
 
-def run_command(args: Sequence[str], *, timeout: float = 10.0) -> CommandResult:
+def run_command(
+    args: Sequence[str],
+    *,
+    timeout: float = 10.0,
+    cwd: Path | None = None,
+) -> CommandResult:
     """Run an external command without a shell and capture its output."""
 
     if not args:
@@ -55,6 +61,7 @@ def run_command(args: Sequence[str], *, timeout: float = 10.0) -> CommandResult:
             timeout=timeout,
             check=False,
             shell=False,
+            cwd=str(cwd) if cwd is not None else None,
         )
     except subprocess.TimeoutExpired as exc:
         raise CommandError(
