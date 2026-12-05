@@ -1,6 +1,6 @@
 # Build System
 
-## Status: unsigned IPA packaging and validation (v0.5.0)
+## Status: unsigned IPA packaging and validation (v0.6.0)
 
 `dsap build` implements the Phase 2 analysis pipeline, the Phase 3
 compile-only execution path, the Phase 4 linker and app-bundle stages, and the
@@ -135,7 +135,7 @@ starts.
 | `SwiftLinkerAdapter` | `swiftc` | Swift and mixed Swift objects | `-sdk` | `-emit-executable` |
 
 A mixed Swift/C/C++/Objective-C object set selects the Swift driver. Rust
-object linking is not implemented in v0.5.0; the link plan reports
+object linking is not implemented in v0.6.0; the link plan reports
 `link.rust-unsupported` as a warning and stops before linking.
 
 Commands are argument lists executed with `shell=False`, a working directory,
@@ -329,7 +329,7 @@ Debug builds use `-O0 -g` (Swift: `-Onone -g`); release builds use `-O2`
 - The `aarch64-apple-ios` standard library must be installed, for example with
   `rustup target add aarch64-apple-ios`.
 - Non-root `.rs` files are treated as modules belonging to the crate roots.
-- Rust executable linking is not implemented in v0.5.0.
+- Rust executable linking is not implemented in v0.6.0.
 
 ### C-family limits
 
@@ -393,7 +393,7 @@ not as `link-complete`.
 `ipa-complete` means an unsigned IPA was created and passed structural
 validation. It does not mean the IPA is signed, provisioned, notarized, or
 installable. `build-complete` remains reserved for a future phase that produces
-a packaged, signed artifact; it is never returned in v0.5.0.
+a packaged, signed artifact; it is never returned in v0.6.0.
 
 ## Non-negotiable boundaries
 

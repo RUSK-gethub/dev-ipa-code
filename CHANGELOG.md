@@ -4,6 +4,58 @@ All notable changes to Dev ipa code are documented here.
 
 The project uses `MAJOR.MINOR.PATCH` semantic versioning.
 
+## [0.6.0] - 2026-12-05
+
+### Added
+
+- Phase 6 hash-system completion for SHA-1 and SHA-256.
+- Streaming multi-file generation with one result per input and per-file error
+  reporting that continues with the remaining files.
+- Structured `--json` generation output containing the file, byte size, hashes,
+  duration, and status.
+- Verification JSON output containing expected and actual digests, match state,
+  size, duration, and status. Case-insensitive comparison and optional `0x`
+  prefixes remain supported.
+- `dsap hash --checksums PATH` for `checksums.txt` generation in the standard
+  `DIGEST  FILE` format used by `sha1sum` and `sha256sum`.
+- `--base-dir DIR` for release-relative manifest paths, with rejection of files
+  outside the base directory.
+- Atomic checksum-manifest replacement and refusal to write a partial manifest
+  when any requested file cannot be hashed.
+- Public manifest APIs: `ChecksumLine`, `ChecksumManifest`,
+  `build_checksum_manifest`, `manifest_from_hashes`,
+  `write_checksum_manifest`, and `write_checksums`.
+- `manifest_from_hashes` reuse path so build reports and release tooling do not
+  hash large artifacts twice.
+- Unit tests for manifest formatting, relative paths, outside-base rejection,
+  multiple algorithms, atomic replacement, and missing-algorithm results.
+- CLI tests for multi-file JSON, checksum manifests, base-directory paths,
+  checksum safety, JSON verification, mismatch status, directories, and invalid
+  algorithms.
+
+### Changed
+
+- `dsap hash` JSON generation now uses the shared `FileHashes.to_dict()` shape.
+- Verification JSON now includes size, duration, and status in addition to the
+  digest fields.
+- Documentation describes checksum generation, the manifest API, and the
+  integrity-only security boundary.
+- Version bumped to `0.6.0`.
+
+### Not implemented
+
+- Publishing release artifacts or `checksums.txt` through GitHub Releases.
+- CI automation for release checksum generation.
+- SHA-512.
+- Code signing, provisioning profiles, entitlements, notarization, App Store
+  validation, and device installation.
+- GUI, terminal runtime, extension runtime, automated license scanning, and the
+  Windows installer.
+
+Hash equality confirms byte identity and file integrity only. It does not prove
+publisher identity, distribution authenticity, Apple code-signature validity,
+provisioning status, or device installability.
+
 ## [0.5.0] - 2026-12-05
 
 ### Added

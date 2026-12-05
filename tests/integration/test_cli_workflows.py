@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import zipfile
@@ -16,7 +17,7 @@ def test_help_and_version_via_subprocess(run_cli) -> None:
 
     version_result = run_cli("--version")
     assert version_result.returncode == 0
-    assert "Dev ipa code 0.5.0" in version_result.stdout
+    assert "Dev ipa code 0.6.0" in version_result.stdout
     assert "https://github.com/RUSK-gethub/dev-ipa-code" in version_result.stdout
 
 
@@ -288,7 +289,7 @@ def test_stub_commands_return_exit_code_three(run_cli) -> None:
     ):
         result = run_cli(*args)
         assert result.returncode == 3, (args, result.stdout, result.stderr)
-        assert "not implemented in v0.5.0" in result.stderr
+        assert "not implemented in v0.6.0" in result.stderr
 
 
 def test_unknown_command_returns_usage_error(run_cli) -> None:
@@ -318,3 +319,187 @@ def test_hash_value_without_verify_is_rejected(run_cli, tmp_path: Path) -> None:
     )
     assert result.returncode == 2
     assert "only valid with the verify form" in result.stderr
+
+
+def test_hash_generates_multiple_files_as_json(run_cli, tmp_path: Path) -> None:
+    first = tmp_path / "first.bin"
+    second = tmp_path / "second.bin"
+    first.write_bytes(b"first")
+    second.write_bytes(b"second")
+
+    result = run_cli("hash", str(first), str(second), "--all", "--json")
+    assert result.returncode == 0, result.stderr
+
+    payload = json.loads(result.stdout)
+    assert [Path(item["file"]).name for item in payload] == ["first.bin", "second.bin"]
+    assert all(item["status"] == "generated" for item in payload)
+    assert all(set(item["hashes"]) == {"sha1", "sha256"} for item in payload)
+
+
+def test_hash_writes_checksums_manifest(run_cli, tmp_path: Path) -> None:
+    first = tmp_path / "first.bin"
+    second = tmp_path / "second.bin"
+    first.write_bytes(b"first")
+    second.write_bytes(b"second")
+    output = tmp_path / "release" / "checksums.txt"
+
+    result = run_cli(
+        "hash",
+        str(first),
+        str(second),
+        "--checksums",
+        str(output),
+        "--json",
+    )
+    assert result.returncode == 0, result.stderr
+    assert "Checksum manifest written" not in result.stdout
+
+    expected = (
+        f"{hashlib.sha256(b'first').hexdigest()}  first.bin\n"
+        f"{hashlib.sha256(b'second').hexdigest()}  second.bin\n"
+    )
+    assert output.read_text(encoding="utf-8") == expected
+
+
+def test_hash_checksums_manifest_supports_sha1(run_cli, tmp_path: Path) -> None:
+    source = tmp_path / "file.bin"
+    source.write_bytes(b"data")
+    output = tmp_path / "checksums.txt"
+
+    result = run_cli(
+        "hash",
+        str(source),
+        "--algorithm",
+        "sha1",
+        "--checksums",
+        str(output),
+    )
+    assert result.returncode == 0, result.stderr
+    assert output.read_text(encoding="utf-8") == (
+        f"{hashlib.sha1(b'data').hexdigest()}  file.bin\n"
+    )
+
+
+def test_hash_checksums_manifest_uses_base_dir_names(run_cli, tmp_path: Path) -> None:
+    release = tmp_path / "release"
+    artifact = release / "assets" / "MyApp.ipa"
+    artifact.parent.mkdir(parents=True)
+    artifact.write_bytes(b"ipa bytes")
+    output = tmp_path / "checksums.txt"
+
+    result = run_cli(
+        "hash",
+        str(artifact),
+        "--checksums",
+        str(output),
+        "--base-dir",
+        str(release),
+    )
+    assert result.returncode == 0, result.stderr
+    assert output.read_text(encoding="utf-8") == (
+        f"{hashlib.sha256(b'ipa bytes').hexdigest()}  assets/MyApp.ipa\n"
+    )
+
+
+def test_hash_checksums_requires_single_algorithm(run_cli, tmp_path: Path) -> None:
+    source = tmp_path / "file.bin"
+    source.write_bytes(b"data")
+    output = tmp_path / "checksums.txt"
+
+    result = run_cli(
+        "hash",
+        str(source),
+        "--all",
+        "--checksums",
+        str(output),
+    )
+    assert result.returncode == 2
+    assert "choose --algorithm sha1 or sha256" in result.stderr
+    assert not output.exists()
+
+
+def test_hash_base_dir_requires_checksums(run_cli, tmp_path: Path) -> None:
+    source = tmp_path / "file.bin"
+    source.write_bytes(b"data")
+
+    result = run_cli("hash", str(source), "--base-dir", str(tmp_path))
+    assert result.returncode == 2
+    assert "--base-dir is only valid with --checksums" in result.stderr
+
+
+def test_hash_does_not_write_partial_checksums_manifest(run_cli, tmp_path: Path) -> None:
+    existing = tmp_path / "file.bin"
+    existing.write_bytes(b"data")
+    missing = tmp_path / "missing.bin"
+    output = tmp_path / "checksums.txt"
+
+    result = run_cli(
+        "hash",
+        str(missing),
+        str(existing),
+        "--checksums",
+        str(output),
+    )
+    assert result.returncode == 1
+    assert "File not found" in result.stderr
+    assert "Checksum manifest was not written" in result.stderr
+    assert not output.exists()
+
+
+def test_hash_verify_json_is_case_insensitive(run_cli, tmp_path: Path) -> None:
+    source = tmp_path / "file.bin"
+    payload = b"data"
+    source.write_bytes(payload)
+    expected = hashlib.sha256(payload).hexdigest()
+
+    result = run_cli(
+        "hash",
+        "verify",
+        str(source),
+        "--algorithm",
+        "sha256",
+        "--value",
+        expected.upper(),
+        "--json",
+    )
+    assert result.returncode == 0, result.stderr
+
+    verification = json.loads(result.stdout)[0]
+    assert verification["match"] is True
+    assert verification["status"] == "match"
+    assert verification["expected"] == expected
+    assert verification["actual"] == expected
+    assert verification["size_bytes"] == len(payload)
+
+
+def test_hash_verify_json_reports_mismatch(run_cli, tmp_path: Path) -> None:
+    source = tmp_path / "file.bin"
+    source.write_bytes(b"data")
+
+    result = run_cli(
+        "hash",
+        "verify",
+        str(source),
+        "--algorithm",
+        "sha1",
+        "--value",
+        "0" * 40,
+        "--json",
+    )
+    assert result.returncode == 4
+
+    verification = json.loads(result.stdout)[0]
+    assert verification["match"] is False
+    assert verification["status"] == "mismatch"
+
+
+def test_hash_rejects_directory_and_invalid_algorithm(run_cli, tmp_path: Path) -> None:
+    directory_result = run_cli("hash", str(tmp_path))
+    assert directory_result.returncode == 1
+    assert "Not a regular file" in directory_result.stderr
+
+    source = tmp_path / "file.bin"
+    source.write_bytes(b"data")
+    algorithm_result = run_cli("hash", str(source), "--algorithm", "md5")
+    assert algorithm_result.returncode == 2
+    assert "invalid choice" in algorithm_result.stderr

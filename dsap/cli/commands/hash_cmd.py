@@ -17,8 +17,10 @@ from dsap.hash import (
     HashVerificationResult,
     get_algorithm,
     hash_file,
+    manifest_from_hashes,
     normalise_expected_hash,
     verify_file,
+    write_checksum_manifest,
 )
 
 
@@ -81,6 +83,20 @@ def _print_verification(
 
 def _run_generate(args: argparse.Namespace, console: Console) -> int:
     algorithms = _selected_algorithms(args)
+    checksums = getattr(args, "checksums", None)
+    base_dir = Path(args.base_dir) if getattr(args, "base_dir", None) else None
+
+    if checksums is None and base_dir is not None:
+        raise UsageError(
+            "--base-dir is only valid with --checksums.",
+            hint="Usage: dsap hash FILE --checksums checksums.txt --base-dir DIR",
+        )
+    if checksums is not None and args.all:
+        raise UsageError(
+            "--checksums records one digest per file; choose --algorithm sha1 or sha256 "
+            "instead of --all.",
+        )
+
     quiet = bool(getattr(args, "quiet", False))
     progress = _Progress(
         console.error_stream,
@@ -100,19 +116,18 @@ def _run_generate(args: argparse.Namespace, console: Console) -> int:
             console.error(exc.message)
             had_error = True
 
+    manifest_path: Path | None = None
+    if checksums is not None:
+        if had_error:
+            console.error(
+                "Checksum manifest was not written because one or more files could not be hashed."
+            )
+        else:
+            manifest = manifest_from_hashes(results, algorithms, base_dir=base_dir)
+            manifest_path = write_checksum_manifest(Path(checksums), manifest)
+
     if args.json:
-        console.json(
-            [
-                {
-                    "file": str(result.path),
-                    "size_bytes": result.size,
-                    "hashes": {algorithm: result.hashes[algorithm] for algorithm in algorithms},
-                    "duration_seconds": round(result.duration_seconds, 3),
-                    "status": "generated",
-                }
-                for result in results
-            ]
-        )
+        console.json([result.to_dict() for result in results])
     elif quiet:
         for result in results:
             for algorithm in algorithms:
@@ -125,6 +140,9 @@ def _run_generate(args: argparse.Namespace, console: Console) -> int:
             if index:
                 console.blank()
             _print_generated(console, result, algorithms)
+        if manifest_path is not None:
+            console.blank()
+            console.success(f"Checksum manifest written: {manifest_path}")
 
     return int(ExitCode.ERROR) if had_error else int(ExitCode.OK)
 
@@ -142,6 +160,8 @@ def _run_verify(args: argparse.Namespace, console: Console, files: list[str]) ->
         )
     if args.all:
         raise UsageError("--all cannot be used with hash verify; choose one algorithm.")
+    if getattr(args, "checksums", None) is not None or getattr(args, "base_dir", None) is not None:
+        raise UsageError("--checksums and --base-dir are only valid with hash generation.")
 
     algorithm = get_algorithm(args.algorithm or DEFAULT_ALGORITHM)
     expected = normalise_expected_hash(args.value, algorithm)
@@ -165,18 +185,7 @@ def _run_verify(args: argparse.Namespace, console: Console, files: list[str]) ->
             had_error = True
 
     if args.json:
-        console.json(
-            [
-                {
-                    "file": str(result.path),
-                    "algorithm": result.algorithm.name,
-                    "expected": result.expected,
-                    "actual": result.actual,
-                    "match": result.matches,
-                }
-                for result in results
-            ]
-        )
+        console.json([result.to_dict() for result in results])
     elif quiet:
         for result in results:
             console.print(f"{'MATCH' if result.matches else 'MISMATCH'}  {result.path}")

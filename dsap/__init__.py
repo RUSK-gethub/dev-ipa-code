@@ -9,7 +9,7 @@ here instead of duplicating them in individual commands.
 
 from __future__ import annotations
 
-__version__ = "0.5.0"
+__version__ = "0.6.0"
 
 __project_name__ = "Dev ipa code"
 __product_name__ = "Development tool for creating IPA files on Windows"

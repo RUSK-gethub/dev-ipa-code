@@ -14,7 +14,7 @@ unsigned IPA. It does not sign, provision, notarize, or install an app.
 | C++ | high | `C++ compiler` | `clang++`, `g++`, `cl` | implemented (clang-compatible drivers only) | Apple clang driver; declare `c++` if needed |
 | Objective-C | high | `Objective-C compiler` | `clang`, `clang++` | implemented | Apple clang driver |
 | Swift | high | `Swift compiler` | `swiftc` | implemented | `swiftc` driver |
-| Rust | medium | `Rust compiler` | `rustc` | implemented, requires iOS target std | not implemented in v0.5.0 |
+| Rust | medium | `Rust compiler` | `rustc` | implemented, requires iOS target std | not implemented in v0.6.0 |
 | C# | future | - | - | recognized by the analyzer; no adapter | not implemented |
 
 `dsap build --analyze` groups sources by extension and checks each detected
@@ -63,7 +63,7 @@ rustc --edition 2021 --target aarch64-apple-ios --emit=obj -C codegen-units=1 ..
 ```
 
 The `aarch64-apple-ios` standard library must be installed. Rust executable
-linking is not implemented in v0.5.0; the build stops after object compilation
+linking is not implemented in v0.6.0; the build stops after object compilation
 with an explicit warning.
 
 ## What `dsap languages` means

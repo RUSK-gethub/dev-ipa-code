@@ -128,12 +128,16 @@ Removes the configured `build.output` directory and `build/`.
 
 ### `dsap hash FILE...`
 
-Streams SHA-1 / SHA-256 hashes. Default algorithm: SHA-256.
+Streams SHA-1 / SHA-256 hashes for one or more files. Default algorithm:
+SHA-256. Files are read in bounded chunks, so large artifacts are never loaded
+into memory as a whole.
 
 Options:
 
 - `--algorithm sha1|sha256`
 - `--all` (both algorithms)
+- `--checksums PATH` writes a `DIGEST  FILE` manifest for the hashed files
+- `--base-dir DIR` stores `--checksums` paths relative to `DIR`
 - `--json`
 - `--quiet` (`DIGEST  FILE` output)
 - `--no-progress`
@@ -143,19 +147,37 @@ dsap hash .\dist\MyApp.ipa
 dsap hash .\dist\MyApp.ipa --algorithm sha1
 dsap hash .\dist\MyApp.ipa --all
 dsap hash .\dist\MyApp.ipa --all --json
+dsap hash .\dist\MyApp.ipa .\dist\MyApp.dSYM.zip --algorithm sha256
+dsap hash .\dist\MyApp.ipa --checksums .\dist\checksums.txt
+dsap hash .\dist\MyApp.ipa --checksums .\dist\checksums.txt --base-dir .\dist
 ```
+
+`--checksums` uses one digest per line, so it cannot be combined with `--all`.
+The manifest is written atomically and is skipped if any requested file cannot
+be hashed. SHA-256 is used by default; SHA-1 requires `--algorithm sha1`.
+
+`--json` emits an array with `file`, `size_bytes`, `hashes`,
+`duration_seconds`, and `status` for each file.
 
 ### `dsap hash verify FILE...`
 
 ```powershell
 dsap hash verify .\dist\MyApp.ipa --algorithm sha1 --value EXPECTED_HASH
 dsap hash verify .\dist\MyApp.ipa --algorithm sha256 --value EXPECTED_HASH
+dsap hash verify .\dist\MyApp.ipa --algorithm sha256 --value EXPECTED_HASH --json
 ```
 
 - Comparison is case-insensitive.
 - An optional `0x` prefix is accepted.
-- Exit code 0 on a match, 4 on a mismatch, 2 on a malformed value.
-- `--all` is not valid with `verify`.
+- Exit code 0 on a match, 4 on a mismatch, 2 on a malformed value, 1 on a file
+  error.
+- `--all`, `--checksums`, and `--base-dir` are not valid with `verify`.
+- `--json` emits `file`, `algorithm`, `expected`, `actual`, `match`,
+  `size_bytes`, `duration_seconds`, and `status`.
+
+A hash match proves byte identity only. It does not prove publisher identity,
+distribution authenticity, Apple code-signature validity, provisioning status,
+or device installability.
 
 ### `dsap credits`
 
@@ -163,7 +185,7 @@ Prints the project name, product description, version, GitHub account display
 name (`RUSK`), repository URL, README URL, GPL-3.0-only license, and copyright
 line.
 
-## Not implemented in v0.5.0
+## Not implemented in v0.6.0
 
 These commands parse arguments but return exit code 3 with a clear message:
 

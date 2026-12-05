@@ -9,6 +9,7 @@ import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 from dsap.core.errors import HashError, InvalidHashValueError
 from dsap.hash.algorithms import DEFAULT_ALGORITHM, HashAlgorithm, get_algorithm
@@ -26,6 +27,15 @@ class FileHashes:
     def get(self, algorithm: str) -> str:
         return self.hashes[get_algorithm(algorithm).name]
 
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "file": str(self.path),
+            "size_bytes": self.size,
+            "hashes": dict(self.hashes),
+            "duration_seconds": round(self.duration_seconds, 3),
+            "status": "generated",
+        }
+
 
 @dataclass(frozen=True)
 class HashVerificationResult:
@@ -34,9 +44,25 @@ class HashVerificationResult:
     expected: str
     actual: str
     matches: bool
+    size: int = 0
+    duration_seconds: float = 0.0
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "file": str(self.path),
+            "algorithm": self.algorithm.name,
+            "expected": self.expected,
+            "actual": self.actual,
+            "match": self.matches,
+            "size_bytes": self.size,
+            "duration_seconds": round(self.duration_seconds, 3),
+            "status": "match" if self.matches else "mismatch",
+        }
 
 
-def _normalise_algorithms(algorithms: Sequence[str]) -> tuple[HashAlgorithm, ...]:
+def normalise_algorithms(algorithms: Sequence[str]) -> tuple[HashAlgorithm, ...]:
+    """Validate, de-duplicate, and preserve the requested algorithm order."""
+
     if not algorithms:
         raise ValueError("at least one algorithm is required")
 
@@ -62,7 +88,7 @@ def hash_file(
     if chunk_size <= 0:
         raise ValueError("chunk_size must be positive")
 
-    selected = _normalise_algorithms(algorithms)
+    selected = normalise_algorithms(algorithms)
     source = Path(path)
 
     if not source.exists():
@@ -103,9 +129,17 @@ def hash_files(
     paths: Sequence[Path],
     algorithms: Sequence[str] = (DEFAULT_ALGORITHM,),
     *,
+    chunk_size: int = 1024 * 1024,
     progress: ProgressCallback | None = None,
 ) -> list[FileHashes]:
-    return [hash_file(path, algorithms, progress=progress) for path in paths]
+    """Hash multiple files in order using the same streaming settings.
+
+    An error for any file is propagated so callers can decide whether to stop
+    the batch or report the failure and continue.  The CLI reports per-file
+    failures and continues with the remaining inputs.
+    """
+
+    return [hash_file(path, algorithms, chunk_size=chunk_size, progress=progress) for path in paths]
 
 
 def normalise_expected_hash(value: str, algorithm: HashAlgorithm) -> str:
@@ -151,4 +185,6 @@ def verify_file(
         expected=normalised,
         actual=actual,
         matches=hmac.compare_digest(actual, normalised),
+        size=file_hashes.size,
+        duration_seconds=file_hashes.duration_seconds,
     )

@@ -1,6 +1,6 @@
 # Roadmap
 
-Status reflects the local v0.5 implementation. Public source release and release
+Status reflects the local v0.6 implementation. Public source release and release
 artifacts are still pending.
 
 | Phase | Scope | Status |
@@ -11,7 +11,7 @@ artifacts are still pending.
 | 3 | Compiler support: C, C++, Objective-C, Swift, Rust | compile-only implemented in v0.3 and tested with fake compiler processes; no real Apple toolchain on this machine |
 | 4 | Linker and app builder | link planning/execution, Mach-O verification, Info.plist, resources, and `.app` assembly implemented and tested with fake linker output; no real Apple toolchain on this machine |
 | 5 | IPA packaging, validation, build report | unsigned IPA packaging and structural validation implemented and tested with fake artifacts; no real Apple toolchain on this machine |
-| 6 | Hash system: SHA-1, SHA-256, file verification, release checksums | hashing and verification done; release checksum files pending |
+| 6 | Hash system: SHA-1, SHA-256, file verification, release checksums | done locally in v0.6; release publishing and CI checksum generation pending |
 | 7 | GUI foundation (PySide6) | not started |
 | 8 | IDE features | not started |
 | 9 | Integrated terminal | not started |
@@ -162,12 +162,45 @@ Deliberately not implemented:
 - Windows installer/portable distribution
 - automated license scanning and release checksums
 
+## v0.6.0 scope
+
+Implemented and tested:
+
+- streaming SHA-1 and SHA-256 generation for single and multiple files
+- case-insensitive verification with optional `0x` prefixes
+- `dsap hash verify` JSON output with match status, digest values, size, and
+  duration
+- `dsap hash --checksums PATH` generation in the standard `DIGEST  FILE` format
+- optional `--base-dir DIR` for release-relative manifest paths
+- atomic manifest writes and refusal to write a partial manifest after a file
+  error
+- `build_checksum_manifest`, `manifest_from_hashes`, `write_checksum_manifest`,
+  and `write_checksums` public APIs for build reports and release tooling
+- normal and error tests for multiple files, known vectors, large streaming
+  input, case-insensitive comparison, mismatch, missing files, directories,
+  invalid algorithms, invalid digests, and manifest safety
+
+Verified with:
+
+- unit tests for hash vectors, chunked streaming, progress, manifest formatting,
+  relative paths, outside-base rejection, and atomic replacement
+- subprocess CLI tests for multi-file JSON, checksum manifests, verify JSON,
+  mismatch exit code 4, missing files, directories, and invalid algorithms
+
+Deliberately not implemented:
+
+- publishing release artifacts or `checksums.txt` through GitHub Releases
+- CI automation for release checksum generation
+- SHA-512
+- claims that a matching hash proves publisher identity, distribution
+  authenticity, Apple code-signature validity, or device installability
+
 ## Next milestones
 
-### v0.6+ candidates
+### v0.7+ candidates
 
 - signing and provisioning research that does not bypass Apple controls
-- release checksums and installer experiments
+- CI release pipeline and installer experiments
 - GUI shell on the shared core API
 - C# adapter only after a legally and technically validated AOT path exists
 

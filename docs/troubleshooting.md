@@ -86,7 +86,7 @@ The link plan reports `link.linker-missing` when no `clang++`/`clang` or
 available. Object compilation can still succeed; the build then stops at
 `compile-complete` with exit code 3 and does not claim an executable exists.
 
-Rust object linking is not implemented in v0.5.0. A Rust-only project reports
+Rust object linking is not implemented in v0.6.0. A Rust-only project reports
 `link.rust-unsupported` and stops after compilation.
 
 If a declared framework or library is missing, the link plan reports

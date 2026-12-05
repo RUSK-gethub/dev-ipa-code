@@ -3,7 +3,7 @@
 ## Status
 
 C# is recognized by the source analyzer (`.cs`) but has **no compiler adapter**
-in v0.5.0. A project containing C# sources fails analysis with
+in v0.6.0. A project containing C# sources fails analysis with
 `build.language-unsupported`; `dsap build` does not attempt to compile it.
 
 This page records the design constraints for a future adapter. It is not an

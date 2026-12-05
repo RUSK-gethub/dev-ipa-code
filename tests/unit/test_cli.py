@@ -49,7 +49,7 @@ def test_version_exits_successfully(capsys) -> None:
 
     assert exc_info.value.code == 0
     output = capsys.readouterr().out
-    assert "Dev ipa code 0.5.0" in output
+    assert "Dev ipa code 0.6.0" in output
     assert "https://github.com/RUSK-gethub/dev-ipa-code" in output
     assert "GPL-3.0-only" in output
 
@@ -77,7 +77,7 @@ def test_unimplemented_commands_return_exit_code_three(args: list[str], capsys) 
     assert main(args) == 3
     output = capsys.readouterr()
     assert "[ERROR]" in output.err
-    assert "not implemented in v0.5.0" in output.err
+    assert "not implemented in v0.6.0" in output.err
 
 
 def test_inspect_valid_ipa_succeeds(tmp_path: Path, capsys) -> None:

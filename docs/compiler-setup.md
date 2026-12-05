@@ -103,7 +103,7 @@ normal crate roots are `main.rs` and `lib.rs`.
 
 The linker is run with an argument list, not a shell. A zero exit code is
 accepted only when the output is a non-empty arm64 Mach-O executable. Rust
-executable linking is not implemented in v0.5.0.
+executable linking is not implemented in v0.6.0.
 
 Declare frameworks and libraries in `dsap.toml`:
 

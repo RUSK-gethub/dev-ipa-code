@@ -16,16 +16,30 @@ from dsap.hash.core import (
     normalise_expected_hash,
     verify_file,
 )
+from dsap.hash.manifest import (
+    ChecksumLine,
+    ChecksumManifest,
+    build_checksum_manifest,
+    manifest_from_hashes,
+    write_checksum_manifest,
+    write_checksums,
+)
 
 __all__ = [
     "DEFAULT_ALGORITHM",
     "SUPPORTED_ALGORITHMS",
+    "ChecksumLine",
+    "ChecksumManifest",
     "FileHashes",
     "HashAlgorithm",
     "HashVerificationResult",
+    "build_checksum_manifest",
     "get_algorithm",
     "hash_file",
     "hash_files",
+    "manifest_from_hashes",
     "normalise_expected_hash",
     "verify_file",
+    "write_checksum_manifest",
+    "write_checksums",
 ]

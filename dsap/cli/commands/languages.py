@@ -49,7 +49,7 @@ def run(args: argparse.Namespace, console: Console) -> int:
         return 0
 
     console.heading("Dev ipa code Languages")
-    console.print("Supported language adapters (v0.5.0: compilation and Apple-driver linking)")
+    console.print("Supported language adapters (v0.6.0: compilation and Apple-driver linking)")
     console.blank()
     table_rows = []
     for row in rows:

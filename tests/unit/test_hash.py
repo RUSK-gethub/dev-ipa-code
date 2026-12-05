@@ -54,7 +54,8 @@ def test_large_file_streams_all_bytes(tmp_path: Path) -> None:
 
     assert result.size == len(payload)
     assert result.hashes["sha256"] == hashlib.sha256(payload).hexdigest()
-    assert seen
+    assert len(seen) == len(payload) // 1024
+    assert all(total == len(payload) for _, total in seen)
     assert seen[-1] == (len(payload), len(payload))
 
 

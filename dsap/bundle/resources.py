@@ -128,7 +128,7 @@ def plan_resources(source_directory: Path) -> ResourcePlan:
                         code="bundle.resource-reserved-name",
                         message=f"Resource file conflicts with generated Info.plist: {source}",
                         hint=(
-                            "Info.plist is generated from dsap.toml in v0.5.0. "
+                            "Info.plist is generated from dsap.toml in v0.6.0. "
                             "Remove the resource copy or rename it."
                         ),
                         stage="bundle",

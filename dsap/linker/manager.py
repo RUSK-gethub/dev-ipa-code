@@ -98,7 +98,7 @@ class LinkerManager:
                         code="link.rust-unsupported",
                         message=(
                             "Rust object files were produced, but Rust executable linking "
-                            "is not implemented in v0.5.0."
+                            "is not implemented in v0.6.0."
                         ),
                         hint=(
                             "Rust object compilation remains supported. Do not expect a "

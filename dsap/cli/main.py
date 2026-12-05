@@ -51,6 +51,7 @@ _EPILOG = f"""examples:
   dsap inspect .\\dist\\MyApp.ipa
   dsap languages
   dsap hash .\\dist\\MyApp.ipa
+  dsap hash .\\dist\\MyApp.ipa --checksums .\\dist\\checksums.txt
   dsap hash verify .\\dist\\MyApp.ipa --algorithm sha256 --value EXPECTED_HASH
   dsap credits
 
@@ -205,8 +206,10 @@ def build_parser() -> argparse.ArgumentParser:
         parents=[_COMMON],
         help="generate or verify SHA-1 / SHA-256 hashes",
         description=(
-            "Generate SHA-1 / SHA-256 hashes, or use "
-            "'dsap hash verify FILE --value HASH' to verify a digest."
+            "Generate SHA-1 / SHA-256 hashes for one or more files, write a "
+            "checksums.txt manifest, or use 'dsap hash verify FILE --value HASH' "
+            "to verify a digest. A matching hash proves byte identity only; it does "
+            "not prove publisher identity or Apple code-signature validity."
         ),
     )
     hash_parser.add_argument("paths", nargs="+", metavar="FILE", help="file to hash")
@@ -226,6 +229,16 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="EXPECTED_HASH",
         help="expected digest for 'hash verify'",
     )
+    hash_parser.add_argument(
+        "--checksums",
+        metavar="PATH",
+        help="write a 'DIGEST  FILE' checksum manifest for the hashed files",
+    )
+    hash_parser.add_argument(
+        "--base-dir",
+        metavar="DIR",
+        help="make --checksums names relative to DIR",
+    )
     hash_parser.add_argument("--json", action="store_true", help="emit JSON")
     hash_parser.add_argument(
         "--no-progress",
@@ -236,7 +249,7 @@ def build_parser() -> argparse.ArgumentParser:
     licenses_parser = subparsers.add_parser(
         "licenses",
         parents=[_COMMON],
-        help="license inventory commands (not implemented in v0.5.0)",
+        help="license inventory commands (not implemented in v0.6.0)",
     )
     licenses_sub = licenses_parser.add_subparsers(
         dest="licenses_command",
@@ -248,7 +261,7 @@ def build_parser() -> argparse.ArgumentParser:
     extensions_parser = subparsers.add_parser(
         "extensions",
         parents=[_COMMON],
-        help="extension management commands (not implemented in v0.5.0)",
+        help="extension management commands (not implemented in v0.6.0)",
     )
     extensions_sub = extensions_parser.add_subparsers(
         dest="extensions_command",
@@ -262,7 +275,7 @@ def build_parser() -> argparse.ArgumentParser:
     subparsers.add_parser(
         "gui",
         parents=[_COMMON],
-        help="launch the GUI (not implemented in v0.5.0)",
+        help="launch the GUI (not implemented in v0.6.0)",
     )
 
     return parser

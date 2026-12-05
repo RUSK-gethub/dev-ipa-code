@@ -3,8 +3,10 @@
 ## Purpose
 
 `dsap hash` identifies files, checks download integrity, and supports release
-checksum workflows. v0.5 implements file hashing only; automatic release
-checksum files are planned for a later phase.
+checksum workflows. v0.6 completes SHA-1 / SHA-256 batch hashing and
+`checksums.txt` generation for build reports and release artifacts, and expands
+verification JSON output while keeping the integrity-only security boundary
+explicit.
 
 ## Algorithms
 
@@ -24,6 +26,7 @@ dsap hash MyApp.ipa
 dsap hash MyApp.ipa --algorithm sha1
 dsap hash MyApp.ipa --all
 dsap hash MyApp.ipa --all --json
+dsap hash first.ipa second.ipa --algorithm sha256
 ```
 
 The output includes the file, size, digest, and status:
@@ -35,17 +38,81 @@ File: MyApp.ipa
 Size: 125.40 MB
 
 SHA-256:
-0123...cdef
+0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
 
 Status: HASH GENERATED
 ```
 
-`--quiet` prints only `DIGEST  FILE` lines. `--json` prints a JSON array.
+Multiple files are processed in the order supplied. `--quiet` prints only
+`DIGEST  FILE` lines. `--json` prints an array with one object per file:
+
+```json
+[
+  {
+    "file": "dist/MyApp.ipa",
+    "size_bytes": 131492352,
+    "hashes": {
+      "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+    },
+    "duration_seconds": 0.842,
+    "status": "generated"
+  }
+]
+```
+
+## Checksum manifests
+
+Generate a `checksums.txt`-style manifest while hashing:
+
+```powershell
+dsap hash .\dist\MyApp.ipa --checksums .\dist\checksums.txt
+dsap hash .\dist\assets\MyApp.ipa --algorithm sha1 --checksums .\dist\checksums.txt
+dsap hash .\dist\assets\MyApp.ipa --checksums .\dist\checksums.txt --base-dir .\dist
+```
+
+The file uses the standard `sha256sum` / `sha1sum` format with two spaces between
+the digest and the path:
+
+```text
+0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef  MyApp.ipa
+```
+
+- SHA-256 is recorded by default.
+- `--base-dir DIR` stores paths relative to `DIR`; paths outside that directory
+  are rejected.
+- `--checksums` records one digest per file, so it cannot be combined with
+  `--all`. Use `--algorithm sha1` or `--algorithm sha256`.
+- The manifest is written atomically. It is not written when any requested file
+  cannot be hashed, so a partial manifest is never presented as complete.
+- `--checksums` is valid only for hash generation, not for `hash verify`.
+
+The same behavior is available as a Python API:
+
+```python
+from pathlib import Path
+
+from dsap.hash import build_checksum_manifest, write_checksum_manifest
+
+paths = [Path("dist/MyApp.ipa"), Path("dist/MyApp.dSYM.zip")]
+manifest = build_checksum_manifest(
+    paths,
+    ("sha256",),
+    base_dir=Path("dist"),
+)
+write_checksum_manifest(Path("dist/checksums.txt"), manifest)
+```
+
+Callers that already hashed files can use `manifest_from_hashes(results, ...)`
+to avoid reading large artifacts twice. Build reports can embed
+`ChecksumManifest.to_dict()`; the IPA pipeline already records a SHA-256 digest
+in its JSON report.
 
 ## Verify
 
 ```powershell
 dsap hash verify MyApp.ipa --algorithm sha256 --value EXPECTED_HASH
+dsap hash verify first.ipa second.ipa --algorithm sha1 --value EXPECTED_HASH
+dsap hash verify MyApp.ipa --algorithm sha256 --value EXPECTED_HASH --json
 ```
 
 Behavior:
@@ -56,23 +123,47 @@ Behavior:
 - compares with a constant-time comparison
 - exits 0 on match, 4 on mismatch, 2 on malformed input, 1 on file errors
 - supports multiple files with the same expected digest
+- rejects `--all`, `--checksums`, and `--base-dir`
+
+JSON verification output:
+
+```json
+[
+  {
+    "file": "dist/MyApp.ipa",
+    "algorithm": "sha256",
+    "expected": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+    "actual": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+    "match": true,
+    "size_bytes": 131492352,
+    "duration_seconds": 0.842,
+    "status": "match"
+  }
+]
+```
+
+A mismatch uses `"match": false` and `"status": "mismatch"`.
 
 ## Streaming and progress
 
-Files are read in 1 MiB chunks, so memory use stays bounded for large IPAs.
-When stderr is an interactive terminal, progress is shown. It is disabled
-automatically for redirected output or with `--no-progress`.
+Files are read in 1 MiB chunks with `hashlib`, so memory use stays bounded for
+large IPAs. When stderr is an interactive terminal, progress is shown. It is
+disabled automatically for redirected output or with `--no-progress`.
 
 ## Security limits
 
 A matching hash proves that the bytes match the expected digest. It does **not**
 prove that the file came from the official publisher, because an attacker who
-controls the download can also publish a matching checksum. Compare checksums
-through a trusted channel and prefer signed releases when available.
+controls the download can also publish a matching checksum. It also does not
+prove that an Apple code signature is valid or that an IPA is installable on a
+device. Compare checksums through a trusted channel and prefer signed releases
+when available.
 
-## Future release integration
+## Release integration
 
-The roadmap includes:
+The repository now supports local `checksums.txt` generation for release
+artifacts. Publishing those artifacts, generating them automatically in CI, and
+signing the release remain separate, unimplemented steps:
 
 ```text
 release/
@@ -81,5 +172,5 @@ release/
     checksums.txt
 ```
 
-`checksums.txt` will record SHA-256 values by default, with SHA-1 only for
-compatibility where needed. This is not implemented yet.
+`checksums.txt` records SHA-256 by default. SHA-1 can be written separately for
+compatibility where needed; it is not a substitute for SHA-256.
