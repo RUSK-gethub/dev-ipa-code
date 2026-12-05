@@ -4,6 +4,142 @@ All notable changes to Dev ipa code are documented here.
 
 The project uses `MAJOR.MINOR.PATCH` semantic versioning.
 
+## [0.5.0] - 2026-12-05
+
+### Added
+
+- Phase 5 unsigned IPA packaging and structural validation.
+- IPA planning from an assembled `.app` bundle, including `Info.plist`,
+  `PkgInfo`, executable, and output-path validation before writing anything.
+- Unsigned IPA creation at `<build.output>/<App>.ipa` with the standard
+  `Payload/<App>.app` ZIP layout.
+- Deterministic entry ordering, `0755` permissions for the bundle executable,
+  `0644` permissions for other files, and Unix-created ZIP metadata.
+- Atomic replacement of an existing IPA through a temporary file and
+  `os.replace`, with temporary-file cleanup on failure.
+- Refusal of unsafe relative paths, symbolic links, junctions, bundles outside
+  the project, output paths outside the project, and non-directory output
+  paths.
+- Post-write structural validation of the produced archive. An invalid archive
+  is deleted and never reported as a product.
+- Structural IPA validator covering ZIP readability, entry safety, duplicate
+  case-insensitive entries, encrypted entries, symbolic-link entries, a single
+  `Payload/<App>.app` bundle, `Info.plist` keys and types, `PkgInfo`, the bundle
+  executable, and SHA-256 generation.
+- `dsap inspect FILE` with `--json` for standalone structural IPA validation.
+  A valid result explicitly reports `signature_verified: false`.
+- Pipeline `package` and `validate` stages and the `ipa-complete` outcome.
+- `ipa_plan`, `ipa_result`, validation details, and the `summary.ipa` counter in
+  human and JSON build reports.
+- IPA output-path, entry-count, size, SHA-256, and structural-validation
+  reporting in the human build report and quiet mode.
+- Unit tests for packaging plans, ZIP contents and permissions, output safety,
+  validation failures, temporary-file cleanup, malformed archives, unsafe
+  paths, duplicate entries, multiple apps, symlinks, and metadata mismatches.
+- Fake-toolchain integration coverage for link, bundle, package, and `inspect`
+  workflows (272 tests).
+
+### Changed
+
+- Plain `dsap build` now packages and validates an unsigned IPA after the app
+  bundle is assembled. Exit code 0 means `app-bundle-complete` or
+  `ipa-complete`; exit code 3 remains `compile-complete` or `link-complete`.
+- `dsap --version`, `dsap doctor`, and the `init` scaffold README report
+  version `0.5.0`.
+- Documentation now describes the packaging and inspection pipeline and keeps
+  signing, provisioning, notarization, and device installation explicitly
+  unimplemented.
+- Version bumped to `0.5.0`.
+
+### Not implemented
+
+- Real-toolchain IPA packaging and validation on the v0.5 development machine,
+  which has no compiler, Apple linker, iPhoneOS SDK, signing identity, or
+  provisioning profile; automated tests use fake toolchains and artifacts.
+- Code signing, provisioning profiles, entitlements, notarization, App Store
+  validation, and device installation. A structurally valid unsigned IPA is not
+  installable on a device.
+- Rust executable linking.
+- Incremental/parallel builds, C# compilation, GUI, terminal, extension runtime,
+  automated license scanning, release checksums, and the Windows installer.
+- `dsap licenses`, `dsap extensions`, and `dsap gui` still return exit code 3
+  with an explicit message.
+
+## [0.4.0] - 2026-12-02
+
+### Added
+
+- Phase 4 linker and app-builder support.
+- Object-file collector that accepts only successful, existing, non-empty,
+  project-contained `.o` files and rejects duplicates.
+- Link input validation for object files, SDK presence, target triples, and
+  declared frameworks/libraries.
+- Framework and library dependency resolution against project search paths and
+  the iPhoneOS SDK (`System/Library/Frameworks`, `usr/lib`).
+- `[linker]` configuration with `frameworks`, `libraries`,
+  `framework_search_paths`, and `library_search_paths`; names are normalised
+  and unsafe paths/flags are rejected.
+- Apple clang linker adapter (`clang++`/`clang`, `-isysroot`) for C, C++, and
+  Objective-C objects.
+- Swift linker adapter (`swiftc`, `-sdk`, `-emit-executable`) for Swift and
+  mixed Swift object sets.
+- Shell-free linker execution with captured stdout/stderr, return code,
+  duration, output size, and command list.
+- arm64 Mach-O executable verification: a zero linker exit code with missing,
+  empty, or invalid output is a failure.
+- Explicit `link.rust-unsupported` warning; Rust executable linking is not
+  implemented.
+- `Info.plist` generation with bundle identifier, executable, name, numeric
+  version, minimum iOS version, iPhoneOS platform, arm64 capability, device
+  families, and orientations.
+- Numeric bundle-version sanitisation (`1.2.3-beta` becomes `1.2.3`).
+- Structural `Info.plist` validation, including required keys, types,
+  consistency with `dsap.toml`, and the iOS 17.0 minimum.
+- Resource planning with deterministic ordering, `.gitkeep`/`.DS_Store`
+  filtering, case-insensitive `Info.plist` rejection, Windows collision
+  detection, and reparse-point skipping.
+- Safe resource copying with destination-escape checks and size verification.
+- App-bundle assembly at `build/app/<configuration>/<Executable>.app` with
+  `Info.plist`, `PkgInfo`, the linked executable, and resources.
+- Pipeline outcomes `link-complete` and `app-bundle-complete`; `blocked` for
+  linker or bundle failures.
+- Human and JSON build reports now include link plans, link dependencies, link
+  results, bundle plans, bundle results, resource entries, and linked/bundled
+  summary counters.
+- `dsap doctor` reports linker-driver availability separately from compiler
+  availability.
+- Unit and integration tests for collection, dependency checks, adapter
+  commands, Mach-O detection, plist validation, resource safety, bundle
+  assembly, fake linker success/failure/invalid output, and end-to-end CLI
+  linking and bundling (241 tests).
+
+### Changed
+
+- Plain `dsap build` now links and assembles an unsigned app bundle when an
+  Apple-compatible driver and iPhoneOS SDK are available. Exit code 0 means
+  `app-bundle-complete`; exit code 3 means `compile-complete` or
+  `link-complete`.
+- `compile-complete` no longer describes linking as unimplemented; it means
+  linking was not attempted because the link plan was not ready.
+- Compiler, dependency, doctor, and troubleshooting messages now distinguish
+  compilation, linking, signing, and installation.
+- Version bumped to `0.4.0`.
+
+### Not implemented
+
+- Real iOS linking and app-bundle validation on the v0.4 development machine,
+  which has no compiler, Apple linker, or iPhoneOS SDK; automated tests use fake
+  compiler/linker processes and fake SDK directories.
+- IPA packaging, inspection, structural validation, signing, provisioning,
+  notarization, and device installation.
+- Rust executable linking.
+- Automatic C++ runtime libraries, custom linker flags, entitlements, rpaths,
+  bitcode, and bridging headers.
+- Incremental/parallel builds, C# compilation, GUI, terminal, extension runtime,
+  automated license scanning, release checksums, and the Windows installer.
+- `dsap inspect`, `dsap licenses`, `dsap extensions`, and `dsap gui` still
+  return exit code 3 with an explicit message.
+
 ## [0.3.0] - 2026-12-02
 
 ### Added

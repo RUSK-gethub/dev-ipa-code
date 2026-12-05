@@ -1,7 +1,8 @@
 """Compiler adapters.
 
-Phase 3 implements compile-only invocation for C, C++, Objective-C, Swift, and
-Rust. Linking, packaging, and signing are intentionally outside these adapters.
+These adapters implement object compilation for C, C++, Objective-C, Swift, and
+Rust. Linking lives in :mod:`dsap.linker`; packaging and signing are
+intentionally outside both packages.
 """
 
 from __future__ import annotations

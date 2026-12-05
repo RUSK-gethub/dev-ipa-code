@@ -1,10 +1,13 @@
 # Compiler Setup
 
-## What v0.3 can do
+## What v0.5 can do
 
 `dsap build` can invoke C, C++, Objective-C, Swift, and Rust compilers to
 produce iOS-target object files when both the compiler and an iPhoneOS SDK are
-available. It does not link, package, sign, or install anything.
+available. When an Apple-compatible linker driver is also available, it can
+link an executable, assemble an unsigned `.app` directory, and package a
+structurally validated unsigned IPA. It does not sign, provision, notarize, or
+install the IPA.
 
 Compilation requires:
 
@@ -12,24 +15,33 @@ Compilation requires:
 2. an iPhoneOS SDK directory
 3. a target that the compiler and SDK actually accept
 
-`dsap` checks the first two before starting. The compiler verifies the third by
-compiling; a successful exit code is not enough on its own, because `dsap` also
-checks that every expected object file exists.
+Linking additionally requires:
+
+1. an Apple-compatible linker driver: `clang++`/`clang` for C-family objects
+   or `swiftc` for Swift objects
+2. the same iPhoneOS SDK
+3. any declared frameworks and libraries to be present in the SDK or configured
+   project search paths
+
+`dsap` checks these before starting. The compiler and linker verify the target
+by running; a successful exit code is not enough on its own, because `dsap` also
+checks object files and the arm64 Mach-O executable header.
 
 ## Current test machine
 
-The machine used for the local v0.3 implementation has:
+The machine used for the local v0.5 implementation has:
 
 - Windows 11
 - Python 3.11
 - no `clang`, `clang++`, `gcc`, `g++`, `swiftc`, `rustc`, or `cl` on `PATH`
-- no iPhoneOS SDK, `xcrun`, `xcodebuild`, signing identity, or provisioning
-  profile
+- no iPhoneOS SDK, `xcrun`, `xcodebuild`, Apple linker, signing identity, or
+  provisioning profile
 
-Therefore no real iOS compilation was performed on this machine. The compiler
-pipeline is covered by automated tests that use a fake compiler process for
-process execution, plus command-construction tests for each adapter. This is
-not a substitute for validating against a real Apple toolchain.
+Therefore no real iOS compilation, linking, or signed IPA validation was
+performed on this machine. The compiler, linker, bundle, and packaging pipelines
+are covered by automated tests that use fake processes and artifacts, plus
+command-construction tests for each adapter. This is not a substitute for
+validating against a real Apple toolchain.
 
 Run `dsap doctor` and `dsap languages` on your own machine for current state.
 
@@ -82,6 +94,27 @@ rustup target add aarch64-apple-ios
 `dsap` invokes `rustc` directly; Cargo projects are not integrated yet. The
 normal crate roots are `main.rs` and `lib.rs`.
 
+## Linker selection
+
+| Object languages | Driver | Command shape |
+|---|---|---|
+| C, C++, Objective-C | `clang++` or `clang` | `-target`, `-isysroot`, `-o`, objects, `-framework`, `-F`, `-L`, `-l` |
+| Swift (including mixed objects) | `swiftc` | `-target`, `-sdk`, `-emit-executable`, `-o`, objects, dependencies |
+
+The linker is run with an argument list, not a shell. A zero exit code is
+accepted only when the output is a non-empty arm64 Mach-O executable. Rust
+executable linking is not implemented in v0.5.0.
+
+Declare frameworks and libraries in `dsap.toml`:
+
+```toml
+[linker]
+frameworks = ["UIKit", "Foundation"]
+libraries = ["z"]
+framework_search_paths = ["Frameworks"]
+library_search_paths = ["Libs"]
+```
+
 ## Swift notes
 
 `swiftc` is invoked with `-target arm64-apple-ios<version>` and `-sdk <SDK>`.
@@ -94,10 +127,17 @@ automatically.
 ```text
 build/objects/release/swift/Sources/main.o
 build/objects/release/c/Sources/bridge.o
+build/link/release/MyApp
+build/app/release/MyApp.app/
+    Info.plist
+    PkgInfo
+    MyApp
+dist/MyApp.ipa
+    Payload/MyApp.app/...
 ```
 
-The final configured output directory (`dist/` by default) is not populated yet
-because linking and app-bundle assembly are Phase 4 work.
+The final configured output directory (`dist/` by default) receives the
+unsigned IPA after bundle assembly and structural validation.
 
 ## Failure behavior
 
@@ -106,17 +146,26 @@ because linking and app-bundle assembly are Phase 4 work.
 - SDK older than the project target: build blocked.
 - Compiler error: build fails, stderr is captured in the report.
 - Exit code 0 but missing object files: build fails.
-- Successful objects: `compile-complete`, exit code 3, because linking and
-  packaging are not implemented.
+- Missing linker driver or SDK at link time: `compile-complete`, exit code 3.
+- Linker error, missing output, or invalid Mach-O output: build fails, exit
+  code 1.
+- Successful link but no bundle: `link-complete`, exit code 3.
+- Bundle assembly or validation failure: build fails, exit code 1.
+- Successful bundle but no IPA: `app-bundle-complete`, exit code 0.
+- IPA packaging or structural validation failure: build fails, exit code 1; an
+  invalid archive is deleted.
+- Successful unsigned IPA packaging and validation: `ipa-complete`, exit code 0.
 
-Use `dsap build --json` for commands, captured output, return codes, and object
-paths. Use `--verbose` with the human report to print commands and output paths.
+Use `dsap build --json` for commands, captured output, return codes, object
+paths, link dependencies, bundle metadata, IPA details, and validation
+diagnostics. Use `dsap inspect FILE` for an existing IPA. Use `--verbose` with
+the human build report to print commands and output paths.
 
 ## Still required for a real iOS app
 
 - a compatible Apple toolchain and SDK
-- linker and runtime library compatibility
-- app bundle assembly and resource placement
 - code signing identities and provisioning profiles
-- IPA packaging and structural validation
-- device installation and Apple's distribution requirements
+- entitlements, notarization, and Apple distribution requirements
+- device installation
+- validation against a real Apple linker, runtime libraries, and signing
+  workflow

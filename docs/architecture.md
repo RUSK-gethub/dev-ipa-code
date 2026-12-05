@@ -1,26 +1,37 @@
 # Architecture
 
-## Scope of v0.3
+## Scope of v0.5
 
-v0.3 is a Windows CLI with build analysis and compile-only execution. It
-implements:
+v0.5 is a Windows CLI with build analysis, compilation, link planning and
+execution, app-bundle assembly, unsigned IPA packaging, and structural IPA
+validation. It implements:
 
 - project scaffolding (`init`)
 - validated `dsap.toml` loading
 - environment diagnostics (`doctor`, `report`)
-- compiler/tool detection (`languages`)
+- compiler and linker detection (`languages`, `doctor`)
 - safe output cleanup (`clean`)
 - streaming SHA-1 / SHA-256 generation and verification (`hash`)
 - credits and public project references
 - project analysis, language detection, dependency resolution, compiler
   dispatch planning, and build reports (`build --analyze`)
-- compile-only object generation for C, C++, Objective-C, Swift, and Rust
-  (`build`)
+- object generation for C, C++, Objective-C, Swift, and Rust (`build`)
+- object collection, link input validation, and link command planning
+- linker execution through Apple clang or Swift drivers, with arm64 Mach-O
+  output verification
+- framework and library dependency validation
+- `Info.plist` generation and structural validation
+- resource planning, safe copying, and app-bundle assembly
+- unsigned IPA creation under `build.output` with `Payload/<App>.app` layout
+- structural IPA validation of ZIP paths, bundle metadata, `Info.plist`,
+  `PkgInfo`, and the bundle executable (`dsap inspect`)
+- human and JSON reports covering compilation, linking, bundling, packaging,
+  and structural validation
 
-It does **not** implement linking, app bundling, resource processing, IPA
-packaging, signing, IPA validation, the GUI, the terminal, the extension
-runtime, or the installer. A successful `dsap build` produces object files, not
-an app or IPA.
+It does **not** implement code signing, provisioning profiles, entitlements,
+notarization, App Store validation, or device installation. A successful
+`dsap build` can produce a structurally valid unsigned IPA, but that archive is
+not installable on a normal device.
 
 ## Layers
 
@@ -34,7 +45,7 @@ dsap.exe / python -m dsap
   dsap/cli/commands/*
           |
           v
-  core services: build | config | hash | diagnostics | compilers | sdk | utils
+  core services: build | bundle | packager | validator | config | hash | diagnostics | compilers | linker | sdk | utils
           |
           v
     Python standard library + pydantic
@@ -46,20 +57,21 @@ from the master specification.
 
 ## Package map
 
-| Path | Responsibility | v0.3 status |
+| Path | Responsibility | v0.5 status |
 |---|---|---|
 | `dsap/cli/main.py` | parser, dispatch, logging, error boundary | implemented |
-| `dsap/cli/commands/` | command handlers | init/doctor/clean/build/hash/languages/report/credits implemented; others are honest stubs |
-| `dsap/build/` | analyzer, language detector, dependency resolver, dispatcher, pipeline, models | analysis and compile-only execution implemented |
-| `dsap/config/` | Pydantic models + TOML loader | implemented |
+| `dsap/cli/commands/` | command handlers | init/doctor/clean/build/inspect/hash/languages/report/credits implemented; others are honest stubs |
+| `dsap/build/` | analyzer, language detector, dependency resolver, dispatcher, pipeline, models | analysis, compilation, linking, bundling, and packaging orchestration implemented |
+| `dsap/bundle/` | Info.plist generation/validation, resource planning, app-bundle assembly | implemented |
+| `dsap/packager/` | unsigned IPA planning and ZIP creation | implemented |
+| `dsap/validator/` | structural IPA validation | implemented; no signature or provisioning checks |
+| `dsap/config/` | Pydantic models + TOML loader | implemented, including `[linker]` |
 | `dsap/hash/` | streaming hashing and verification | implemented |
-| `dsap/diagnostics/` | environment checks and reports | implemented |
-| `dsap/compilers/` | adapters, target triples, process execution | compile-only implemented for five languages |
+| `dsap/diagnostics/` | environment checks and reports | implemented, including linker checks |
+| `dsap/compilers/` | adapters, target triples, process execution | implemented for five languages |
+| `dsap/linker/` | object collection, dependency validation, adapters, planning, execution | implemented for Apple clang and Swift drivers |
 | `dsap/sdk/` | Apple toolchain and iPhoneOS SDK discovery | presence + SDK path/version |
 | `dsap/utils/process.py` | shell-free subprocess execution | implemented |
-| `dsap/linker/` | link stage | placeholder |
-| `dsap/packager/` | IPA creation | placeholder |
-| `dsap/validator/` | IPA validation | placeholder |
 | `dsap/licenses/` | license inventory | placeholder |
 | `ide/` | PySide6 IDE | planned |
 | `extensions/` | extension runtime | planned |
@@ -67,18 +79,35 @@ from the master specification.
 ## Build flow
 
 ```text
-analyze -> detect -> resolve -> dispatch -> compile -> [link]
-                                                        |
-                                                   not implemented
+analyze -> detect -> resolve -> dispatch -> compile -> link -> bundle
+                                                         |       |
+                                              verified Mach-O   Info.plist,
+                                                         |       PkgInfo,
+                                                         |       resources
+                                                         v
+                                                   unsigned .app
+                                                         |
+                                                         v
+                                              package -> validate
+                                                         |
+                                                         v
+                                      unsigned, structurally valid .ipa
+                                                         |
+                                          signing/provisioning/device
+                                               install not implemented
 ```
 
 The pipeline stores immutable dataclasses for the analysis, dependency checks,
-dispatch plans, compilation results, stages, diagnostics, and the final report.
-Both the human CLI and `--json` output are projections of the same `BuildRun`.
+dispatch plans, compilation results, link plans, link results, bundle plans,
+bundle results, IPA plans, IPA results, stages, diagnostics, and the final
+report. Both the human CLI and `--json` output are projections of the same
+`BuildRun`.
 
 A build is blocked before execution when required dependencies are missing.
 After compilation, every expected object file is checked for existence and
-non-zero size. A compiler exit code alone is never treated as success.
+non-zero size. A compiler exit code alone is never treated as success. After
+linking, the output must be a non-empty arm64 Mach-O executable. A linker exit
+code alone is never treated as success.
 
 ## Design decisions
 
@@ -88,8 +117,10 @@ non-zero size. A compiler exit code alone is never treated as success.
 project. `clean` resolves paths and refuses symlinks/junctions, the project root,
 and non-directories. This protects user data from a malicious `dsap.toml`.
 
-Object files go to `build/objects/...`; the configured output directory is
-reserved for a future app bundle and IPA.
+Object files go to `build/objects/...`, linked executables to
+`build/link/...`, and app bundles to `build/app/...`. The configured output
+directory receives the packaged unsigned IPA, for example
+`dist/<App>.ipa`.
 
 ### Shell-free subprocesses
 
@@ -112,8 +143,10 @@ IPA into memory. Tests exercise a tiny chunk size to prove the streaming path.
 Unimplemented commands return exit code 3 and a clear message. Compiler
 detection does not imply iOS support. `doctor` and `build --analyze` report the
 missing Apple SDK instead of claiming that Windows alone can sign and install
-iOS apps. `build` can return `compile-complete` with exit code 3; that means
-objects were produced, not that an IPA exists.
+iOS apps. `build` can return `compile-complete` or `link-complete` with exit
+code 3; those outcomes mean objects or an executable were produced, not that an
+IPA exists. `ipa-complete` means an unsigned IPA was packaged and structurally
+validated; it does not mean the IPA is signed or installable.
 
 ### Analysis is separate from execution
 
@@ -121,13 +154,13 @@ objects were produced, not that an IPA exists.
 languages, dependencies, dispatch plans, compilation results, and reports. The
 pipeline can complete an analysis with warnings and blockers without pretending
 that compilation succeeded. Plain `dsap build` reuses the same analysis and
-stops at the linker boundary after object compilation.
+continues through linking, bundle assembly, IPA packaging, and structural
+validation when the required tools and inputs are available.
 
 ## Future architecture work
 
-- linker and app-bundle interfaces
-- IPA packager and structural validator
-- resource processing
+- signing and provisioning integration with Apple tooling
+- resource processing extensions
 - incremental and parallel builds
 - C# adapter after a legally and technically validated AOT path exists
 - GUI on top of the same core services

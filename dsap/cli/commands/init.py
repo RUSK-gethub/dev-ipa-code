@@ -27,8 +27,9 @@ _PROJECT_README = """# {name}
 
 Created with Dev ipa code (`dsap`) v{version}.
 
-> Status: project scaffold, build analysis, and compile-only object support.
-> Linking, IPA packaging, signing, and device install are not implemented yet.
+> Status: project scaffold, build analysis, compilation, linking, app-bundle
+> assembly, and unsigned IPA packaging. Code signing, provisioning, and device
+> install are not implemented yet.
 
 ## Layout
 
@@ -46,8 +47,11 @@ dsap build --analyze
 The `doctor` command reports the local toolchain. `build --analyze` inventories
 sources and plans compiler dispatch without executing a compiler. `dsap build`
 can compile supported sources to object files when a compiler and iPhoneOS SDK
-are available. Linking, packaging, signing, and device installation are not
-available in v0.3.0, and no IPA is produced.
+are available, link an executable when an Apple-compatible linker driver is
+available, assemble an unsigned `.app` directory, and package a structurally
+validated unsigned IPA under the configured output directory. Code signing,
+provisioning, notarization, and device installation are not available in
+v0.5.0. The unsigned IPA is not installable on a device.
 """
 
 

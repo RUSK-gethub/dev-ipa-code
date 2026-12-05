@@ -38,10 +38,10 @@ unusual path manually after verifying it.
 ## Compiler not found
 
 `dsap languages` and `dsap build --analyze` search `PATH` for candidate
-executables. Compiler installation is not part of the tool. For an actual
-compile-only build, install a compatible compiler and configure an iPhoneOS SDK
-through `SDKROOT` or Apple's tools. Even then, linking and signing require
-Apple-compatible tooling.
+executables. Compiler installation is not part of the tool. For actual
+compilation, install a compatible compiler and configure an iPhoneOS SDK through
+`SDKROOT` or Apple's tools. Linking additionally requires an Apple-compatible
+linker driver; signing and device installation still require Apple tooling.
 
 ## `dsap build` is blocked by missing dependencies
 
@@ -79,15 +79,92 @@ duration. Common causes are an incomplete SDK sysroot, a missing Rust
 source code. A zero exit code with missing object files is still treated as a
 failure.
 
+## Linker not found or link plan blocked
+
+The link plan reports `link.linker-missing` when no `clang++`/`clang` or
+`swiftc` driver is on `PATH`, and `link.sdk-missing` when no iPhoneOS SDK is
+available. Object compilation can still succeed; the build then stops at
+`compile-complete` with exit code 3 and does not claim an executable exists.
+
+Rust object linking is not implemented in v0.5.0. A Rust-only project reports
+`link.rust-unsupported` and stops after compilation.
+
+If a declared framework or library is missing, the link plan reports
+`link.framework-missing` or `link.library-missing`. Add it to the SDK or a
+configured search path, or remove it from `[linker]` in `dsap.toml`.
+
+## Linker exits with zero but the output is rejected
+
+`dsap` verifies that the linker output exists, is non-empty, and has a valid
+arm64 Mach-O executable header. A wrapper, script, or non-Apple linker that
+exits successfully without producing a real executable is reported as a
+failure. Install an Apple-compatible linker driver and SDK.
+
+## IPA packaging fails
+
+Packaging runs only after the app bundle is assembled. The report explains the
+blocking condition:
+
+- `ipa.bundle-missing`: the expected `.app` directory was not created.
+- `ipa.info-plist-missing` / `ipa.pkginfo-missing`: the assembled bundle is
+  incomplete.
+- `ipa.executable-missing` / `ipa.executable-empty`: the linked executable is
+  absent or zero bytes.
+- `bundle.plist-*`: `Info.plist` metadata does not match `dsap.toml`.
+- `ipa.output-not-directory`: `build.output` exists but is a file.
+- `ipa.bundle-outside-project` / `ipa.output-outside-project`: a path escaped
+  the project.
+- `ipa.bundle-link` / `ipa.output-link`: a symbolic link or junction was
+  refused.
+- `ipa.package-failed`: the ZIP could not be written; check free space and file
+  permissions.
+
+A failed packaging step removes the temporary archive. An archive that fails
+post-write validation is deleted rather than reported as a product.
+
+## `dsap inspect` rejects an IPA
+
+`dsap inspect` performs structural checks only. Common diagnostics:
+
+- `ipa.not-zip` / `ipa.empty`: the file is not a readable, non-empty ZIP.
+- `ipa.unsafe-path` / `ipa.unexpected-path`: an entry is absolute, contains
+  `..`, or is outside `Payload/<App>.app`.
+- `ipa.duplicate-entry`: two entries collide case-insensitively.
+- `ipa.multiple-apps`: more than one `.app` bundle is present.
+- `ipa.symlink-entry`: the archive contains a symbolic link.
+- `ipa.info-plist-missing` / `ipa.info-plist-invalid`: the plist is missing or
+  malformed.
+- `ipa.pkginfo-invalid`: `PkgInfo` is not `APPL????`.
+- `ipa.executable-missing` / `ipa.executable-empty`: the bundle executable is
+  absent or empty.
+
+A valid result means the archive layout is structurally sound. It does **not**
+mean the IPA is signed, provisioned, notarized, or installable; Apple tooling
+and a signing identity are still required.
+
 ## `dsap build` succeeds but returns exit code 3
 
-`compile-complete` means object files were produced under `build/objects/`. It
-does not mean an app or IPA exists. Linking, app-bundle assembly, resource
-processing, packaging, and signing are not implemented. Exit code 3 marks the
-intentional pipeline boundary.
+`compile-complete` means object files were produced under `build/objects/` but
+no executable was linked. `link-complete` means an executable was linked but no
+app bundle was assembled. Neither means an IPA exists. Exit code 3 marks an
+implemented pipeline boundary, not a successful full iOS build.
 
 Use `dsap build --analyze` to inspect source discovery, language detection,
 dependency blockers, and the dispatch plan without attempting compilation.
+
+## App bundle assembly fails
+
+Check the bundle diagnostics in the human or JSON report:
+
+- `bundle.resource-reserved-name`: a resource is named `Info.plist`; rename it
+  because the plist is generated.
+- `bundle.resource-collision`: two resources differ only by case on a
+  case-insensitive Windows filesystem.
+- `bundle.resource-size-mismatch`: a resource changed during the build; retry.
+- `bundle.executable-missing`: the linker output disappeared before assembly.
+- `bundle.plist-*`: generated metadata failed structural validation.
+
+An assembled `.app` is still unsigned and is not installable on a device.
 
 ## `dsap build` reports no sources
 

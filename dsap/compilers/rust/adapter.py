@@ -34,8 +34,8 @@ class RustCompilerAdapter(CompilerAdapter):
     priority: ClassVar[str] = "medium"
     help_hint: ClassVar[str | None] = (
         "Install the iOS standard library for Rust with "
-        "'rustup target add aarch64-apple-ios', then retry. Linking still "
-        "requires Apple-compatible tooling and is a later phase."
+        "'rustup target add aarch64-apple-ios', then retry. Rust executable "
+        "linking is not implemented yet; only object compilation is supported."
     )
 
     def adapter_name(self) -> str:

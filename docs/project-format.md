@@ -31,6 +31,12 @@ directory = "Resources"
 [compiler]
 strict = true
 
+[linker]
+frameworks = ["UIKit", "Foundation"]
+libraries = ["z"]
+framework_search_paths = ["Frameworks"]
+library_search_paths = ["Libs"]
+
 [logging]
 level = "INFO"
 ```
@@ -59,6 +65,9 @@ level = "INFO"
 | `configuration` | string | `release` | `debug` or `release` |
 | `output` | string | `dist` | relative path inside the project, no `..`, no drive/root |
 
+The output directory receives the packaged unsigned IPA after a successful
+build, for example `dist/MyApp.ipa`. It is not created until packaging runs.
+
 ### `[languages]`
 
 | Key | Type | Default |
@@ -79,6 +88,24 @@ required; duplicates are rejected. `csharp` is reserved for future support.
 | Key | Type | Default |
 |---|---|---|
 | `strict` | boolean | `true` |
+
+### `[linker]`
+
+| Key | Type | Default | Rules |
+|---|---|---|---|
+| `frameworks` | array of strings | `[]` | framework names such as `UIKit`; a trailing `.framework` is removed; no paths, flags, or duplicates |
+| `libraries` | array of strings | `[]` | library names such as `z` or `c++`; `lib` and `.tbd`/`.dylib`/`.a` are removed; no paths, flags, or duplicates |
+| `framework_search_paths` | array of strings | `[]` | relative paths inside the project, no `..` |
+| `library_search_paths` | array of strings | `[]` | relative paths inside the project, no `..` |
+
+Declared frameworks and libraries are validated against the configured search
+paths and the detected iPhoneOS SDK. With an SDK present, a missing dependency
+blocks linking. Without an SDK, the dependency cannot be verified and is
+reported as a warning; linking does not start.
+
+Search paths are project-relative. For example, `Frameworks` resolves to
+`<project>/Frameworks` and is passed to the linker as `-F`; `Libs` is passed as
+`-L`.
 
 ### `[logging]`
 

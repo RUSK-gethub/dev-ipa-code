@@ -1,8 +1,9 @@
-"""Core build system: analysis, planning, and object compilation.
+"""Core build system: analysis, compilation, linking, bundling, and packaging.
 
 The package implements project analysis, language detection, dependency
-resolution, dispatch planning, compile-only execution, and structured
-diagnostics. Linking, app-bundle assembly, IPA packaging, signing, and device
+resolution, dispatch planning, object compilation, link planning and execution,
+app-bundle assembly, unsigned IPA packaging, structural IPA validation, and
+structured diagnostics. Code signing, provisioning, notarization, and device
 installation remain unimplemented and are never reported as working.
 """
 

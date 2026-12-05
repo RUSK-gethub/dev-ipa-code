@@ -16,6 +16,8 @@ SUPPORTED_LANGUAGES: tuple[str, ...] = ("swift", "c", "cpp", "objc", "rust", "cs
 _BUNDLE_ID_RE = re.compile(r"^[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+$")
 _VERSION_RE = re.compile(r"^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$")
 _IOS_VERSION_RE = re.compile(r"^\d+\.\d+(?:\.\d+)?$")
+_LINK_ITEM_RE = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9_.+-]*$")
+_LIBRARY_SUFFIXES = (".tbd", ".dylib", ".a")
 
 
 class _StrictModel(BaseModel):
@@ -125,6 +127,63 @@ class ResourcesSection(_StrictModel):
         return _validate_relative_path(value, "resources.directory")
 
 
+def _validate_link_names(value: list[str], field_name: str, *, suffix: str) -> list[str]:
+    names: list[str] = []
+    seen: set[str] = set()
+    for raw in value:
+        name = raw.strip()
+        if suffix:
+            if name.lower().endswith(suffix):
+                name = name[: -len(suffix)]
+        else:
+            if name.lower().startswith("lib"):
+                name = name[3:]
+            for library_suffix in _LIBRARY_SUFFIXES:
+                if name.lower().endswith(library_suffix):
+                    name = name[: -len(library_suffix)]
+                    break
+        if not name or not _LINK_ITEM_RE.fullmatch(name):
+            raise ValueError(
+                f"{field_name} entries must be names such as 'UIKit' or 'z' "
+                "without paths or linker flags"
+            )
+        key = name.casefold()
+        if key in seen:
+            raise ValueError(f"{field_name} must not contain duplicates")
+        seen.add(key)
+        names.append(name)
+    return names
+
+
+class LinkerSection(_StrictModel):
+    """Declared frameworks, libraries, and their project-relative search paths."""
+
+    frameworks: list[str] = Field(default_factory=list)
+    libraries: list[str] = Field(default_factory=list)
+    framework_search_paths: list[str] = Field(default_factory=list)
+    library_search_paths: list[str] = Field(default_factory=list)
+
+    @field_validator("frameworks")
+    @classmethod
+    def _validate_frameworks(cls, value: list[str]) -> list[str]:
+        return _validate_link_names(value, "linker.frameworks", suffix=".framework")
+
+    @field_validator("libraries")
+    @classmethod
+    def _validate_libraries(cls, value: list[str]) -> list[str]:
+        return _validate_link_names(value, "linker.libraries", suffix="")
+
+    @field_validator("framework_search_paths")
+    @classmethod
+    def _validate_framework_search_paths(cls, value: list[str]) -> list[str]:
+        return [_validate_relative_path(item, "linker.framework_search_paths") for item in value]
+
+    @field_validator("library_search_paths")
+    @classmethod
+    def _validate_library_search_paths(cls, value: list[str]) -> list[str]:
+        return [_validate_relative_path(item, "linker.library_search_paths") for item in value]
+
+
 class CompilerSection(_StrictModel):
     strict: bool = True
 
@@ -146,5 +205,6 @@ class ProjectConfig(_StrictModel):
     build: BuildSection = Field(default_factory=BuildSection)
     languages: LanguagesSection = Field(default_factory=LanguagesSection)
     resources: ResourcesSection = Field(default_factory=ResourcesSection)
+    linker: LinkerSection = Field(default_factory=LinkerSection)
     compiler: CompilerSection = Field(default_factory=CompilerSection)
     logging: LoggingSection = Field(default_factory=LoggingSection)

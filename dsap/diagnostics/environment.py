@@ -15,6 +15,7 @@ from typing import Literal, TypeAlias
 from dsap.compilers import get_adapters
 from dsap.config import LoadedProject
 from dsap.core.fs import format_size
+from dsap.linker import get_linker_adapters
 from dsap.sdk import detect_apple_toolchain
 from dsap.utils.process import CommandError, run_command
 
@@ -107,8 +108,8 @@ def _apple_toolchain_check() -> CheckResult:
             status="info",
             label="Apple toolchain",
             detail=(
-                f"{status.detail}. Object compilation can use this SDK; "
-                "linking, signing, and device install remain unverified"
+                f"{status.detail}. Object compilation and link planning can use this SDK; "
+                "a real link, signing, and device install remain unverified"
             ),
         )
     found = [tool for tool in ("xcrun", "xcodebuild") if shutil.which(tool)]
@@ -127,7 +128,7 @@ def _apple_toolchain_check() -> CheckResult:
         label="Apple toolchain",
         detail=(
             "iOS SDK / xcrun / xcodebuild not found. This is expected on Windows; "
-            "real iOS compilation and signing require Apple-compatible tooling."
+            "real iOS compilation, linking, and signing require Apple-compatible tooling."
         ),
     )
 
@@ -233,6 +234,38 @@ def _compiler_checks() -> list[CheckResult]:
     return checks
 
 
+def _linker_checks() -> list[CheckResult]:
+    checks: list[CheckResult] = []
+    for adapter in get_linker_adapters():
+        executable = adapter.executable_path
+        if executable is None:
+            checks.append(
+                CheckResult(
+                    key=f"linker.{adapter.adapter_id}",
+                    status="warn",
+                    label=adapter.display_name,
+                    detail=(
+                        f"not found (looked for: {', '.join(adapter.executable_names)}); "
+                        "linking cannot be attempted"
+                    ),
+                )
+            )
+            continue
+
+        checks.append(
+            CheckResult(
+                key=f"linker.{adapter.adapter_id}",
+                status="info",
+                label=adapter.display_name,
+                detail=(
+                    f"found at {executable}; linking also requires a compatible iPhoneOS "
+                    "SDK and is verified during build"
+                ),
+            )
+        )
+    return checks
+
+
 def collect_checks(
     project: LoadedProject | None = None,
     project_error: str | None = None,
@@ -258,6 +291,7 @@ def collect_checks(
     checks.append(_writable_check(writable_root))
     checks.append(_disk_check(writable_root))
     checks.extend(_compiler_checks())
+    checks.extend(_linker_checks())
     return checks
 
 

@@ -1,9 +1,10 @@
 """Compiler adapter interface and shared command-line compiler execution.
 
-Phase 3 implements compile-only invocation: each adapter turns source files
-into object files for an iOS target. Linking, app-bundle assembly, IPA
-packaging, signing, and device installation belong to later phases and are
-never claimed by this module.
+Each adapter turns source files into object files for an iOS target. Linking
+is implemented separately in :mod:`dsap.linker`; app-bundle assembly lives in
+:mod:`dsap.bundle`; unsigned IPA packaging and structural validation live in
+:mod:`dsap.packager` and :mod:`dsap.validator`. Signing and device installation
+belong to later phases and are never claimed by this module.
 """
 
 from __future__ import annotations

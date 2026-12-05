@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import os
+import zipfile
 from pathlib import Path
 
 import pytest
@@ -15,7 +16,7 @@ def test_help_and_version_via_subprocess(run_cli) -> None:
 
     version_result = run_cli("--version")
     assert version_result.returncode == 0
-    assert "Dev ipa code 0.3.0" in version_result.stdout
+    assert "Dev ipa code 0.5.0" in version_result.stdout
     assert "https://github.com/RUSK-gethub/dev-ipa-code" in version_result.stdout
 
 
@@ -126,7 +127,7 @@ def test_build_analysis_workflow(run_cli, tmp_path: Path) -> None:
     assert "Unsupported target" in target_result.stderr
 
 
-def test_build_compiles_objects_with_fake_swift_toolchain(
+def test_build_links_and_assembles_app_bundle_with_fake_swift_toolchain(
     run_cli, tmp_path: Path, fake_compiler
 ) -> None:
     if os.name != "nt":
@@ -144,44 +145,150 @@ def test_build_compiles_objects_with_fake_swift_toolchain(
     sdk = tmp_path / "iPhoneOS17.0.sdk"
     sdk.mkdir()
     (sdk / "SDKSettings.json").write_text('{"Version": "17.0"}', encoding="utf-8")
+    log = tmp_path / "toolchain.log"
     environment = {
         "PATH": str(fake_compiler.bin_dir) + os.pathsep + os.environ.get("PATH", ""),
         "SDKROOT": str(sdk),
         "DEVELOPER_DIR": "",
+        "FAKE_COMPILER_LOG": str(log),
     }
 
     result = run_cli("build", "--json", cwd=project, extra_env=environment)
 
-    assert result.returncode == 3, result.stderr
+    assert result.returncode == 0, result.stderr
     payload = json.loads(result.stdout)
-    assert payload["outcome"] == "compile-complete"
+    assert payload["outcome"] == "ipa-complete"
     assert payload["summary"]["objects"] == 2
+    assert payload["summary"]["linked"] == 1
+    assert payload["summary"]["app_bundle"] == 1
+    assert payload["summary"]["ipa"] == 1
     assert payload["compilation"][0]["status"] == "ok"
-    assert payload["stages"][-1]["name"] == "link"
-    assert payload["stages"][-1]["status"] == "not-implemented"
+    assert payload["link_plan"]["status"] == "ready"
+    assert payload["link_result"]["status"] == "ok"
+    assert payload["bundle_result"]["status"] == "ok"
+    assert payload["ipa_plan"]["status"] == "ready"
+    assert payload["ipa_result"]["status"] == "ok"
+    assert payload["ipa_result"]["validation"]["status"] == "valid"
+    assert payload["ipa_result"]["validation"]["signature_verified"] is False
+    assert [stage["name"] for stage in payload["stages"]][-4:] == [
+        "link",
+        "bundle",
+        "package",
+        "validate",
+    ]
+    assert [stage["status"] for stage in payload["stages"]][-4:] == ["ok", "ok", "ok", "ok"]
+
     objects = list((project / "build" / "objects" / "release" / "swift").rglob("*.o"))
     assert len(objects) == 2
     assert all(path.stat().st_size > 0 for path in objects)
 
+    bundle = project / "build" / "app" / "release" / "CompileDemo.app"
+    assert (bundle / "Info.plist").is_file()
+    assert (bundle / "PkgInfo").is_file()
+    assert (bundle / "CompileDemo").is_file()
+    assert (bundle / "CompileDemo").stat().st_size == 32
+
+    ipa = project / "dist" / "CompileDemo.ipa"
+    assert ipa.is_file()
+    with zipfile.ZipFile(ipa) as archive:
+        names = archive.namelist()
+        assert "Payload/CompileDemo.app/Info.plist" in names
+        assert "Payload/CompileDemo.app/PkgInfo" in names
+        assert "Payload/CompileDemo.app/CompileDemo" in names
+
+    inspect_result = run_cli("inspect", str(ipa), "--json", cwd=project)
+    assert inspect_result.returncode == 0, inspect_result.stderr
+    inspect_payload = json.loads(inspect_result.stdout)
+    assert inspect_payload["status"] == "valid"
+    assert inspect_payload["app_name"] == "CompileDemo.app"
+    assert inspect_payload["signature_verified"] is False
+
+    logged = [json.loads(line) for line in log.read_text(encoding="utf-8").splitlines()]
+    link_commands = [args for args in logged if "-emit-executable" in args]
+    assert len(link_commands) == 1
+    assert "-sdk" in link_commands[0]
+    assert "-target" in link_commands[0]
+
     human = run_cli("build", cwd=project, extra_env=environment)
-    assert human.returncode == 3, human.stderr
-    assert "Object compilation complete" in human.stdout
-    assert "Linking, app-bundle assembly, packaging, and signing are not implemented" in (
-        human.stdout
-    )
-    assert "No IPA was produced" in human.stdout
+    assert human.returncode == 0, human.stderr
+    assert "Unsigned IPA packaged and structurally validated" in human.stdout
+    assert "not installable on a device" in human.stdout
+
+
+def test_build_reports_linker_failure(run_cli, tmp_path: Path, fake_compiler) -> None:
+    if os.name != "nt":
+        pytest.skip("fake compiler wrappers use Windows .cmd files")
+
+    init_result = run_cli("init", "LinkFailDemo", cwd=tmp_path)
+    assert init_result.returncode == 0, init_result.stderr
+
+    project = tmp_path / "LinkFailDemo"
+    (project / "Sources" / "main.swift").write_text('print("hello")\n', encoding="utf-8")
+
+    fake_compiler.make("swiftc")
+    sdk = tmp_path / "iPhoneOS17.0.sdk"
+    sdk.mkdir()
+    (sdk / "SDKSettings.json").write_text('{"Version": "17.0"}', encoding="utf-8")
+    environment = {
+        "PATH": str(fake_compiler.bin_dir) + os.pathsep + os.environ.get("PATH", ""),
+        "SDKROOT": str(sdk),
+        "DEVELOPER_DIR": "",
+        "FAKE_LINKER_EXIT": "9",
+    }
+
+    result = run_cli("build", "--json", cwd=project, extra_env=environment)
+
+    assert result.returncode == 1, result.stderr
+    payload = json.loads(result.stdout)
+    assert payload["outcome"] == "blocked"
+    assert payload["link_result"]["status"] == "failed"
+    assert payload["link_result"]["returncode"] == 9
+    assert payload["bundle_result"] is None
+    assert any(item["code"] == "link.failed" for item in payload["diagnostics"])
+    assert not (project / "build" / "app").exists()
+
+
+def test_build_rejects_invalid_linker_output(run_cli, tmp_path: Path, fake_compiler) -> None:
+    if os.name != "nt":
+        pytest.skip("fake compiler wrappers use Windows .cmd files")
+
+    init_result = run_cli("init", "BadLinkDemo", cwd=tmp_path)
+    assert init_result.returncode == 0, init_result.stderr
+
+    project = tmp_path / "BadLinkDemo"
+    (project / "Sources" / "main.swift").write_text('print("hello")\n', encoding="utf-8")
+
+    fake_compiler.make("swiftc")
+    sdk = tmp_path / "iPhoneOS17.0.sdk"
+    sdk.mkdir()
+    (sdk / "SDKSettings.json").write_text('{"Version": "17.0"}', encoding="utf-8")
+    environment = {
+        "PATH": str(fake_compiler.bin_dir) + os.pathsep + os.environ.get("PATH", ""),
+        "SDKROOT": str(sdk),
+        "DEVELOPER_DIR": "",
+        "FAKE_LINKER_INVALID_OUTPUT": "1",
+    }
+
+    result = run_cli("build", "--json", cwd=project, extra_env=environment)
+
+    assert result.returncode == 1, result.stderr
+    payload = json.loads(result.stdout)
+    assert payload["outcome"] == "blocked"
+    assert payload["link_result"]["status"] == "failed"
+    assert "arm64 Mach-O" in payload["link_result"]["error"]
+    assert payload["bundle_result"] is None
+    assert not (project / "build" / "app").exists()
 
 
 def test_stub_commands_return_exit_code_three(run_cli) -> None:
     for args in (
-        ("inspect", "example.ipa"),
         ("licenses", "scan"),
         ("extensions", "list"),
         ("gui",),
     ):
         result = run_cli(*args)
         assert result.returncode == 3, (args, result.stdout, result.stderr)
-        assert "not implemented in v0.3.0" in result.stderr
+        assert "not implemented in v0.5.0" in result.stderr
 
 
 def test_unknown_command_returns_usage_error(run_cli) -> None:

@@ -2,12 +2,12 @@
 
 Dev ipa code (`dsap`) documentation.
 
-## Implemented in v0.3
+## Implemented in v0.5
 
 - [Getting started](getting-started.md)
 - [Architecture](architecture.md)
 - [CLI reference](cli-reference.md)
-- [Build system](build-system.md) — analysis, planning, and compile-only objects
+- [Build system](build-system.md) — analysis, compilation, linking, `.app` assembly, and unsigned IPA packaging
 - [Project format](project-format.md)
 - [Hash verification](hash-verification.md)
 - [Supported languages](supported-languages.md)
@@ -21,6 +21,8 @@ Dev ipa code (`dsap`) documentation.
 - [v0.1 implementation report](implementation-report-v0.1.md)
 - [v0.2 implementation report](implementation-report-v0.2.md)
 - [v0.3 implementation report](implementation-report-v0.3.md)
+- [v0.4 implementation report](implementation-report-v0.4.md)
+- [v0.5 implementation report](implementation-report-v0.5.md)
 
 ## Planned (documentation stubs)
 

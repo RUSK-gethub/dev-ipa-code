@@ -1,19 +1,21 @@
 # Supported Languages
 
-## v0.3 status
+## v0.5 status
 
-v0.3 adds compile-only support. If a compatible compiler and iPhoneOS SDK are
-configured, `dsap build` produces object files. It does not link, package, sign,
-or install an app.
+v0.5 adds unsigned IPA packaging and structural validation. If a compatible
+compiler and iPhoneOS SDK are configured, `dsap build` produces object files.
+If an Apple-compatible linker driver is also available, it links an executable,
+assembles an unsigned `.app` directory, and packages a structurally validated
+unsigned IPA. It does not sign, provision, notarize, or install an app.
 
-| Language | Priority | Adapter | Candidate executables | Object compilation |
-|---|---|---|---|---|
-| C | high | `C compiler` | `clang`, `gcc`, `cl` | implemented (clang-compatible drivers only) |
-| C++ | high | `C++ compiler` | `clang++`, `g++`, `cl` | implemented (clang-compatible drivers only) |
-| Objective-C | high | `Objective-C compiler` | `clang`, `clang++` | implemented |
-| Swift | high | `Swift compiler` | `swiftc` | implemented |
-| Rust | medium | `Rust compiler` | `rustc` | implemented, requires iOS target std |
-| C# | future | - | - | recognized by the analyzer; no adapter |
+| Language | Priority | Adapter | Candidate executables | Object compilation | Linking |
+|---|---|---|---|---|---|
+| C | high | `C compiler` | `clang`, `gcc`, `cl` | implemented (clang-compatible drivers only) | Apple clang driver |
+| C++ | high | `C++ compiler` | `clang++`, `g++`, `cl` | implemented (clang-compatible drivers only) | Apple clang driver; declare `c++` if needed |
+| Objective-C | high | `Objective-C compiler` | `clang`, `clang++` | implemented | Apple clang driver |
+| Swift | high | `Swift compiler` | `swiftc` | implemented | `swiftc` driver |
+| Rust | medium | `Rust compiler` | `rustc` | implemented, requires iOS target std | not implemented in v0.5.0 |
+| C# | future | - | - | recognized by the analyzer; no adapter | not implemented |
 
 `dsap build --analyze` groups sources by extension and checks each detected
 language against `languages.enabled`. A language with no adapter is reported as
@@ -60,22 +62,25 @@ Rust modules referenced from a root are not compiled separately.
 rustc --edition 2021 --target aarch64-apple-ios --emit=obj -C codegen-units=1 ...
 ```
 
-The `aarch64-apple-ios` standard library must be installed. Linking remains
-Phase 4.
+The `aarch64-apple-ios` standard library must be installed. Rust executable
+linking is not implemented in v0.5.0; the build stops after object compilation
+with an explicit warning.
 
 ## What `dsap languages` means
 
 `dsap languages` searches `PATH` for candidate executables and reports their
-version when readable. A detected compiler is **not** proof that:
+version when readable. A detected compiler or linker is **not** proof that:
 
 - the compiler accepts Apple target triples
 - an iPhoneOS SDK is present or compatible
 - the linker and runtime libraries are available
 - code signing or device installation will work
 
-`dsap build` performs a stricter preflight and only starts a compiler when the
-selected executable and SDK are present. Actual compilation is the compatibility
-test; `dsap` never converts executable detection into a success claim.
+`dsap build` performs a stricter preflight and only starts a compiler or linker
+when the selected executable and SDK are present. Actual compilation and linking
+are the compatibility tests; `dsap` never converts executable detection into a
+success claim. A linker exit code of zero is verified against the arm64 Mach-O
+executable header.
 
 ## Adding a language adapter
 

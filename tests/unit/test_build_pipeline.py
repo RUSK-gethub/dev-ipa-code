@@ -96,8 +96,8 @@ def test_build_blocks_when_dependencies_are_missing(project_factory, adapter_fac
     assert report.compilations == ()
 
 
-def test_build_compiles_objects_and_stops_before_linking(
-    project_factory, adapter_factory, tmp_path
+def test_build_compiles_objects_and_skips_link_without_linker(
+    project_factory, adapter_factory, linker_factory, tmp_path
 ) -> None:
     project = project_factory(
         sources={
@@ -108,6 +108,7 @@ def test_build_compiles_objects_and_stops_before_linking(
     pipeline = BuildPipeline(
         project,
         adapters=[adapter_factory("swift", "swift", "C:/fake/swiftc.exe")],
+        linker_adapters=[linker_factory(executable=None)],
         sdk_status=_sdk(tmp_path),
     )
 
@@ -126,8 +127,211 @@ def test_build_compiles_objects_and_stops_before_linking(
         "link",
     ]
     assert report.stages[-2].status == "ok"
-    assert report.stages[-1].status == "not-implemented"
-    assert any(item.code == "build.link-not-implemented" for item in report.diagnostics)
+    assert report.stages[-1].status == "warning"
+    assert report.link_plan is not None
+    assert report.link_plan.status == "blocked"
+    assert report.link_result is None
+    assert report.bundle_result is None
+    assert any(item.code == "link.linker-missing" for item in report.diagnostics)
+
+
+def test_build_links_assembles_and_packages_an_unsigned_ipa(
+    project_factory, adapter_factory, linker_factory, tmp_path
+) -> None:
+    project = project_factory(sources={"Sources/main.swift": 'print("hello")\n'})
+    pipeline = BuildPipeline(
+        project,
+        adapters=[adapter_factory("swift", "swift", "C:/fake/swiftc.exe")],
+        linker_adapters=[linker_factory()],
+        sdk_status=_sdk(tmp_path),
+    )
+
+    report = pipeline.run(analyze_only=False)
+
+    assert report.outcome == "ipa-complete"
+    assert report.errors == ()
+    assert report.link_plan is not None
+    assert report.link_plan.status == "ready"
+    assert report.link_result is not None
+    assert report.link_result.succeeded
+    assert report.bundle_plan is not None
+    assert report.bundle_plan.status == "ready"
+    assert report.bundle_result is not None
+    assert report.bundle_result.succeeded
+    assert report.ipa_plan is not None
+    assert report.ipa_plan.status == "ready"
+    assert report.ipa_result is not None
+    assert report.ipa_result.succeeded
+    assert report.ipa_result.validation is not None
+    assert report.ipa_result.validation.valid
+    assert [stage.name for stage in report.stages] == [
+        "analyze",
+        "detect",
+        "resolve",
+        "dispatch",
+        "compile",
+        "link",
+        "bundle",
+        "package",
+        "validate",
+    ]
+    assert [stage.status for stage in report.stages][-3:] == ["ok", "ok", "ok"]
+
+    bundle_path = report.bundle_result.bundle_path
+    assert bundle_path is not None
+    assert (bundle_path / "Info.plist").is_file()
+    assert (bundle_path / "PkgInfo").is_file()
+    assert (bundle_path / report.bundle_plan.executable_name).is_file()
+    assert report.bundle_result.resource_count == 0
+
+    ipa_path = report.ipa_result.ipa_path
+    assert ipa_path is not None
+    assert ipa_path.is_file()
+    assert ipa_path.parent == project.root / "dist"
+
+    decoded = json.loads(json.dumps(report.to_dict()))
+    assert decoded["summary"]["linked"] == 1
+    assert decoded["summary"]["app_bundle"] == 1
+    assert decoded["summary"]["ipa"] == 1
+    assert decoded["link_plan"]["status"] == "ready"
+    assert decoded["link_result"]["status"] == "ok"
+    assert decoded["bundle_plan"]["status"] == "ready"
+    assert decoded["bundle_result"]["status"] == "ok"
+    assert decoded["ipa_plan"]["status"] == "ready"
+    assert decoded["ipa_result"]["status"] == "ok"
+    assert decoded["ipa_result"]["validation"]["status"] == "valid"
+    assert decoded["ipa_result"]["validation"]["signature_verified"] is False
+
+
+def test_build_reports_packaging_failure(
+    project_factory, adapter_factory, linker_factory, tmp_path, monkeypatch
+) -> None:
+    from dsap.build.models import BuildDiagnostic
+    from dsap.packager.models import IpaResult
+
+    project = project_factory(sources={"Sources/main.swift": 'print("hello")\n'})
+    pipeline = BuildPipeline(
+        project,
+        adapters=[adapter_factory("swift", "swift", "C:/fake/swiftc.exe")],
+        linker_adapters=[linker_factory()],
+        sdk_status=_sdk(tmp_path),
+    )
+
+    def fail_package(self, plan):
+        return IpaResult(
+            status="failed",
+            diagnostics=(
+                BuildDiagnostic(
+                    severity="error",
+                    code="ipa.synthetic",
+                    message="synthetic packaging failure",
+                    stage="package",
+                ),
+            ),
+            error="synthetic packaging failure",
+        )
+
+    monkeypatch.setattr("dsap.packager.builder.IpaPackager.package", fail_package)
+
+    report = pipeline.run(analyze_only=False)
+
+    assert report.outcome == "blocked"
+    assert report.bundle_result is not None and report.bundle_result.succeeded
+    assert report.ipa_result is not None and not report.ipa_result.succeeded
+    assert [stage.name for stage in report.stages][-2:] == ["package", "validate"]
+    assert [stage.status for stage in report.stages][-2:] == ["error", "skipped"]
+    assert any(item.code == "ipa.packaging-failed" for item in report.errors)
+
+
+def test_build_reports_link_failure(
+    project_factory, adapter_factory, linker_factory, tmp_path
+) -> None:
+    project = project_factory(sources={"Sources/main.swift": ""})
+    pipeline = BuildPipeline(
+        project,
+        adapters=[adapter_factory("swift", "swift", "C:/fake/swiftc.exe")],
+        linker_adapters=[linker_factory(exit_code=7)],
+        sdk_status=_sdk(tmp_path),
+    )
+
+    report = pipeline.run(analyze_only=False)
+
+    assert report.outcome == "blocked"
+    assert report.link_result is not None
+    assert report.link_result.status == "failed"
+    assert report.link_result.returncode == 7
+    assert report.bundle_result is None
+    assert [stage.name for stage in report.stages][-1] == "link"
+    assert report.stages[-1].status == "error"
+    assert any(item.code == "link.failed" for item in report.errors)
+
+
+def test_build_rejects_linker_success_without_valid_macho(
+    project_factory, adapter_factory, linker_factory, tmp_path
+) -> None:
+    project = project_factory(sources={"Sources/main.swift": ""})
+    pipeline = BuildPipeline(
+        project,
+        adapters=[adapter_factory("swift", "swift", "C:/fake/swiftc.exe")],
+        linker_adapters=[linker_factory(output_bytes=b"not a mach-o file")],
+        sdk_status=_sdk(tmp_path),
+    )
+
+    report = pipeline.run(analyze_only=False)
+
+    assert report.outcome == "blocked"
+    assert report.link_result is not None
+    assert report.link_result.status == "failed"
+    assert "arm64 Mach-O" in (report.link_result.error or "")
+    assert report.bundle_result is None
+    assert any(item.code == "link.failed" for item in report.errors)
+
+
+def test_build_blocks_on_bundle_preflight_error(
+    project_factory, adapter_factory, linker_factory, tmp_path
+) -> None:
+    project = project_factory(
+        sources={"Sources/main.swift": ""},
+        resources=False,
+    )
+    (project.root / "Resources").mkdir()
+    (project.root / "Resources" / "Info.plist").write_text("conflict", encoding="utf-8")
+    pipeline = BuildPipeline(
+        project,
+        adapters=[adapter_factory("swift", "swift", "C:/fake/swiftc.exe")],
+        linker_adapters=[linker_factory()],
+        sdk_status=_sdk(tmp_path),
+    )
+
+    report = pipeline.run(analyze_only=False)
+
+    assert report.outcome == "blocked"
+    assert report.compilations == ()
+    assert any(item.code == "bundle.resource-reserved-name" for item in report.errors)
+    assert report.stages[-1].name == "compile"
+    assert report.stages[-1].status == "skipped"
+
+
+def test_rust_objects_stop_before_linking(project_factory, adapter_factory, tmp_path) -> None:
+    project = project_factory(
+        sources={"Sources/main.rs": "fn main() {}\\n"},
+        languages=["rust"],
+    )
+    pipeline = BuildPipeline(
+        project,
+        adapters=[adapter_factory("rust", "rust", "C:/fake/rustc.exe")],
+        linker_adapters=[],
+        sdk_status=_sdk(tmp_path),
+    )
+
+    report = pipeline.run(analyze_only=False)
+
+    assert report.outcome == "compile-complete"
+    assert report.errors == ()
+    assert report.link_result is None
+    assert report.stages[-1].name == "link"
+    assert report.stages[-1].status == "warning"
+    assert any(item.code == "link.rust-unsupported" for item in report.diagnostics)
 
 
 def test_compile_failure_blocks_the_build(project_factory, adapter_factory, tmp_path) -> None:
@@ -212,12 +416,13 @@ def test_report_is_json_serializable(project_factory, adapter_factory) -> None:
 
 
 def test_build_report_contains_compilation_details(
-    project_factory, adapter_factory, tmp_path
+    project_factory, adapter_factory, linker_factory, tmp_path
 ) -> None:
     project = project_factory(sources={"Sources/main.swift": ""})
     report = BuildPipeline(
         project,
         adapters=[adapter_factory("swift", "swift", "C:/fake/swiftc.exe")],
+        linker_adapters=[linker_factory(executable=None)],
         sdk_status=_sdk(tmp_path),
     ).run(analyze_only=False)
 
@@ -227,3 +432,6 @@ def test_build_report_contains_compilation_details(
     assert decoded["summary"]["objects"] == 1
     assert decoded["compilation"][0]["status"] == "ok"
     assert decoded["stages"][-1]["name"] == "link"
+    assert decoded["link_plan"]["status"] == "blocked"
+    assert decoded["link_result"] is None
+    assert decoded["bundle_plan"]["status"] == "planned"

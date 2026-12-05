@@ -1,6 +1,6 @@
 # Roadmap
 
-Status reflects the local v0.3 implementation. Public source release and release
+Status reflects the local v0.5 implementation. Public source release and release
 artifacts are still pending.
 
 | Phase | Scope | Status |
@@ -8,9 +8,9 @@ artifacts are still pending.
 | 0 | Foundation, architecture, directory structure, GPL policy, GitHub references | done locally |
 | 1 | CLI foundation: `--help`, `--version`, `init`, `doctor`, `clean`, TOML, logging | done |
 | 2 | Core build system: project analyzer, language detector, dependency resolver, dispatcher, diagnostics | done locally |
-| 3 | Compiler support: C, C++, Objective-C, Swift, Rust | compile-only implemented and tested with fake compiler processes; no real Apple toolchain on this machine |
-| 4 | Linker and app builder | not started |
-| 5 | IPA packaging, validation, build report | analysis/compile report done; packaging and validation not started |
+| 3 | Compiler support: C, C++, Objective-C, Swift, Rust | compile-only implemented in v0.3 and tested with fake compiler processes; no real Apple toolchain on this machine |
+| 4 | Linker and app builder | link planning/execution, Mach-O verification, Info.plist, resources, and `.app` assembly implemented and tested with fake linker output; no real Apple toolchain on this machine |
+| 5 | IPA packaging, validation, build report | unsigned IPA packaging and structural validation implemented and tested with fake artifacts; no real Apple toolchain on this machine |
 | 6 | Hash system: SHA-1, SHA-256, file verification, release checksums | hashing and verification done; release checksum files pending |
 | 7 | GUI foundation (PySide6) | not started |
 | 8 | IDE features | not started |
@@ -82,19 +82,91 @@ Deliberately not implemented:
 - Windows installer/portable distribution
 - automated license scanning and release checksums
 
+## v0.4.0 scope
+
+Implemented and tested:
+
+- object-file collection and validation from successful compilations
+- link input validation for objects, SDK presence, frameworks, and libraries
+- link command planning for Apple clang (`clang++`/`clang`) and Swift (`swiftc`)
+- shell-free linker execution with captured output, return code, and duration
+- arm64 Mach-O executable verification; exit code 0 alone is not success
+- `[linker]` configuration for frameworks, libraries, and search paths
+- framework and library dependency resolution against project paths and the SDK
+- `Info.plist` generation and structural validation
+- numeric bundle-version sanitisation (`1.2.3-beta` -> `1.2.3`)
+- resource inventory, reparse-point skipping, collision detection, safe copy,
+  and size verification
+- app-bundle assembly with `Info.plist`, `PkgInfo`, executable, and resources
+- pipeline outcomes `compile-complete`, `link-complete`, and
+  `app-bundle-complete`
+- human and JSON reports for link plans, link results, bundle plans, and bundle
+  results
+- `dsap doctor` linker-driver checks
+- Rust linking remains explicitly unsupported
+
+Verified with:
+
+- unit tests for collection, dependency checks, adapter commands, Mach-O
+  detection, plist validation, resource safety, and bundle assembly
+- fake linker processes for success, non-zero exit, missing output, and invalid
+  output
+- end-to-end CLI tests with a fake `swiftc` that writes a valid arm64 Mach-O
+  header
+
+Deliberately not implemented:
+
+- real-toolchain iOS linking and app-bundle validation on this machine (no
+  compiler, Apple linker, or iPhoneOS SDK is installed here)
+- IPA packaging, IPA validation, signing, provisioning, notarization, and device
+  installation
+- Rust executable linking
+- C++ runtime libraries, custom linker flags, entitlements, and rpaths
+- GUI, terminal, extensions
+- Windows installer/portable distribution
+- automated license scanning and release checksums
+
+## v0.5.0 scope
+
+Implemented and tested:
+
+- IPA planning from an assembled `.app` bundle, including bundle metadata,
+  `PkgInfo`, executable, and output-path validation
+- unsigned IPA creation with `Payload/<App>.app` ZIP layout under `build.output`
+- deterministic entry ordering, executable permissions, atomic replacement, and
+  refusal of reparse points and unsafe paths
+- structural IPA validation for ZIP layout, safe paths, duplicate entries,
+  symbolic-link entries, `Info.plist`, `PkgInfo`, the bundle executable, and
+  SHA-256 generation
+- `dsap inspect FILE` for standalone structural validation
+- pipeline `package` and `validate` stages with the `ipa-complete` outcome
+- human and JSON reports for IPA plans, results, validation, and summaries
+- removal of an invalid archive instead of leaving a misleading artifact
+- normal, error, boundary, and fake-toolchain end-to-end tests
+
+Verified with:
+
+- unit tests for packaging plans, ZIP contents and permissions, output safety,
+  validation failures, temporary-file cleanup, and malformed archives
+- end-to-end CLI tests with a fake `swiftc` that writes a valid arm64 Mach-O
+  header, followed by bundle assembly, IPA packaging, and `dsap inspect`
+
+Deliberately not implemented:
+
+- real-toolchain IPA validation on this machine (no Apple toolchain is
+  installed here)
+- code signing, provisioning profiles, entitlements, notarization, App Store
+  validation, and device installation
+- Rust executable linking
+- GUI, terminal, extensions
+- Windows installer/portable distribution
+- automated license scanning and release checksums
+
 ## Next milestones
 
-### v0.4 candidate: linker and app builder
+### v0.6+ candidates
 
-- object-file inventory and linker invocation where a compatible toolchain exists
-- library and framework dependency handling
-- app bundle layout and resource placement
-- keep signing and packaging behind separate, explicit boundaries
-- still no false claim that a Windows-only setup produces an installable app
-
-### v0.5+ candidates
-
-- IPA structure packager and validator
+- signing and provisioning research that does not bypass Apple controls
 - release checksums and installer experiments
 - GUI shell on the shared core API
 - C# adapter only after a legally and technically validated AOT path exists

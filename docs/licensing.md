@@ -37,7 +37,7 @@ Current runtime dependencies:
 - typing-extensions (PSF-2.0)
 - typing-inspection (MIT)
 
-PySide6 is a planned optional GUI dependency and is not bundled in v0.3. Qt
+PySide6 is a planned optional GUI dependency and is not bundled in v0.5. Qt
 licensing requires a separate review before GUI distribution.
 
 ## Compatibility categories

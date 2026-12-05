@@ -41,10 +41,10 @@ as runtime dependencies. They are not included in the `dsap` wheel.
 | setuptools | 80.10.2 | MIT | build backend |
 | wheel | 0.48.0 | MIT | wheel tooling |
 
-## Optional GUI dependency (not bundled in v0.3)
+## Optional GUI dependency (not bundled in v0.5)
 
 PySide6 is planned for the GUI phase. It is **not installed or bundled** in
-v0.3. Qt for Python is offered under LGPL-3.0, GPL-3.0, or commercial terms.
+v0.5. Qt for Python is offered under LGPL-3.0, GPL-3.0, or commercial terms.
 Before distributing a GUI build, review the chosen Qt licensing path, dynamic
 linking requirements, notices, and relinking obligations.
 

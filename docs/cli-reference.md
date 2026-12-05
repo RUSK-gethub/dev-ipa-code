@@ -21,7 +21,7 @@ Options can appear before or after the command.
 | 0 | success |
 | 1 | runtime failure |
 | 2 | usage or configuration error |
-| 3 | command exists but is not implemented yet |
+| 3 | command is not implemented yet, or a build stopped at the compile/link boundary |
 | 4 | hash verification mismatch |
 | 130 | interrupted with Ctrl+C |
 
@@ -55,7 +55,9 @@ Detection is not a claim of iOS compilation support. Supports `--json`.
 ### `dsap build`
 
 Runs the build pipeline: project analysis, language detection, dependency
-resolution, compiler dispatch planning, and compile-only object generation.
+resolution, compiler dispatch planning, object compilation, link planning and
+execution, app-bundle assembly, unsigned IPA packaging, and structural IPA
+validation.
 
 ```powershell
 dsap build --analyze
@@ -72,22 +74,50 @@ Options:
 - `--target` accepts `ios17`, `ios17.2`, or `ios18.1.2`; the version must be at
   least the project minimum and iOS 17.0.
 - `--configuration debug|release` overrides `build.configuration`.
-- `--json` emits the structured build report, including compiler commands,
-  captured output, return codes, and object paths.
+- `--json` emits the structured build report, including compiler and linker
+  commands, captured output, return codes, object paths, link dependencies,
+  bundle metadata, resource entries, IPA plan, IPA result, and structural
+  validation details.
 
 Plain `dsap build` requires a supported compiler and an iPhoneOS SDK. It
-compiles every selected source to `build/objects/<configuration>/<language>/`,
-then stops before linking. Linking, app-bundle assembly, packaging, and signing
-are not implemented. No IPA is produced.
+compiles every selected source to `build/objects/<configuration>/<language>/`.
+When an Apple-compatible linker driver and SDK are available, it links the
+objects to `build/link/<configuration>/<Executable>`, verifies the arm64 Mach-O
+header, assembles `build/app/<configuration>/<Executable>.app` with
+`Info.plist`, `PkgInfo`, and resources, and packages
+`<build.output>/<Executable>.ipa` with the `Payload/<App>.app` layout. The
+produced IPA is validated structurally but is **not** signed, provisioned,
+notarized, or installable on a device.
 
 Exit behavior:
 
-- 0: analysis completed (warnings are allowed)
-- 1: analysis or build blocked by errors, missing dependencies, or compiler
-  failure
+- 0: analysis completed, the app bundle was assembled, or an unsigned IPA was
+  packaged and structurally validated (`ipa-complete`)
+- 1: analysis or build blocked by errors, missing dependencies, compiler
+  failure, linker failure, bundle assembly failure, packaging failure, or IPA
+  validation failure
 - 2: invalid target, configuration, or project file
-- 3: object compilation completed, but linking and later stages are not
-  implemented
+- 3: object compilation completed without linking, or linking completed
+  without an app bundle
+
+### `dsap inspect FILE`
+
+Validates the structure of an existing IPA without extracting it. Supports
+`--json`.
+
+Checks include the ZIP layout, a single `Payload/<App>.app` bundle, safe entry
+paths, duplicate case-insensitive entries, symbolic-link entries, `Info.plist`
+keys and types, `PkgInfo`, the bundle executable, and a SHA-256 digest.
+
+- Exit code 0: structural validation passed.
+- Exit code 1: missing file, unreadable archive, or structural error.
+- `signature_verified` is always `false`; code signatures, provisioning
+  profiles, entitlements, notarization, and device installation are not checked.
+
+```powershell
+dsap inspect .\dist\MyApp.ipa
+dsap inspect .\dist\MyApp.ipa --json
+```
 
 ### `dsap clean`
 
@@ -133,19 +163,18 @@ Prints the project name, product description, version, GitHub account display
 name (`RUSK`), repository URL, README URL, GPL-3.0-only license, and copyright
 line.
 
-## Not implemented in v0.3.0
+## Not implemented in v0.5.0
 
 These commands parse arguments but return exit code 3 with a clear message:
 
-- `dsap inspect FILE`
 - `dsap licenses scan|report|check`
 - `dsap extensions list|install|enable|disable|remove`
 - `dsap gui`
 
-Linking, app-bundle assembly, resource processing, IPA packaging, IPA
-validation, signing, and device installation are not implemented. A
-`compile-complete` build also returns exit code 3 because the pipeline stops
-before linking.
+Code signing, provisioning profiles, entitlements, notarization, App Store
+validation, and device installation are not implemented. Rust executable
+linking is not implemented. A `compile-complete` or `link-complete` build
+returns exit code 3 because the pipeline stops at an implemented boundary.
 
 They must not be described as functional until the corresponding phase is
 implemented and tested.

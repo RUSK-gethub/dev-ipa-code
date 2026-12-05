@@ -1,9 +1,39 @@
 from __future__ import annotations
 
 import json
+import plistlib
+import zipfile
+from pathlib import Path
 
 import pytest
 from dsap.cli.main import main
+
+MACHO_ARM64 = bytes.fromhex("cffaedfe0c000001000000000200000000000000000000000000000000000000")
+
+
+def _write_valid_ipa(path: Path) -> Path:
+    payload = plistlib.dumps(
+        {
+            "CFBundleIdentifier": "com.example.demo",
+            "CFBundleExecutable": "App",
+            "CFBundlePackageType": "APPL",
+            "CFBundleInfoDictionaryVersion": "6.0",
+            "CFBundleShortVersionString": "0.1.0",
+            "CFBundleVersion": "0.1.0",
+            "MinimumOSVersion": "17.0",
+            "LSRequiresIPhoneOS": True,
+            "CFBundleSupportedPlatforms": ["iPhoneOS"],
+            "UIRequiredDeviceCapabilities": ["arm64"],
+            "UIDeviceFamily": [1, 2],
+            "UISupportedInterfaceOrientations": ["UIInterfaceOrientationPortrait"],
+            "CFBundleName": "Demo",
+        }
+    )
+    with zipfile.ZipFile(path, "w") as archive:
+        archive.writestr("Payload/App.app/Info.plist", payload)
+        archive.writestr("Payload/App.app/PkgInfo", b"APPL????")
+        archive.writestr("Payload/App.app/App", MACHO_ARM64)
+    return path
 
 
 def test_no_command_prints_help(capsys) -> None:
@@ -19,7 +49,7 @@ def test_version_exits_successfully(capsys) -> None:
 
     assert exc_info.value.code == 0
     output = capsys.readouterr().out
-    assert "Dev ipa code 0.3.0" in output
+    assert "Dev ipa code 0.5.0" in output
     assert "https://github.com/RUSK-gethub/dev-ipa-code" in output
     assert "GPL-3.0-only" in output
 
@@ -35,7 +65,6 @@ def test_credits_contains_public_references(capsys) -> None:
 @pytest.mark.parametrize(
     "args",
     [
-        ["inspect", "example.ipa"],
         ["licenses", "scan"],
         ["licenses", "report"],
         ["licenses", "check"],
@@ -48,7 +77,53 @@ def test_unimplemented_commands_return_exit_code_three(args: list[str], capsys) 
     assert main(args) == 3
     output = capsys.readouterr()
     assert "[ERROR]" in output.err
-    assert "not implemented in v0.3.0" in output.err
+    assert "not implemented in v0.5.0" in output.err
+
+
+def test_inspect_valid_ipa_succeeds(tmp_path: Path, capsys) -> None:
+    path = _write_valid_ipa(tmp_path / "App.ipa")
+
+    assert main(["inspect", str(path)]) == 0
+
+    output = capsys.readouterr().out
+    assert "Structural status: VALID" in output
+    assert "com.example.demo" in output
+    assert "Signature verified  no" in output
+    assert "Code signature, provisioning profile" in output
+
+
+def test_inspect_valid_ipa_json(tmp_path: Path, capsys) -> None:
+    path = _write_valid_ipa(tmp_path / "App.ipa")
+
+    assert main(["inspect", str(path), "--json"]) == 0
+
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["status"] == "valid"
+    assert payload["app_name"] == "App.app"
+    assert payload["bundle_id"] == "com.example.demo"
+    assert payload["signature_verified"] is False
+    assert payload["sha256"] is not None
+
+
+def test_inspect_missing_ipa_returns_error(tmp_path: Path, capsys) -> None:
+    path = tmp_path / "missing.ipa"
+
+    assert main(["inspect", str(path), "--json"]) == 1
+
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["status"] == "invalid"
+    assert any(item["code"] == "ipa.missing" for item in payload["diagnostics"])
+
+
+def test_inspect_invalid_ipa_reports_failure(tmp_path: Path, capsys) -> None:
+    path = tmp_path / "broken.ipa"
+    path.write_text("not a zip", encoding="utf-8")
+
+    assert main(["inspect", str(path)]) == 1
+
+    output = capsys.readouterr().out
+    assert "Structural status: INVALID" in output
+    assert "ipa.not-zip" in output
 
 
 def test_unknown_command_is_a_usage_error() -> None:

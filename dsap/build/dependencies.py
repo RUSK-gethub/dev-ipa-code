@@ -183,11 +183,14 @@ def _apple_checks(
             BuildDiagnostic(
                 severity="warning",
                 code="build.apple-toolchain-unverified",
-                message="An iPhoneOS SDK was found, but linking and signing are not verified.",
+                message=(
+                    "An iPhoneOS SDK was found, but real linking, signing, and device "
+                    "installation are not verified."
+                ),
                 hint=(
-                    "Compiler invocation validates the SDK by building objects. "
-                    "Apple's linker, signing identities, provisioning profiles, and "
-                    "device installation still require separate validation."
+                    "Compilation and link planning use this SDK. Apple's linker driver, "
+                    "signing identities, provisioning profiles, and device installation "
+                    "still require separate validation."
                 ),
                 stage="resolve",
             )
@@ -251,7 +254,7 @@ def resolve_dependencies(
                 message=f"Resource directory not found: {resources_path}",
                 hint=(
                     "Create the directory or update resources.directory in dsap.toml. "
-                    "Resource processing is planned for Phase 4."
+                    "Resource copying is part of app-bundle assembly."
                 ),
                 stage="resolve",
             )
@@ -264,12 +267,13 @@ def resolve_dependencies(
                 code="build.ios-compatibility-unverified",
                 message=(
                     "A compiler executable was detected; object compilation will "
-                    "exercise the target and SDK, but linker, signing, and device "
-                    "support remain unverified."
+                    "exercise the target and SDK. Linking is attempted only with an "
+                    "Apple linker driver and SDK; signing and device support remain "
+                    "unverified."
                 ),
                 hint=(
-                    "Successful object compilation does not prove that an IPA can be "
-                    "linked, signed, or installed."
+                    "Successful object compilation does not prove that an executable "
+                    "can be linked, signed, or installed."
                 ),
                 stage="resolve",
             )

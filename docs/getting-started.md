@@ -6,11 +6,14 @@
 - Python 3.11 or newer
 - Git (recommended, not required for `init`)
 - Optional: C/C++/Objective-C/Swift/Rust compilers and an iPhoneOS SDK for
-  object compilation
+  object compilation and linking
 
-v0.3 can analyze projects without an Apple SDK. A compile-only build requires a
-compatible compiler and iPhoneOS SDK; linking, packaging, and signing still
-require Apple-compatible tooling.
+v0.5 can analyze projects without an Apple SDK. Compilation requires a
+compatible compiler and iPhoneOS SDK. Linking additionally requires an
+Apple-compatible linker driver. Once an app bundle exists, unsigned IPA
+packaging and structural validation run on Windows. Code signing, provisioning,
+notarization, and device installation still require Apple-compatible tooling
+and are not implemented.
 
 ## Install from source
 
@@ -55,8 +58,8 @@ dsap report
 ```
 
 `doctor` reports Windows, Python, Git, PowerShell, Apple toolchain availability,
-the project configuration, write access, disk space, and detected compilers. A
-found compiler is not proof of iOS compatibility.
+the project configuration, write access, disk space, detected compilers, and
+linker drivers. A found compiler or linker is not proof of iOS compatibility.
 
 ## Analyze a project
 
@@ -71,9 +74,20 @@ toolchain presence, and produces a dispatch plan. It does not run a compiler,
 link, package, sign, or install anything.
 
 Plain `dsap build` checks dependencies and, when a compiler and iPhoneOS SDK are
-available, compiles sources to object files under `build/objects/`. It then
-stops before linking. Linking, packaging, and signing are not implemented, so a
-compile-only build returns exit code 3 and no IPA is produced.
+available, compiles sources to object files under `build/objects/`. When an
+Apple-compatible linker driver is also available, it links an executable under
+`build/link/`, assembles an app bundle under `build/app/` with `Info.plist`,
+`PkgInfo`, and resources, and packages an unsigned IPA under `build.output`.
+The IPA is validated structurally. Code signing, provisioning, notarization,
+and device installation are not implemented. Without a usable linker, the
+build stops at `compile-complete` and returns exit code 3.
+
+Inspect an existing IPA without extracting it:
+
+```powershell
+dsap inspect .\dist\MyApp.ipa
+dsap inspect .\dist\MyApp.ipa --json
+```
 
 ## Hash a file
 
@@ -103,12 +117,13 @@ paths outside the project and non-directory targets.
 
 ## Current limitations
 
-- `dsap build --analyze` is implemented; plain `dsap build` can compile sources
-  to object files only when a compatible compiler and iPhoneOS SDK are present.
-  It stops before linking and returns exit code 3 on success.
-- `dsap inspect`, `dsap licenses`, `dsap extensions`, and `dsap gui` are not
-  implemented and return exit code 3.
-- There is no linking, app-bundle assembly, IPA packaging, signing, validation,
-  GUI, terminal, or installer.
-- A generated IPA is not installable on a normal iPhone with Windows alone.
-  Apple tooling and signing requirements still apply.
+- `dsap build --analyze` is implemented; plain `dsap build` can compile, link,
+  assemble an app bundle, and package an unsigned IPA only when the required
+  compiler, Apple-compatible linker driver, and iPhoneOS SDK are present.
+- `dsap inspect` performs structural validation only. `dsap licenses`,
+  `dsap extensions`, and `dsap gui` are not implemented and return exit code 3.
+- Code signing, provisioning profiles, entitlements, notarization, App Store
+  validation, device installation, the GUI, the terminal, and the installer are
+  not implemented.
+- A structurally valid unsigned IPA is not installable on a normal iPhone with
+  Windows alone. Apple tooling and signing requirements still apply.

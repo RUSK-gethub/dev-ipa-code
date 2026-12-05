@@ -1,9 +1,10 @@
 # Build System
 
-## Status: compile-only support (v0.3.0)
+## Status: unsigned IPA packaging and validation (v0.5.0)
 
-`dsap build` implements the Phase 2 analysis pipeline and the Phase 3
-compile-only execution path:
+`dsap build` implements the Phase 2 analysis pipeline, the Phase 3
+compile-only execution path, the Phase 4 linker and app-bundle stages, and the
+Phase 5 packaging and structural validation stages:
 
 1. read `dsap.toml`
 2. validate the iOS target and build configuration
@@ -12,11 +13,21 @@ compile-only execution path:
 5. resolve compiler, iPhoneOS SDK, and project dependencies
 6. plan compiler dispatch
 7. compile selected sources to object files
-8. stop before linking
+8. collect and validate object files
+9. plan a linker command and validate declared frameworks and libraries
+10. run the linker when an Apple-compatible driver and iPhoneOS SDK exist
+11. verify that the linker produced an arm64 Mach-O executable
+12. plan and assemble a basic `.app` directory with `Info.plist`, `PkgInfo`,
+    and copied resources
+13. validate the assembled bundle structure and resource sizes
+14. package the `.app` directory as an unsigned `Payload/<App>.app` IPA under
+    `build.output`
+15. validate the produced IPA's ZIP layout and bundle metadata
 
-It does **not** link an executable, assemble an app bundle, copy resources,
-create an IPA, sign it, or install it on a device. A successful run produces
-object files, not a runnable iOS app. No IPA is produced.
+It does **not** sign the IPA, create a provisioning profile, add entitlements,
+notarize it, validate it for App Store submission, or install it on a device.
+A successful run produces an unsigned, structurally valid IPA, not an
+installable app.
 
 ```powershell
 dsap build --analyze
@@ -24,6 +35,8 @@ dsap build --analyze --json
 dsap build
 dsap build --json
 dsap build --target ios18.1 --configuration debug
+dsap inspect .\dist\MyApp.ipa
+dsap inspect .\dist\MyApp.ipa --json
 ```
 
 `--analyze` is also available as `--dry-run`. `--json` emits the structured
@@ -44,18 +57,185 @@ COMPILER DISPATCHER     implemented (plan + execute)
     |
 OBJECT COMPILATION      implemented for C, C++, Objective-C, Swift, Rust
     |
-LINKER                  not implemented (Phase 4)
+OBJECT COLLECTOR        implemented
     |
-APP BUILDER             not implemented (Phase 4)
+LINK INPUT VALIDATOR    implemented (objects, SDK, frameworks, libraries)
     |
-RESOURCE PROCESSOR      not implemented (Phase 4)
+LINK COMMAND PLANNER    implemented
     |
-IPA PACKAGER            not implemented (Phase 5)
+LINKER ADAPTER          implemented for Apple clang and Swift drivers
     |
-IPA VALIDATOR           not implemented (Phase 5)
+LINK EXECUTION          requires an Apple-compatible driver and iPhoneOS SDK
+    |
+MACH-O VERIFICATION     implemented (arm64 executable header)
+    |
+APP BUNDLE BUILDER      implemented (Info.plist, PkgInfo, resources)
+    |
+RESOURCE PROCESSOR      implemented (plan, safe copy, size verification)
+    |
+IPA PACKAGER            implemented (Payload/<App>.app ZIP, unsigned)
+    |
+IPA VALIDATOR           implemented (structural checks only)
+    |
+SIGNING / PROVISIONING  not implemented
     |
 BUILD REPORT            JSON and human reports implemented
 ```
+
+## Platform boundary
+
+Windows can perform analysis, dependency validation, link-command planning,
+object-file validation, Info.plist generation and validation, resource
+inventory, app-bundle layout assembly, IPA ZIP creation, and structural IPA
+validation. Windows cannot perform a real iOS link because Apple's linker,
+runtime libraries, and iPhoneOS SDK are required.
+
+The linker stage therefore has three honest outcomes:
+
+- **planned but not executed** — no Apple-compatible linker driver or SDK is
+  available; object compilation may still have succeeded (`compile-complete`,
+  exit code 3)
+- **executed and verified** — the driver exited with zero and the output has a
+  valid arm64 Mach-O executable header (`ipa-complete` when the bundle is
+  assembled and packaged, exit code 0)
+- **executed and failed** — a non-zero exit, missing output, or invalid output
+  is a failure (`blocked`, exit code 1)
+
+A linker exit code of zero is never accepted on its own. The output must exist,
+be non-empty, and begin with a little-endian arm64 Mach-O executable header.
+
+## Link inputs and validation
+
+The object collector accepts only objects produced by successful compilation
+results. Each object must:
+
+- exist and be non-empty
+- use the `.o` suffix
+- resolve inside the project root
+- not be listed twice
+
+Declared frameworks and libraries are validated before a command is planned:
+
+- frameworks are searched in `linker.framework_search_paths` and in
+  `<SDK>/System/Library/Frameworks/<name>.framework`
+- libraries are searched for `lib<name>.tbd`, `lib<name>.dylib`, and
+  `lib<name>.a` in `linker.library_search_paths` and `<SDK>/usr/lib`
+- configured search paths must exist inside the project
+
+With an SDK present, a declared framework or library that cannot be found is an
+error and blocks the link. Without an SDK, the same checks are warnings because
+they cannot be verified; the link plan is still blocked and no linker process
+starts.
+
+## Linker adapters
+
+| Adapter | Driver | Languages | SDK flag | Emit flag |
+|---|---|---|---|---|
+| `AppleClangLinkerAdapter` | `clang++`, `clang` | C, C++, Objective-C | `-isysroot` | none |
+| `SwiftLinkerAdapter` | `swiftc` | Swift and mixed Swift objects | `-sdk` | `-emit-executable` |
+
+A mixed Swift/C/C++/Objective-C object set selects the Swift driver. Rust
+object linking is not implemented in v0.5.0; the link plan reports
+`link.rust-unsupported` as a warning and stops before linking.
+
+Commands are argument lists executed with `shell=False`, a working directory,
+and a timeout. No shell string is built from project data. The generated
+command contains the target triple, SDK path, output path, object files,
+`-framework` entries, `-F`/`-L` search paths, and `-l` library entries.
+
+Known limits:
+
+- C++ runtime libraries are not added automatically; declare `c++` in
+  `linker.libraries` when the objects require it.
+- Swift runtime library selection is delegated to `swiftc`.
+- Custom linker flags, `-ObjC`, `-all_load`, rpaths, bitcode, and entitlements
+  are not configurable yet.
+- The adapter does not sign the executable.
+
+## App bundle assembly
+
+The bundle path is deterministic:
+
+```text
+build/app/<configuration>/<Executable>.app/
+    Info.plist
+    PkgInfo
+    <Executable>
+    <copied resources>
+```
+
+`<Executable>` is derived from the project name and sanitised to a safe file
+name. The bundle is written only after linking succeeds and the bundle plan has
+no errors. An existing bundle directory is replaced; a non-directory or reparse
+point at that path is refused.
+
+`PkgInfo` contains `APPL????`. `Info.plist` is generated from `dsap.toml` and
+the selected target. It includes the bundle identifier, executable name, name,
+version, package type, minimum iOS version, iPhoneOS platform, arm64 device
+capability, device families, and supported orientations.
+
+Version keys use the numeric prefix of `project.version`; for example
+`1.2.3-beta` becomes `1.2.3`. Validation checks required keys, types,
+consistency with `dsap.toml`, and a minimum iOS version of 17.0. This is a
+structural check, not Apple's validation.
+
+### Resource handling
+
+- The configured `resources.directory` is inventoried recursively.
+- `.gitkeep` and `.DS_Store` are ignored.
+- A resource named `Info.plist` in any case is rejected because the file is
+  generated.
+- Reparse points (symlinks and junctions) are skipped with a warning.
+- Relative destinations are preserved; a destination that escapes the bundle is
+  rejected.
+- Every copied file is verified against the planned size. A source change during
+  the build is reported as an error.
+- Windows case-insensitive path collisions are detected during planning.
+
+A missing resource directory is a warning, not an error. Bundle planning runs
+before compilation so metadata and resource problems are visible in analysis
+mode; a bundle planning error blocks the build before compilation starts.
+
+## IPA packaging and structural validation
+
+When the app bundle is assembled successfully, the packager writes an unsigned
+IPA below the configured `build.output`:
+
+```text
+dist/<App>.ipa
+    Payload/<App>.app/Info.plist
+    Payload/<App>.app/PkgInfo
+    Payload/<App>.app/<Executable>
+    Payload/<App>.app/<resources>
+```
+
+The archive contains file entries only. Entries are sorted by their relative
+path, and the bundle executable is marked with mode `0755`; other files use
+`0644`. An existing IPA at the output path is replaced atomically through a
+temporary file and `os.replace`. Reparse points, unsafe paths, an output path
+outside the project, and an output path that is a directory or link are
+refused.
+
+The packager validates the finished archive before reporting success. The
+structural validator checks:
+
+- the file is a readable ZIP archive
+- every entry is a safe relative path under `Payload/<App>.app`
+- there is exactly one `.app` bundle and no duplicate case-insensitive entry
+- entries are not encrypted and are not symbolic links
+- `Info.plist` is a valid property list with required keys and types consistent
+  with `dsap.toml`
+- `PkgInfo` contains `APPL????`
+- the executable named by `Info.plist` exists and is non-empty
+- a SHA-256 digest can be computed
+
+If validation fails, the invalid archive is deleted and the build is reported
+as `blocked`; no IPA is claimed as produced. `dsap inspect FILE` runs the same
+structural validator on an existing IPA and does not require a project.
+
+This is not Apple validation. Code signatures, provisioning profiles,
+entitlements, notarization, App Store requirements, and device installation
+are not checked, and `signature_verified` is always `false`.
 
 ## Commands and outputs
 
@@ -78,9 +258,21 @@ If two sources in the same language would produce the same object name, the
 source extension is retained instead. For example, `View.m` and `View.mm`
 become `View.m.o` and `View.mm.o`.
 
-`build/` is the toolchain working directory. The configured `build.output`
-(for example `dist/`) is reserved for a future app bundle and IPA; it is not
-created by the compile stage.
+The linked executable is written to:
+
+```text
+build/link/<configuration>/<Executable>
+```
+
+The configured `build.output` (for example `dist/`) receives the packaged IPA:
+
+```text
+dist/<Executable>.ipa
+```
+
+The IPA is created only after the app bundle is assembled and passes bundle
+validation. It is unsigned and is not installable on a device without signing
+and provisioning performed by appropriate Apple tooling.
 
 ## Preflight behavior
 
@@ -102,8 +294,8 @@ report warns that version compatibility is unverified; actual compilation still
 has to succeed.
 
 Missing tools are reported as blockers in analysis mode and block execution in
-build mode. Missing compilers, missing SDKs, unsupported drivers, and compiler
-failures are never treated as success.
+build mode. Missing compilers, missing SDKs, unsupported drivers, compiler
+failures, and linker failures are never treated as success.
 
 ## Language behavior
 
@@ -137,7 +329,7 @@ Debug builds use `-O0 -g` (Swift: `-Onone -g`); release builds use `-O2`
 - The `aarch64-apple-ios` standard library must be installed, for example with
   `rustup target add aarch64-apple-ios`.
 - Non-root `.rs` files are treated as modules belonging to the crate roots.
-- Linking and SDK framework integration belong to later phases.
+- Rust executable linking is not implemented in v0.5.0.
 
 ### C-family limits
 
@@ -145,19 +337,21 @@ Debug builds use `-O0 -g` (Swift: `-Onone -g`); release builds use `-O2`
   user-supplied flag files are not configured yet.
 - The SDK and compiler must provide a complete Apple-compatible sysroot and
   standard library.
-- GCC and MSVC drivers are detected but rejected for iOS object compilation;
-  clang is required.
+- GCC and MSVC drivers are detected but rejected for iOS object compilation and
+  linking; clang is required.
 
 ## Process safety and verification
 
-Compiler commands are argument lists executed with `shell=False`, a working
-directory, and a timeout. No shell command string is constructed from project
-data. After the process exits, the adapter verifies that every expected object
-file exists and is non-empty. An exit code of zero with missing output is a
-failure, not a success.
+Compiler and linker commands are argument lists executed with `shell=False`, a
+working directory, and a timeout. No shell command string is constructed from
+project data. After compilation, the adapter verifies that every expected object
+file exists and is non-empty. After linking, the adapter verifies that the
+output exists, is non-empty, and has a valid arm64 Mach-O executable header. An
+exit code of zero with missing or invalid output is a failure, not a success.
 
-Compiler stdout and stderr, commands, return code, duration, and output paths
-are captured in the JSON report. Output is capped to avoid unbounded reports.
+Compiler and linker stdout/stderr, commands, return codes, durations, and output
+paths are captured in the JSON report. Output is capped to avoid unbounded
+reports.
 
 ## Analysis behavior
 
@@ -181,13 +375,25 @@ are captured in the JSON report. Output is capped to avoid unbounded reports.
 |---|---|---|
 | Analysis completed (warnings allowed) | `analysis-complete` | 0 |
 | Analysis blocked by errors, or build dependencies missing | `blocked` | 1 |
-| Object compilation succeeded; linking not implemented | `compile-complete` | 3 |
+| Object compilation succeeded; linking was not attempted | `compile-complete` | 3 |
+| Executable linked; app bundle not assembled | `link-complete` | 3 |
+| App bundle assembled; IPA not packaged | `app-bundle-complete` | 0 |
+| Unsigned IPA packaged and structurally validated | `ipa-complete` | 0 |
+| Compiler or linker execution failed | `blocked` | 1 |
+| Bundle assembly, packaging, or IPA validation failed | `blocked` | 1 |
 | Invalid target, configuration, or project configuration | error | 2 |
-| Compiler execution failed | `blocked` | 1 |
 
-Exit code 3 after a compile-only build means the pipeline is intentionally
-incomplete: object files exist, but no linked app or IPA exists. It is not a
-successful full iOS build.
+Exit code 3 means the pipeline stopped at an implemented boundary: objects
+exist but no executable was produced, or an executable exists but no app bundle
+was assembled. It is not a successful full iOS build. The default `dsap build`
+pipeline proceeds through bundle assembly and IPA packaging after a successful
+link, so a bundle or packaging failure is reported as `blocked` (exit code 1),
+not as `link-complete`.
+
+`ipa-complete` means an unsigned IPA was created and passed structural
+validation. It does not mean the IPA is signed, provisioned, notarized, or
+installable. `build-complete` remains reserved for a future phase that produces
+a packaged, signed artifact; it is never returned in v0.5.0.
 
 ## Non-negotiable boundaries
 
@@ -197,4 +403,8 @@ successful full iOS build.
 - Validation must not report success for checks it cannot perform.
 - Compiler detection alone is not build support.
 - Successful object compilation is not a successful app build.
+- A zero linker exit code is not proof of a valid executable.
+- An assembled `.app` is not a signed or installable IPA.
+- A structurally valid unsigned IPA is not a signed or installable IPA.
+- Structural validation must not report signature or provisioning success.
 - GUI and CLI must call the same build service, not separate implementations.

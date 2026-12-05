@@ -154,3 +154,52 @@ def test_project_config_model_can_be_constructed() -> None:
         }
     )
     assert config.project.name == "X"
+
+
+LINKER_CONFIG = """\
+[project]
+name = "Linked"
+bundle_id = "com.example.linked"
+
+[linker]
+frameworks = ["UIKit", "Foundation.framework"]
+libraries = ["z", "libsqlite3.tbd", "c++"]
+framework_search_paths = ["Frameworks"]
+library_search_paths = ["Libs", "Vendor/Libs"]
+"""
+
+
+def test_linker_config_is_normalised(tmp_path: Path) -> None:
+    config = load_config(write_config(tmp_path, LINKER_CONFIG))
+
+    assert config.linker.frameworks == ["UIKit", "Foundation"]
+    assert config.linker.libraries == ["z", "sqlite3", "c++"]
+    assert config.linker.framework_search_paths == ["Frameworks"]
+    assert config.linker.library_search_paths == ["Libs", "Vendor/Libs"]
+
+
+@pytest.mark.parametrize(
+    "linker_block",
+    [
+        '[linker]\nframeworks = ["UIKit", "uikit"]\n',
+        '[linker]\nlibraries = ["z", "Z"]\n',
+        '[linker]\nframeworks = ["../UIKit"]\n',
+        '[linker]\nlibraries = ["-Wl,-rpath"]\n',
+        '[linker]\nframeworks = [""]\n',
+        '[linker]\nframework_search_paths = ["../Frameworks"]\n',
+        '[linker]\nlibrary_search_paths = ["C:\\\\Libs"]\n',
+        '[linker]\nlibrary_search_paths = ["."]\n',
+    ],
+)
+def test_linker_config_rejects_invalid_values(tmp_path: Path, linker_block: str) -> None:
+    text = LINKER_CONFIG.split("[linker]")[0] + linker_block
+
+    with pytest.raises(ConfigError):
+        load_config(write_config(tmp_path, text))
+
+
+def test_linker_config_rejects_unknown_keys(tmp_path: Path) -> None:
+    text = LINKER_CONFIG + 'flags = ["-ObjC"]\n'
+
+    with pytest.raises(ConfigError):
+        load_config(write_config(tmp_path, text))

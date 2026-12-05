@@ -25,6 +25,7 @@ from dsap.cli.commands import (
     doctor,
     hash_cmd,
     init,
+    inspect_cmd,
     languages,
     report,
     stubs,
@@ -47,6 +48,7 @@ _EPILOG = f"""examples:
   dsap init MyApp
   dsap doctor
   dsap build --analyze
+  dsap inspect .\\dist\\MyApp.ipa
   dsap languages
   dsap hash .\\dist\\MyApp.ipa
   dsap hash verify .\\dist\\MyApp.ipa --algorithm sha256 --value EXPECTED_HASH
@@ -135,12 +137,15 @@ def build_parser() -> argparse.ArgumentParser:
     build_parser = subparsers.add_parser(
         "build",
         parents=[_COMMON],
-        help="analyze the project or compile source files to objects",
+        help="analyze, compile, link, assemble, and package an app",
         description=(
             "Run build analysis and compile C, C++, Objective-C, Swift, and Rust "
-            "sources to object files for the configured iOS target. Linking, app "
-            "bundling, IPA packaging, and signing are not implemented, so no IPA "
-            "is produced. Use --analyze for a compiler-free report."
+            "sources to object files for the configured iOS target. When an "
+            "Apple-compatible linker driver and iPhoneOS SDK are available, link "
+            "an executable, assemble an unsigned .app directory, and package a "
+            "structurally validated unsigned IPA under build.output. Code signing, "
+            "provisioning, notarization, and device installation are not implemented. "
+            "Use --analyze for a compiler-free report."
         ),
     )
     build_parser.add_argument(
@@ -157,16 +162,23 @@ def build_parser() -> argparse.ArgumentParser:
         "--dry-run",
         dest="analyze",
         action="store_true",
-        help="run analysis and dispatch planning without attempting compilation",
+        help="run analysis and dispatch planning without compiling or linking",
     )
     build_parser.add_argument("--json", action="store_true", help="emit JSON")
 
     inspect_parser = subparsers.add_parser(
         "inspect",
         parents=[_COMMON],
-        help="inspect an IPA file (not implemented in v0.3.0)",
+        help="validate an IPA file structurally",
+        description=(
+            "Validate the ZIP layout, Payload/<App>.app structure, Info.plist, "
+            "PkgInfo, and bundle executable of an IPA. This is a structural check; "
+            "code signatures, provisioning profiles, entitlements, and Apple "
+            "distribution requirements are not verified."
+        ),
     )
     inspect_parser.add_argument("path", help="path to an .ipa file")
+    inspect_parser.add_argument("--json", action="store_true", help="emit JSON")
 
     languages_parser = subparsers.add_parser(
         "languages",
@@ -224,7 +236,7 @@ def build_parser() -> argparse.ArgumentParser:
     licenses_parser = subparsers.add_parser(
         "licenses",
         parents=[_COMMON],
-        help="license inventory commands (not implemented in v0.3.0)",
+        help="license inventory commands (not implemented in v0.5.0)",
     )
     licenses_sub = licenses_parser.add_subparsers(
         dest="licenses_command",
@@ -236,7 +248,7 @@ def build_parser() -> argparse.ArgumentParser:
     extensions_parser = subparsers.add_parser(
         "extensions",
         parents=[_COMMON],
-        help="extension management commands (not implemented in v0.3.0)",
+        help="extension management commands (not implemented in v0.5.0)",
     )
     extensions_sub = extensions_parser.add_subparsers(
         dest="extensions_command",
@@ -250,7 +262,7 @@ def build_parser() -> argparse.ArgumentParser:
     subparsers.add_parser(
         "gui",
         parents=[_COMMON],
-        help="launch the GUI (not implemented in v0.3.0)",
+        help="launch the GUI (not implemented in v0.5.0)",
     )
 
     return parser
@@ -261,7 +273,7 @@ _HANDLERS: dict[str, CommandHandler] = {
     "doctor": doctor.run,
     "clean": clean.run,
     "build": build_cmd.run,
-    "inspect": stubs.run,
+    "inspect": inspect_cmd.run,
     "languages": languages.run,
     "report": report.run,
     "credits": credits.run,
