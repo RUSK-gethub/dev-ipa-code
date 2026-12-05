@@ -86,7 +86,7 @@ The link plan reports `link.linker-missing` when no `clang++`/`clang` or
 available. Object compilation can still succeed; the build then stops at
 `compile-complete` with exit code 3 and does not claim an executable exists.
 
-Rust object linking is not implemented in v0.6.0. A Rust-only project reports
+Rust object linking is not implemented. A Rust-only project reports
 `link.rust-unsupported` and stops after compilation.
 
 If a declared framework or library is missing, the link plan reports
@@ -181,8 +181,26 @@ analysis; when `false`, it is reported as a warning.
 
 ## GUI does not launch
 
-The GUI is planned for Phase 7-9 and is not implemented. `dsap gui` returns exit
-code 3.
+`dsap gui` requires the optional PySide6 dependency. If it exits with code 1 and
+mentions PySide6, install the GUI extra:
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -e ".[gui]"
+```
+
+For a headless startup check without an interactive desktop:
+
+```powershell
+$env:QT_QPA_PLATFORM = "offscreen"
+dsap gui --smoke-test
+```
+
+The GUI is a Phase 7 foundation, not a complete IDE. If the window opens but the
+Explorer page has no file tree, search is empty, or the terminal is absent, that
+is expected: those features are not implemented. Project information is loaded
+only when `dsap.toml` is found from the current directory or a parent directory.
+An invalid `dsap.toml` is reported in the Sidebar and Status Bar rather than
+being hidden.
 
 ## Windows cannot run `dsap` directly
 

@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from dsap import __version__
 from dsap.build.models import BuildDiagnostic
 from dsap.core.fs import is_reparse_point
 
@@ -128,7 +129,7 @@ def plan_resources(source_directory: Path) -> ResourcePlan:
                         code="bundle.resource-reserved-name",
                         message=f"Resource file conflicts with generated Info.plist: {source}",
                         hint=(
-                            "Info.plist is generated from dsap.toml in v0.6.0. "
+                            f"Info.plist is generated from dsap.toml in v{__version__}. "
                             "Remove the resource copy or rename it."
                         ),
                         stage="bundle",

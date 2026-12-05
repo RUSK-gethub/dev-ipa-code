@@ -8,12 +8,13 @@
 - Optional: C/C++/Objective-C/Swift/Rust compilers and an iPhoneOS SDK for
   object compilation and linking
 
-v0.5 can analyze projects without an Apple SDK. Compilation requires a
+v0.7 can analyze projects without an Apple SDK. Compilation requires a
 compatible compiler and iPhoneOS SDK. Linking additionally requires an
 Apple-compatible linker driver. Once an app bundle exists, unsigned IPA
-packaging and structural validation run on Windows. Code signing, provisioning,
-notarization, and device installation still require Apple-compatible tooling
-and are not implemented.
+packaging and structural validation run on Windows. The PySide6 GUI foundation
+can be launched with `dsap gui`, but it is a window shell rather than a complete
+IDE. Code signing, provisioning, notarization, and device installation still
+require Apple-compatible tooling and are not implemented.
 
 ## Install from source
 
@@ -21,11 +22,12 @@ and are not implemented.
 git clone https://github.com/RUSK-gethub/dev-ipa-code.git
 cd dev-ipa-code
 py -3.11 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -e ".[dev]"
+.\.venv\Scripts\python.exe -m pip install -e ".[dev,gui]"
 .\.venv\Scripts\dsap.exe --version
 ```
 
-No installer or portable release is published yet.
+The `gui` extra installs PySide6. Omit it if you only need the CLI; the GUI then
+exits with an install hint. No installer or portable release is published yet.
 
 ## Create a project
 
@@ -115,15 +117,37 @@ dsap clean
 `clean` removes the configured `build.output` directory and `build/`. It refuses
 paths outside the project and non-directory targets.
 
+## Launch the GUI foundation
+
+```powershell
+dsap gui
+```
+
+Start it inside a project to load `dsap.toml` into the Explorer page and Status
+Bar. Outside a project, the window still opens and reports that no project was
+found. The GUI provides a main window, Activity Bar, Sidebar, Editor Area with a
+read-only Welcome tab, and Status Bar. Code editing, the file tree, search, the
+integrated terminal, GUI build execution, and extension management are not
+implemented. See [GUI guide](gui-guide.md).
+
+For a headless startup check:
+
+```powershell
+$env:QT_QPA_PLATFORM = "offscreen"
+dsap gui --smoke-test
+```
+
 ## Current limitations
 
 - `dsap build --analyze` is implemented; plain `dsap build` can compile, link,
   assemble an app bundle, and package an unsigned IPA only when the required
   compiler, Apple-compatible linker driver, and iPhoneOS SDK are present.
-- `dsap inspect` performs structural validation only. `dsap licenses`,
-  `dsap extensions`, and `dsap gui` are not implemented and return exit code 3.
+- `dsap inspect` performs structural validation only. `dsap licenses` and
+  `dsap extensions` are not implemented and return exit code 3.
+- `dsap gui` provides a GUI foundation only. Code editing, the file tree,
+  search, the integrated terminal, GUI build execution, and extension
+  management are not implemented.
 - Code signing, provisioning profiles, entitlements, notarization, App Store
-  validation, device installation, the GUI, the terminal, and the installer are
-  not implemented.
+  validation, device installation, and the installer are not implemented.
 - A structurally valid unsigned IPA is not installable on a normal iPhone with
   Windows alone. Apple tooling and signing requirements still apply.

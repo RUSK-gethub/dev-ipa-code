@@ -41,16 +41,35 @@ as runtime dependencies. They are not included in the `dsap` wheel.
 | setuptools | 80.10.2 | MIT | build backend |
 | wheel | 0.48.0 | MIT | wheel tooling |
 
-## Optional GUI dependency (not bundled in v0.5)
+## Optional GUI dependency (v0.7)
 
-PySide6 is planned for the GUI phase. It is **not installed or bundled** in
-v0.5. Qt for Python is offered under LGPL-3.0, GPL-3.0, or commercial terms.
-Before distributing a GUI build, review the chosen Qt licensing path, dynamic
-linking requirements, notices, and relinking obligations.
+PySide6 is the optional GUI dependency. It is **not vendored and not included
+in the `dev-ipa-code` wheel**; it is installed only when the `gui` extra is
+requested. The Phase 7 foundation imports QtCore, QtGui, and QtWidgets. The
+installed `PySide6` meta-package also pulls in Addons, WebEngine, and Pdf, but
+the GUI foundation does not use those modules.
+
+| Name | Version | License (SPDX) | Source | Usage | Distribution |
+|---|---|---|---|---|---|
+| PySide6 | 6.12.1 | LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only | https://pyside.org | Qt for Python meta-package | optional `gui` extra; external dependency |
+| PySide6-Essentials | 6.12.1 | LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only | https://pyside.org | QtCore, QtGui, QtWidgets | optional `gui` extra; external dependency |
+| PySide6-Addons | 6.12.1 | LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only | https://pyside.org | additional Qt modules (not used by the foundation) | optional `gui` extra; external dependency |
+| PySide6-WebEngine | 6.12.1.140 | LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only | https://pyside.org | WebEngine module (not used by the foundation) | optional `gui` extra; external dependency |
+| PySide6-Pdf | 6.12.1.140 | LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only | https://pyside.org | PDF module (not used by the foundation) | optional `gui` extra; external dependency |
+| shiboken6 | 6.12.1 | LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only | https://pyside.org | binding runtime | optional `gui` extra; external dependency |
+
+Compatibility assessment: this project uses the **GPL-3.0-only** option offered
+by Qt for Python, which is compatible with the project's GPL-3.0-only license.
+The GPLv3 text is reproduced under `THIRD_PARTY_LICENSES/PySide6/` and
+`THIRD_PARTY_LICENSES/shiboken6/`. Before distributing a GUI binary, review the
+chosen Qt licensing path, dynamic linking requirements, notices, relinking
+obligations, and the exact Qt library set in that artifact. This inventory is
+not legal advice.
 
 ## Assets
 
-No third-party fonts, icons, or images are included in v0.3.
+No third-party fonts, icons, or images are included in v0.7. The Activity Bar
+uses text labels rather than an icon pack.
 
 ## Reporting a notice issue
 

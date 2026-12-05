@@ -1,6 +1,6 @@
 # Installation
 
-## v0.5: source installation
+## v0.7: source installation
 
 No Windows installer or portable release is published yet.
 
@@ -8,7 +8,7 @@ No Windows installer or portable release is published yet.
 git clone https://github.com/RUSK-gethub/dev-ipa-code.git
 cd dev-ipa-code
 py -3.11 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -e ".[dev]"
+.\.venv\Scripts\python.exe -m pip install -e ".[dev,gui]"
 .\.venv\Scripts\dsap.exe --help
 ```
 
@@ -17,6 +17,16 @@ For a runtime-only install, omit `[dev]`:
 ```powershell
 .\.venv\Scripts\python.exe -m pip install -e .
 ```
+
+The GUI is optional. Install the `gui` extra to use `dsap gui`:
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -e ".[gui]"
+```
+
+PySide6 is a large download. The CLI, build pipeline, and hash commands do not
+need it. Without PySide6, `dsap gui` exits with code 1 and prints an install
+hint; it does not start a partial window.
 
 ## Using `dsap` from the project environment
 

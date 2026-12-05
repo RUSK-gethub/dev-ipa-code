@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 
+from dsap import __version__
 from dsap.compilers import CompilerAdapter, get_adapters
 from dsap.core.console import Console
 
@@ -49,7 +50,9 @@ def run(args: argparse.Namespace, console: Console) -> int:
         return 0
 
     console.heading("Dev ipa code Languages")
-    console.print("Supported language adapters (v0.6.0: compilation and Apple-driver linking)")
+    console.print(
+        f"Supported language adapters (v{__version__}: compilation and Apple-driver linking)"
+    )
     console.blank()
     table_rows = []
     for row in rows:

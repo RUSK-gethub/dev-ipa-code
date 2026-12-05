@@ -185,13 +185,34 @@ Prints the project name, product description, version, GitHub account display
 name (`RUSK`), repository URL, README URL, GPL-3.0-only license, and copyright
 line.
 
-## Not implemented in v0.6.0
+### `dsap gui`
+
+Launches the PySide6 GUI foundation. PySide6 is an optional dependency; install
+it with `pip install -e ".[gui]"`. The GUI provides a main window, Activity Bar,
+Sidebar, Editor Area with a read-only Welcome tab, and Status Bar. Code editing,
+the file tree, search, the integrated terminal, GUI build execution, and
+extension management are not implemented.
+
+Options:
+
+- `--smoke-test` constructs the window, processes pending events, closes it, and
+  exits without entering the Qt event loop. Intended for headless CI checks.
+
+```powershell
+dsap gui
+$env:QT_QPA_PLATFORM = "offscreen"
+dsap gui --smoke-test
+```
+
+If PySide6 is missing, the command exits with code 1 and an install hint. See
+[GUI guide](gui-guide.md) for the implemented scope and limitations.
+
+## Not implemented in v0.7.0
 
 These commands parse arguments but return exit code 3 with a clear message:
 
 - `dsap licenses scan|report|check`
 - `dsap extensions list|install|enable|disable|remove`
-- `dsap gui`
 
 Code signing, provisioning profiles, entitlements, notarization, App Store
 validation, and device installation are not implemented. Rust executable

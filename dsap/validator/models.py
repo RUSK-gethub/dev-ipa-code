@@ -16,7 +16,8 @@ class IpaValidationResult:
     """Structural validation result for an IPA archive.
 
     This is deliberately not a signature or App Store validation.  The
-    ``signature_verified`` field is always ``False`` in v0.6.0.
+    ``signature_verified`` field is always ``False`` because signature
+    verification is not implemented.
     """
 
     status: IpaValidationStatus

@@ -17,7 +17,7 @@ def test_help_and_version_via_subprocess(run_cli) -> None:
 
     version_result = run_cli("--version")
     assert version_result.returncode == 0
-    assert "Dev ipa code 0.6.0" in version_result.stdout
+    assert "Dev ipa code 0.7.0" in version_result.stdout
     assert "https://github.com/RUSK-gethub/dev-ipa-code" in version_result.stdout
 
 
@@ -285,11 +285,23 @@ def test_stub_commands_return_exit_code_three(run_cli) -> None:
     for args in (
         ("licenses", "scan"),
         ("extensions", "list"),
-        ("gui",),
     ):
         result = run_cli(*args)
         assert result.returncode == 3, (args, result.stdout, result.stderr)
-        assert "not implemented in v0.6.0" in result.stderr
+        assert "not implemented in v0.7.0" in result.stderr
+
+
+def test_gui_smoke_test_via_subprocess(run_cli, tmp_path: Path) -> None:
+    pytest.importorskip("PySide6")
+
+    result = run_cli(
+        "gui",
+        "--smoke-test",
+        cwd=tmp_path,
+        extra_env={"QT_QPA_PLATFORM": "offscreen"},
+    )
+
+    assert result.returncode == 0, result.stderr
 
 
 def test_unknown_command_returns_usage_error(run_cli) -> None:

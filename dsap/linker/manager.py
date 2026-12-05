@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from pathlib import Path
 
+from dsap import __version__
 from dsap.build.models import BuildDiagnostic, CompilationResult, ProjectAnalysis
 from dsap.compilers.toolchain import apple_target_triple, sanitize_identifier
 from dsap.core.errors import DsapError
@@ -98,7 +99,7 @@ class LinkerManager:
                         code="link.rust-unsupported",
                         message=(
                             "Rust object files were produced, but Rust executable linking "
-                            "is not implemented in v0.6.0."
+                            f"is not implemented in v{__version__}."
                         ),
                         hint=(
                             "Rust object compilation remains supported. Do not expect a "

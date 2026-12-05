@@ -1,9 +1,10 @@
 # Supported Languages
 
-## v0.5 status
+## v0.7 status
 
-v0.5 adds unsigned IPA packaging and structural validation. If a compatible
-compiler and iPhoneOS SDK are configured, `dsap build` produces object files.
+v0.7 keeps the unsigned IPA pipeline and adds the PySide6 GUI foundation. If a
+compatible compiler and iPhoneOS SDK are configured, `dsap build` produces
+object files.
 If an Apple-compatible linker driver is also available, it links an executable,
 assembles an unsigned `.app` directory, and packages a structurally validated
 unsigned IPA. It does not sign, provision, notarize, or install an app.
@@ -14,7 +15,7 @@ unsigned IPA. It does not sign, provision, notarize, or install an app.
 | C++ | high | `C++ compiler` | `clang++`, `g++`, `cl` | implemented (clang-compatible drivers only) | Apple clang driver; declare `c++` if needed |
 | Objective-C | high | `Objective-C compiler` | `clang`, `clang++` | implemented | Apple clang driver |
 | Swift | high | `Swift compiler` | `swiftc` | implemented | `swiftc` driver |
-| Rust | medium | `Rust compiler` | `rustc` | implemented, requires iOS target std | not implemented in v0.6.0 |
+| Rust | medium | `Rust compiler` | `rustc` | implemented, requires iOS target std | not implemented |
 | C# | future | - | - | recognized by the analyzer; no adapter | not implemented |
 
 `dsap build --analyze` groups sources by extension and checks each detected
@@ -63,7 +64,7 @@ rustc --edition 2021 --target aarch64-apple-ios --emit=obj -C codegen-units=1 ..
 ```
 
 The `aarch64-apple-ios` standard library must be installed. Rust executable
-linking is not implemented in v0.6.0; the build stops after object compilation
+linking is not implemented; the build stops after object compilation
 with an explicit warning.
 
 ## What `dsap languages` means

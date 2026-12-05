@@ -36,7 +36,7 @@ dev = [
     "ruff>=0.5",
 ]
 gui = [
-    "PySide6>=6.5",
+    "PySide6>=6.5,<7",
 ]
 
 [project.scripts]
@@ -52,7 +52,7 @@ Issues = "https://github.com/RUSK-gethub/dev-ipa-code/issues"
 version = { attr = "dsap.__version__" }
 
 [tool.setuptools.packages.find]
-include = ["dsap*"]
+include = ["dsap*", "ide*"]
 
 [tool.setuptools.package-data]
 dsap = ["py.typed"]
@@ -60,7 +60,7 @@ dsap = ["py.typed"]
 [tool.ruff]
 target-version = "py311"
 line-length = 100
-src = ["dsap", "tests"]
+src = ["dsap", "ide", "tests"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM"]
@@ -75,7 +75,7 @@ plugins = ["pydantic.mypy"]
 strict = true
 warn_unused_ignores = true
 warn_redundant_casts = true
-files = ["dsap"]
+files = ["dsap", "ide"]
 
 [tool.pytest.ini_options]
 minversion = "8.0"

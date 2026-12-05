@@ -21,8 +21,15 @@ wheel.
 
 ## GUI dependency status
 
-PySide6 is not bundled in v0.5. Qt for Python licensing (LGPL-3.0, GPL-3.0, or
-commercial) must be reviewed before a GUI distribution is produced.
+PySide6 6.12.1 (with PySide6-Essentials, PySide6-Addons, PySide6-WebEngine,
+PySide6-Pdf, and shiboken6) is an optional dependency installed by the `gui`
+extra. It is not bundled in the `dev-ipa-code` wheel. Qt for Python is offered
+under LGPL-3.0-only, GPL-2.0-only, or GPL-3.0-only; this project uses the
+GPL-3.0-only option. Review dynamic linking, notices, relinking obligations, and
+the exact Qt library set before distributing a GUI binary.
+
+The Phase 7 foundation imports QtCore, QtGui, and QtWidgets. It does not use the
+WebEngine or Pdf modules even though the PySide6 meta-package installs them.
 
 ## Updating this record
 

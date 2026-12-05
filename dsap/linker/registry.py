@@ -35,8 +35,8 @@ def select_linker_adapter(
 ) -> LinkerAdapter | None:
     """Select a linker driver for the supplied object languages.
 
-    Rust object linking is not implemented in v0.6.0.  Returning ``None`` keeps
-    the build from claiming that a Rust binary was produced.
+    Rust object linking is not implemented.  Returning ``None`` keeps the build
+    from claiming that a Rust binary was produced.
     """
 
     selected = set(languages)

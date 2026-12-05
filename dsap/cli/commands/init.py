@@ -51,7 +51,7 @@ are available, link an executable when an Apple-compatible linker driver is
 available, assemble an unsigned `.app` directory, and package a structurally
 validated unsigned IPA under the configured output directory. Code signing,
 provisioning, notarization, and device installation are not available in
-v0.6.0. The unsigned IPA is not installable on a device.
+v{version}. The unsigned IPA is not installable on a device.
 """
 
 

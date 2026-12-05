@@ -23,6 +23,7 @@ from dsap.cli.commands import (
     clean,
     credits,
     doctor,
+    gui,
     hash_cmd,
     init,
     inspect_cmd,
@@ -54,6 +55,7 @@ _EPILOG = f"""examples:
   dsap hash .\\dist\\MyApp.ipa --checksums .\\dist\\checksums.txt
   dsap hash verify .\\dist\\MyApp.ipa --algorithm sha256 --value EXPECTED_HASH
   dsap credits
+  dsap gui
 
 project:
   {__repository_url__}
@@ -249,7 +251,7 @@ def build_parser() -> argparse.ArgumentParser:
     licenses_parser = subparsers.add_parser(
         "licenses",
         parents=[_COMMON],
-        help="license inventory commands (not implemented in v0.6.0)",
+        help=f"license inventory commands (not implemented in v{__version__})",
     )
     licenses_sub = licenses_parser.add_subparsers(
         dest="licenses_command",
@@ -261,7 +263,7 @@ def build_parser() -> argparse.ArgumentParser:
     extensions_parser = subparsers.add_parser(
         "extensions",
         parents=[_COMMON],
-        help="extension management commands (not implemented in v0.6.0)",
+        help=f"extension management commands (not implemented in v{__version__})",
     )
     extensions_sub = extensions_parser.add_subparsers(
         dest="extensions_command",
@@ -272,10 +274,21 @@ def build_parser() -> argparse.ArgumentParser:
         if action != "list":
             action_parser.add_argument("name", nargs="?", help="extension identifier")
 
-    subparsers.add_parser(
+    gui_parser = subparsers.add_parser(
         "gui",
         parents=[_COMMON],
-        help="launch the GUI (not implemented in v0.6.0)",
+        help="launch the PySide6 GUI foundation (requires the gui extra)",
+        description=(
+            "Launch the PySide6 GUI foundation. It provides a main window, "
+            "Activity Bar, Sidebar, Editor Area, and Status Bar. Code editing, "
+            "the file tree, search, the integrated terminal, extensions, signing, "
+            "provisioning, notarization, and device installation are not implemented."
+        ),
+    )
+    gui_parser.add_argument(
+        "--smoke-test",
+        action="store_true",
+        help="construct and close the main window without entering the event loop",
     )
 
     return parser
@@ -293,7 +306,7 @@ _HANDLERS: dict[str, CommandHandler] = {
     "hash": hash_cmd.run,
     "licenses": stubs.run,
     "extensions": stubs.run,
-    "gui": stubs.run,
+    "gui": gui.run,
 }
 
 

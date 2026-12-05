@@ -4,6 +4,57 @@ All notable changes to Dev ipa code are documented here.
 
 The project uses `MAJOR.MINOR.PATCH` semantic versioning.
 
+## [0.7.0] - 2026-12-05
+
+### Added
+
+- Phase 7 PySide6 GUI foundation under `ide/`.
+- Main window with menu bar, Activity Bar, Sidebar, Editor Area, and Status Bar.
+- Activity Bar entries for Explorer, Search, Source Control, Extensions, Build,
+  and Settings, with matching Sidebar pages.
+- Editor Area with a read-only Welcome tab that states the implemented scope and
+  limitations.
+- Status Bar showing the active activity, a short message, project state, and
+  package version.
+- Project information loaded through the shared `dsap.config.load_project` API.
+- Invalid `dsap.toml` reporting in the Sidebar and Status Bar instead of a
+  silent empty project.
+- `Ctrl+B` Sidebar toggle and an About dialog with version, license, repository,
+  and limitation text.
+- Fixed neutral dark theme for the GUI foundation.
+- `dsap gui` command for launching the GUI.
+- `dsap gui --smoke-test` for headless startup checks without entering the Qt
+  event loop.
+- Clear missing-PySide6 error with an install hint and exit code 1.
+- Offscreen GUI tests for widget composition, activity switching, project
+  loading, invalid configuration, Sidebar toggling, About text, application
+  reuse, smoke-test startup, and the missing-dependency path.
+- Subprocess CLI smoke test for `dsap gui --smoke-test`.
+- Optional `gui` extra with `PySide6>=6.5,<7`.
+- PySide6 and shiboken6 entries and license texts in the third-party ledger.
+
+### Changed
+
+- `dsap gui` is no longer an unimplemented stub.
+- The `ide` package is included in the wheel and checked by Ruff and mypy.
+- CI installs the `gui` extra, checks `ide`, runs GUI tests with
+  `QT_QPA_PLATFORM=offscreen`, and runs `dsap gui --smoke-test`.
+- Version bumped to `0.7.0`.
+
+### Not implemented
+
+- Code editing, file tree, search/replace, multiple editor tabs, syntax
+  highlighting, completion, and error markers.
+- Integrated terminal and GUI build execution.
+- Extension management, theme switching, and configurable layouts.
+- Code signing, provisioning profiles, entitlements, notarization, App Store
+  validation, and device installation.
+- Windows installer and portable distribution.
+
+The GUI tests verify startup and widget behaviour on Qt's offscreen platform.
+They do not prove visual quality, accessibility, or behaviour on every Windows
+display configuration. The GUI foundation is not a complete IDE.
+
 ## [0.6.0] - 2026-12-05
 
 ### Added

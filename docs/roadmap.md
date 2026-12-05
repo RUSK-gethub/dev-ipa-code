@@ -1,6 +1,6 @@
 # Roadmap
 
-Status reflects the local v0.6 implementation. Public source release and release
+Status reflects the local v0.7 implementation. Public source release and release
 artifacts are still pending.
 
 | Phase | Scope | Status |
@@ -12,7 +12,7 @@ artifacts are still pending.
 | 4 | Linker and app builder | link planning/execution, Mach-O verification, Info.plist, resources, and `.app` assembly implemented and tested with fake linker output; no real Apple toolchain on this machine |
 | 5 | IPA packaging, validation, build report | unsigned IPA packaging and structural validation implemented and tested with fake artifacts; no real Apple toolchain on this machine |
 | 6 | Hash system: SHA-1, SHA-256, file verification, release checksums | done locally in v0.6; release publishing and CI checksum generation pending |
-| 7 | GUI foundation (PySide6) | not started |
+| 7 | GUI foundation (PySide6) | main window, Activity Bar, Sidebar, Editor Area, and Status Bar implemented and headless-tested in v0.7; editing, file tree, terminal, and GUI build execution pending |
 | 8 | IDE features | not started |
 | 9 | Integrated terminal | not started |
 | 10 | Extension system | not started |
@@ -195,13 +195,51 @@ Deliberately not implemented:
 - claims that a matching hash proves publisher identity, distribution
   authenticity, Apple code-signature validity, or device installability
 
+## v0.7.0 scope
+
+Implemented and tested:
+
+- PySide6 GUI foundation launched by `dsap gui`
+- main window with menu bar, Activity Bar, Sidebar, Editor Area, and Status Bar
+- Activity Bar entries for Explorer, Search, Source Control, Extensions, Build,
+  and Settings
+- Sidebar page switching and project information loaded through
+  `dsap.config.load_project`
+- read-only Welcome tab and explicit in-app scope/limitation text
+- Status Bar with activity, message, project, and version state
+- `Ctrl+B` sidebar toggle and About dialog
+- fixed neutral dark theme
+- `dsap gui --smoke-test` for headless startup checks
+- missing-PySide6 error with an install hint
+- offscreen widget tests and a subprocess CLI smoke test
+- optional `gui` extra and third-party license ledger entries
+
+Verified with:
+
+- unit tests for activity definitions, widget composition, activity switching,
+  project loading, invalid configuration, sidebar toggling, About text,
+  application reuse, and missing-dependency handling
+- a subprocess `dsap gui --smoke-test` run with `QT_QPA_PLATFORM=offscreen`
+- the full existing CLI/build/hash test suite
+
+Deliberately not implemented:
+
+- code editing, file tree, search/replace, multiple editor tabs, syntax
+  highlighting, completion, and error markers
+- integrated terminal and GUI build execution
+- extension management and theme switching
+- visual or accessibility certification on every Windows display configuration
+- code signing, provisioning, notarization, App Store validation, and device
+  installation
+
 ## Next milestones
 
-### v0.7+ candidates
+### v0.8+ candidates
 
+- IDE features on the GUI foundation: file tree, tabs, search, and editing
+- integrated PowerShell/cmd terminal on the shared core API
 - signing and provisioning research that does not bypass Apple controls
 - CI release pipeline and installer experiments
-- GUI shell on the shared core API
 - C# adapter only after a legally and technically validated AOT path exists
 
 ## Rules for status updates

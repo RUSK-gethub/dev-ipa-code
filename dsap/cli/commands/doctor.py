@@ -48,7 +48,7 @@ def run(args: argparse.Namespace, console: Console) -> int:
             "Object compilation, linking with an Apple-compatible driver, app-bundle "
             "assembly, unsigned IPA packaging, and structural IPA validation are "
             "implemented. Code signing, provisioning, notarization, and device install "
-            "are not implemented in v0.6.0."
+            f"are not implemented in v{__version__}."
         )
 
     return 1 if any(check.status == "fail" for check in checks) else 0

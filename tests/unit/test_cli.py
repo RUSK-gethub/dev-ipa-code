@@ -6,6 +6,7 @@ import zipfile
 from pathlib import Path
 
 import pytest
+from dsap import __version__
 from dsap.cli.main import main
 
 MACHO_ARM64 = bytes.fromhex("cffaedfe0c000001000000000200000000000000000000000000000000000000")
@@ -49,7 +50,7 @@ def test_version_exits_successfully(capsys) -> None:
 
     assert exc_info.value.code == 0
     output = capsys.readouterr().out
-    assert "Dev ipa code 0.6.0" in output
+    assert f"Dev ipa code {__version__}" in output
     assert "https://github.com/RUSK-gethub/dev-ipa-code" in output
     assert "GPL-3.0-only" in output
 
@@ -70,14 +71,54 @@ def test_credits_contains_public_references(capsys) -> None:
         ["licenses", "check"],
         ["extensions", "list"],
         ["extensions", "install", "example.extension"],
-        ["gui"],
     ],
 )
 def test_unimplemented_commands_return_exit_code_three(args: list[str], capsys) -> None:
     assert main(args) == 3
     output = capsys.readouterr()
     assert "[ERROR]" in output.err
-    assert "not implemented in v0.6.0" in output.err
+    assert f"not implemented in v{__version__}" in output.err
+
+
+def test_gui_command_routes_to_launcher(monkeypatch) -> None:
+    from ide.app import application
+
+    calls: dict[str, object] = {}
+
+    def fake_launch(*, smoke_test: bool = False, project_root=None) -> int:
+        calls["smoke_test"] = smoke_test
+        calls["project_root"] = project_root
+        return 0
+
+    monkeypatch.setattr(application, "launch", fake_launch)
+
+    assert main(["gui", "--smoke-test"]) == 0
+    assert calls == {"smoke_test": True, "project_root": None}
+
+
+def test_gui_missing_dependency_returns_error(monkeypatch, capsys) -> None:
+    from ide.app import application
+
+    def fail_launch(*, smoke_test: bool = False, project_root=None) -> int:
+        raise application.GuiUnavailableError(
+            "The GUI requires PySide6, which could not be imported.",
+            hint='Install the GUI extra: pip install "dev-ipa-code[gui]".',
+        )
+
+    monkeypatch.setattr(application, "launch", fail_launch)
+
+    assert main(["gui"]) == 1
+    captured = capsys.readouterr()
+    assert "PySide6" in captured.err
+    assert "dev-ipa-code[gui]" in captured.err
+
+
+def test_gui_help_lists_smoke_test(capsys) -> None:
+    with pytest.raises(SystemExit) as exc_info:
+        main(["gui", "--help"])
+
+    assert exc_info.value.code == 0
+    assert "--smoke-test" in capsys.readouterr().out
 
 
 def test_inspect_valid_ipa_succeeds(tmp_path: Path, capsys) -> None:

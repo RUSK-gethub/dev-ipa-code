@@ -1,6 +1,6 @@
 # Compiler Setup
 
-## What v0.5 can do
+## What v0.7 can do
 
 `dsap build` can invoke C, C++, Objective-C, Swift, and Rust compilers to
 produce iOS-target object files when both the compiler and an iPhoneOS SDK are
@@ -29,7 +29,7 @@ checks object files and the arm64 Mach-O executable header.
 
 ## Current test machine
 
-The machine used for the local v0.5 implementation has:
+The machine used for the local v0.7 implementation has:
 
 - Windows 11
 - Python 3.11
@@ -103,7 +103,7 @@ normal crate roots are `main.rs` and `lib.rs`.
 
 The linker is run with an argument list, not a shell. A zero exit code is
 accepted only when the output is a non-empty arm64 Mach-O executable. Rust
-executable linking is not implemented in v0.6.0.
+executable linking is not implemented.
 
 Declare frameworks and libraries in `dsap.toml`:
 

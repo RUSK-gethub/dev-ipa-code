@@ -28,7 +28,7 @@ jobs:
       - name: Install project and development tools
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -e ".[dev]"
+          python -m pip install -e ".[dev,gui]"
 
       - name: Lint
         run: python -m ruff check .
@@ -37,12 +37,14 @@ jobs:
         run: python -m ruff format --check .
 
       - name: Type check
-        run: python -m mypy dsap
+        run: python -m mypy
 
       - name: Check license ledger
         run: python scripts/check_license_ledger.py
 
       - name: Run tests
+        env:
+          QT_QPA_PLATFORM: offscreen
         run: python -m pytest
 
       - name: Build package
@@ -50,11 +52,14 @@ jobs:
 
       - name: Smoke-test CLI
         shell: pwsh
+        env:
+          QT_QPA_PLATFORM: offscreen
         run: |
           dsap --version
           dsap --help
           dsap hash README.md --all
           dsap doctor --json
+          dsap gui --smoke-test
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
