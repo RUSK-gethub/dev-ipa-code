@@ -93,8 +93,39 @@ QLabel#settingsDetail,
 QLabel#problemsStatus,
 QLabel#problemsDetail,
 QLabel#searchStatus,
-QLabel#findStatus {
+QLabel#findStatus,
+QLabel#terminalStatus,
+QLabel#terminalPrompt,
+QLabel#terminalEmpty {
     color: %(muted)s;
+}
+
+QLabel#terminalTitle {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.6px;
+    color: %(text_strong)s;
+}
+
+QLabel#terminalShellLabel {
+    font-weight: 600;
+    color: %(text_strong)s;
+}
+
+QTabWidget#bottomPanelTabs::pane,
+QTabWidget#terminalTabs::pane {
+    border: none;
+    border-top: 1px solid %(border)s;
+}
+
+QPlainTextEdit#terminalOutput,
+QPlainTextEdit#outputView,
+QPlainTextEdit#buildLogView {
+    background-color: %(editor_bg)s;
+    color: %(text)s;
+    border: 1px solid %(border)s;
+    selection-background-color: %(selection)s;
+    font-family: Consolas, "Cascadia Mono", "Courier New", monospace;
 }
 
 QTabWidget#editorArea::pane {

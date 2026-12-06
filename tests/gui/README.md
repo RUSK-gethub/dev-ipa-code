@@ -1,7 +1,8 @@
 # GUI Tests
 
-These tests cover the Phase 8 PySide6 GUI features. They run with Qt's
-offscreen platform so no interactive desktop is required:
+These tests cover the Phase 8 PySide6 GUI features and the Phase 9 integrated
+terminal. They run with Qt's offscreen platform so no interactive desktop is
+required:
 
 ```powershell
 $env:QT_QPA_PLATFORM = "offscreen"
@@ -31,8 +32,18 @@ Coverage:
   and replaces, auto-indents, saves, and switches syntax themes.
 - The editor area opens, reuses, saves, reloads, and closes tabs.
 - Explorer, Search, Problems, and Settings pages behave correctly.
+- Shell discovery prefers PowerShell 7, includes Windows PowerShell and
+  `cmd.exe`, handles no-shell systems, and injects the `dsap` scripts directory
+  into `PATH`.
+- Terminal sessions start a real process, send commands, merge output, decode
+  incrementally, stop, and report missing executables.
+- Terminal tabs start in the project root, create unique titles, run commands,
+  prefill `dsap`, close and stop their shells, and propagate theme changes.
+- The Bottom Panel exposes Terminal, Output, and Build Log tabs; Output and
+  Build Log remain explicit placeholders.
 - Main-window integration covers open/edit/save, search result navigation,
-  find/replace, autosave, theme persistence, and About text.
+  find/replace, autosave, theme persistence, terminal toggles, `dsap` actions,
+  and About text.
 - `create_application` reuses an existing `QApplication`.
 - `launch(smoke_test=True)` constructs and closes the window.
 - A missing PySide6 installation becomes a user-facing error with an install

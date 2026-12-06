@@ -38,7 +38,7 @@ def test_main_window_composition_without_project(qapp, tmp_path, monkeypatch) ->
         assert window.sidebar.current_activity == "explorer"
         assert window.editor_area.count() == 1
         assert window.editor_area.tabText(0) == "Welcome"
-        assert "Phase 8 IDE features" in window.editor_area.welcome_text()
+        assert "Phase 9 integrated terminal" in window.editor_area.welcome_text()
         assert "No dsap.toml" in window.editor_area.welcome_text()
         assert window.status_bar.version_text == f"v{__version__}"
         assert window.status_bar.activity_text == "Explorer"
@@ -259,9 +259,10 @@ def test_about_text_reports_implemented_scope_and_limits() -> None:
     text = application.about_text()
 
     assert __version__ in text
-    assert "Phase 8 IDE features" in text
+    assert "Phase 9 integrated terminal" in text
     assert "syntax highlighting" in text
     assert "Not implemented" in text
+    assert "GUI build execution" in text
     assert "code signing" in text
     assert "provisioning" in text
     assert "notarization" in text
@@ -306,3 +307,136 @@ def test_project_root_argument_is_used(qapp, project_factory, tmp_path) -> None:
         assert window.project.root == project.root
     finally:
         window.close()
+
+
+def test_terminal_panel_is_hidden_until_toggled(qapp, tmp_path, monkeypatch) -> None:
+    monkeypatch.chdir(tmp_path)
+    window = MainWindow(settings_store=_store(tmp_path))
+    ensure_calls: list[bool] = []
+
+    def fake_ensure():
+        ensure_calls.append(True)
+        return None
+
+    monkeypatch.setattr(window.bottom_panel.terminal, "ensure_terminal", fake_ensure)
+    try:
+        assert window.bottom_panel.isHidden() is True
+        assert window._toggle_terminal_action.isChecked() is False
+
+        window.toggle_terminal()
+        assert window.bottom_panel.isHidden() is False
+        assert window.bottom_panel.tabs.currentWidget() is window.bottom_panel.terminal
+        assert window._toggle_terminal_action.isChecked() is True
+        assert window._toggle_bottom_panel_action.isChecked() is True
+        assert ensure_calls == [True]
+
+        window.toggle_terminal()
+        assert window.bottom_panel.isHidden() is True
+        assert window._toggle_terminal_action.isChecked() is False
+    finally:
+        window.close()
+
+
+def test_toggle_bottom_panel_keeps_the_selected_tab(qapp, tmp_path, monkeypatch) -> None:
+    monkeypatch.chdir(tmp_path)
+    window = MainWindow(settings_store=_store(tmp_path))
+    try:
+        window.bottom_panel.tabs.setCurrentWidget(window.bottom_panel.output)
+        window.toggle_bottom_panel()
+        assert window.bottom_panel.isHidden() is False
+        assert window.bottom_panel.tabs.currentWidget() is window.bottom_panel.output
+        assert window._toggle_bottom_panel_action.isChecked() is True
+
+        window.toggle_bottom_panel()
+        assert window.bottom_panel.isHidden() is True
+    finally:
+        window.close()
+
+
+def test_new_terminal_action_opens_and_focuses_a_terminal(qapp, tmp_path, monkeypatch) -> None:
+    monkeypatch.chdir(tmp_path)
+    window = MainWindow(settings_store=_store(tmp_path))
+    focused: list[bool] = []
+
+    class StubTerminal:
+        def focus_input(self) -> None:
+            focused.append(True)
+
+    stub = StubTerminal()
+    monkeypatch.setattr(window.bottom_panel.terminal, "new_terminal", lambda: stub)
+    try:
+        assert window.new_terminal_action() is stub
+        assert focused == [True]
+        assert window.bottom_panel.isHidden() is False
+        assert window.bottom_panel.tabs.currentWidget() is window.bottom_panel.terminal
+    finally:
+        window.close()
+
+
+def test_run_dsap_uses_the_active_terminal(qapp, tmp_path, monkeypatch) -> None:
+    monkeypatch.chdir(tmp_path)
+    window = MainWindow(settings_store=_store(tmp_path))
+    calls: list[str] = []
+
+    def fake_run(arguments: str) -> bool:
+        calls.append(arguments)
+        return True
+
+    monkeypatch.setattr(window.bottom_panel.terminal, "run_dsap", fake_run)
+    try:
+        assert window.run_dsap("doctor") is True
+        assert window.run_dsap_version() is True
+        assert calls == ["doctor", "--version"]
+        assert window.bottom_panel.isHidden() is False
+        assert window.bottom_panel.tabs.currentWidget() is window.bottom_panel.terminal
+    finally:
+        window.close()
+
+
+def test_terminal_actions_report_when_no_terminal_is_open(qapp, tmp_path, monkeypatch) -> None:
+    monkeypatch.chdir(tmp_path)
+    window = MainWindow(settings_store=_store(tmp_path))
+    try:
+        window.clear_terminal()
+        assert window.status_bar.message_text == "No terminal is open"
+
+        window.stop_terminal()
+        assert window.status_bar.message_text == "No terminal is open"
+
+        window.close_all_terminals()
+        assert window.status_bar.message_text == "All terminals closed"
+    finally:
+        window.close()
+
+
+def test_terminal_working_directory_follows_the_project(qapp, project_factory, tmp_path) -> None:
+    project: LoadedProject = project_factory()
+    window = MainWindow(project_root=project.root, settings_store=_store(tmp_path))
+    try:
+        assert window.bottom_panel.terminal.project_root == project.root.resolve()
+        assert window.bottom_panel.terminal.terminal_count == 0
+    finally:
+        window.close()
+
+
+def test_theme_switch_propagates_to_the_terminal_panel(qapp, tmp_path, monkeypatch) -> None:
+    monkeypatch.chdir(tmp_path)
+    window = MainWindow(settings_store=_store(tmp_path))
+    try:
+        window.set_theme("light")
+        assert window.bottom_panel.theme == "light"
+        window.set_theme("dark")
+        assert window.bottom_panel.theme == "dark"
+    finally:
+        window.close()
+
+
+def test_closing_the_window_stops_terminal_processes(qapp, tmp_path, monkeypatch) -> None:
+    monkeypatch.chdir(tmp_path)
+    window = MainWindow(settings_store=_store(tmp_path))
+    stopped: list[bool] = []
+
+    monkeypatch.setattr(window.bottom_panel, "close_all", lambda: stopped.append(True))
+    window.close()
+
+    assert stopped == [True]

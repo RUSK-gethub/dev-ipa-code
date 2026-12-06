@@ -1,6 +1,6 @@
 # Installation
 
-## v0.8: source installation
+## v0.9: source installation
 
 No Windows installer or portable release is published yet.
 

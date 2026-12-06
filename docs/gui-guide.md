@@ -1,14 +1,14 @@
 # GUI Guide
 
-## Status: Phase 8 IDE features implemented in v0.8.0
+## Status: Phase 9 integrated terminal implemented in v0.9.0
 
 `dsap gui` launches a PySide6 desktop editor for Dev ipa code projects. It is
 still **not a complete IDE** and does not replace the tested CLI for build,
 inspection, or hash workflows.
 
-Implemented in v0.8.0:
+Implemented in v0.9.0:
 
-- Menu Bar, Activity Bar, Sidebar, Editor Area, and Status Bar
+- Menu Bar, Activity Bar, Sidebar, Editor Area, Bottom Panel, and Status Bar
 - project file tree with refresh and double-click to open
 - editable multi-tab text editor with dirty-tab tracking
 - line numbers, current-line highlighting, and syntax highlighting
@@ -19,13 +19,16 @@ Implemented in v0.8.0:
 - save, save all, close-tab prompts, and optional autosave
 - dark and light themes with persisted settings
 - keyboard shortcuts and cursor position indicators
+- integrated terminal tabs for PowerShell, Windows PowerShell, and Command
+  Prompt, with project-root working directories and command history
+- `dsap` CLI shortcuts that run commands in the active terminal
 
 Not implemented:
 
-- integrated PowerShell/cmd terminal and terminal tabs
 - GUI build execution, build logs, and build output views
 - extension management and Source Control views
 - file/line compiler diagnostics that jump to an exact source position
+- full-screen interactive console programs in the terminal
 - code signing, provisioning, notarization, App Store validation, and device
   installation
 
@@ -140,6 +143,37 @@ dsap inspect FILE.ipa
 dsap hash FILE.ipa
 ```
 
+## Integrated terminal
+
+The Bottom Panel hosts a line-oriented terminal with independent shell tabs.
+`Ctrl+Backtick` toggles the panel with the Terminal tab selected, and `Ctrl+J`
+toggles the panel without changing tabs. `Terminal > New Terminal` opens another
+tab in the selected shell.
+
+Shell support:
+
+- PowerShell 7 (`pwsh.exe`) when installed
+- Windows PowerShell (`powershell.exe`)
+- Command Prompt (`cmd.exe` with `/U` output encoding)
+
+Each terminal starts in the project root, or in the process working directory
+when no project is loaded. Tabs can be moved and closed. The toolbar provides
+Clear, Restart, Stop, and Run actions. Up/Down navigate in-memory command
+history. Closing the window stops every shell process.
+
+The terminal adds the interpreter's `Scripts` directory to `PATH`, so `dsap`
+works without activating the virtual environment. The **dsap** button inserts
+`dsap ` into the input field. `Terminal > Run dsap Command...` (`Ctrl+Shift+D`)
+prompts for arguments, and dedicated actions run `dsap --version` and
+`dsap doctor`.
+
+The terminal is not a Windows pseudo console. Commands are written to the
+shell's standard input and merged output is displayed in a read-only transcript.
+Full-screen programs such as `vim`, `top`, and interactive installers are not
+supported. PowerShell uses UTF-8 output; `cmd.exe` uses UTF-16LE output, but
+non-ASCII command input to `cmd.exe` is not guaranteed. See
+[Integrated Terminal Guide](terminal-guide.md) for details and troubleshooting.
+
 ## Settings, autosave, and themes
 
 The Settings page provides:
@@ -172,6 +206,10 @@ the application.
 | `Ctrl+G` | Go to line |
 | `Ctrl+Space` | Word completion |
 | `Ctrl+B` | Toggle the Sidebar |
+| `Ctrl+Backtick` | Toggle the Bottom Panel with the Terminal tab |
+| `Ctrl+J` | Toggle the Bottom Panel |
+| `Ctrl+Shift+Backtick` | New terminal tab |
+| `Ctrl+Shift+D` | Run a `dsap` command in the terminal |
 | `Ctrl+Tab` / `Ctrl+Shift+Tab` | Next / previous tab |
 | `Ctrl+Q` | Exit |
 
@@ -212,11 +250,16 @@ Dev ipa code
 |   +-- Build (project diagnostics)
 |   +-- Settings (theme and autosave)
 +-- Editor Area (welcome tab, one tab per file)
++-- Bottom Panel
+|   +-- Terminal (PowerShell and Command Prompt tabs)
+|   +-- Output (placeholder)
+|   +-- Build Log (placeholder)
 +-- Status Bar
 ```
 
-The bottom panel (Terminal, Problems, Output, Build Log) is not part of the
-v0.8 GUI. The integrated terminal is planned for Phase 9.
+The Problems view remains in the Build sidebar page. The Output and Build Log
+tabs are read-only placeholders: the GUI does not execute builds or stream build
+logs in v0.9.
 
 ## Tests
 
@@ -229,9 +272,10 @@ $env:QT_QPA_PLATFORM = "offscreen"
 
 They cover file discovery, safe text loading and saving, search/replace,
 completion, settings persistence, diagnostics, editor behaviour, tabs,
-Explorer, Search, Problems, Settings, main-window integration, theme switching,
-autosave, and the missing-PySide6 error path. They do not prove that the GUI is
-visually complete or that it works on every Windows display setup.
+Explorer, Search, Problems, Settings, terminal shell discovery, terminal
+sessions, terminal tabs, the Bottom Panel, main-window integration, theme
+switching, autosave, and the missing-PySide6 error path. They do not prove that
+the GUI is visually complete or that it works on every Windows display setup.
 
 ## Design constraints
 
@@ -244,12 +288,13 @@ visually complete or that it works on every Windows display setup.
 
 ## Not implemented
 
-- integrated PowerShell/cmd terminal and terminal tabs
 - GUI build execution, build logs, and build output views
 - extension management and Source Control views
 - semantic completion, LSP, debugging, and refactoring tools
 - file/line compiler diagnostics and error markers in the editor
 - theme editor and configurable layouts beyond dark/light
+- terminal profiles, split panes, persistent history, and full-screen console
+  programs
 - code signing, provisioning, notarization, App Store validation, and device
   installation
 

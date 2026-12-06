@@ -1,4 +1,4 @@
-"""Main window for the Phase 8 GUI."""
+"""Main window for the Phase 9 GUI."""
 
 from __future__ import annotations
 
@@ -31,14 +31,16 @@ from ide.files import FileAccessError
 from ide.settings import GuiSettings, SettingsError, SettingsStore
 from ide.themes import stylesheet_for
 from ide.widgets.activity_bar import ActivityBar
+from ide.widgets.bottom_panel import BottomPanel
 from ide.widgets.editor_area import EditorArea
 from ide.widgets.sidebar import Sidebar
 from ide.widgets.status_bar import StatusBar
+from ide.widgets.terminal_panel import TerminalWidget
 
 _WELCOME_HEADER = """\
 Welcome to {project} {version}
 
-This release adds the Phase 8 IDE features.
+This release adds the Phase 9 integrated terminal.
 
 Implemented:
   - code editing with syntax highlighting and line numbers
@@ -48,12 +50,16 @@ Implemented:
   - word-based completion (Ctrl+Space)
   - project diagnostics in the Build page
   - save/autosave settings, keyboard shortcuts, and theme switching
+  - integrated terminal tabs for PowerShell and Command Prompt
+  - terminal working directory set to the project root
+  - dsap CLI commands launched from the terminal
 
 Not implemented:
-  - integrated terminal and GUI build execution
+  - GUI build execution and streaming build logs
   - extension management
   - code signing, provisioning, notarization, App Store validation,
     and device installation
+  - full-screen console programs in the line-oriented terminal
 
 Use the tested CLI for build, inspection, and hash workflows:
   dsap build --analyze
@@ -63,7 +69,7 @@ Use the tested CLI for build, inspection, and hash workflows:
 
 
 class MainWindow(QMainWindow):
-    """Top-level GUI window with the Phase 8 layout and editor features."""
+    """Top-level GUI window with the Phase 9 layout and terminal."""
 
     def __init__(
         self,
@@ -85,6 +91,11 @@ class MainWindow(QMainWindow):
         self.activity_bar = ActivityBar(self)
         self.sidebar = Sidebar(self, settings=self.settings)
         self.editor_area = EditorArea(self, theme=self.settings.theme)
+        self.bottom_panel = BottomPanel(
+            self,
+            project_root=project_root,
+            theme=self.settings.theme,
+        )
         self.status_bar = StatusBar(self)
         self.find_dialog = FindReplaceDialog(self.editor_area, self)
         self.find_dialog.hide()
@@ -115,7 +126,17 @@ class MainWindow(QMainWindow):
         self.splitter = QSplitter(Qt.Orientation.Horizontal, central)
         self.splitter.setObjectName("mainSplitter")
         self.splitter.addWidget(self.sidebar)
-        self.splitter.addWidget(self.editor_area)
+
+        self.editor_splitter = QSplitter(Qt.Orientation.Vertical, central)
+        self.editor_splitter.setObjectName("editorSplitter")
+        self.editor_splitter.addWidget(self.editor_area)
+        self.editor_splitter.addWidget(self.bottom_panel)
+        self.editor_splitter.setStretchFactor(0, 1)
+        self.editor_splitter.setStretchFactor(1, 0)
+        self.editor_splitter.setSizes([620, 180])
+        self.bottom_panel.hide()
+
+        self.splitter.addWidget(self.editor_splitter)
         self.splitter.setStretchFactor(0, 0)
         self.splitter.setStretchFactor(1, 1)
         self.splitter.setSizes([320, 960])
@@ -217,6 +238,18 @@ class MainWindow(QMainWindow):
         self._toggle_sidebar_action.triggered.connect(self._set_sidebar_visible)
         view_menu.addAction(self._toggle_sidebar_action)
 
+        self._toggle_terminal_action = QAction("Toggle &Terminal", self)
+        self._toggle_terminal_action.setCheckable(True)
+        self._toggle_terminal_action.setShortcut(QKeySequence("Ctrl+`"))
+        self._toggle_terminal_action.triggered.connect(self.toggle_terminal)
+        view_menu.addAction(self._toggle_terminal_action)
+
+        self._toggle_bottom_panel_action = QAction("Toggle &Bottom Panel", self)
+        self._toggle_bottom_panel_action.setCheckable(True)
+        self._toggle_bottom_panel_action.setShortcut(QKeySequence("Ctrl+J"))
+        self._toggle_bottom_panel_action.triggered.connect(self.toggle_bottom_panel)
+        view_menu.addAction(self._toggle_bottom_panel_action)
+
         theme_menu = view_menu.addMenu("&Theme")
         self._theme_group = QActionGroup(self)
         self._theme_group.setExclusive(True)
@@ -246,6 +279,46 @@ class MainWindow(QMainWindow):
             QKeySequence("Ctrl+Shift+Tab"),
         )
 
+        terminal_menu = self.menuBar().addMenu("&Terminal")
+        self._add_action(
+            terminal_menu,
+            "&New Terminal",
+            self.new_terminal_action,
+            QKeySequence("Ctrl+Shift+`"),
+        )
+        self._add_action(
+            terminal_menu,
+            "Run &dsap Command...",
+            self.run_dsap_command_action,
+            QKeySequence("Ctrl+Shift+D"),
+        )
+        self._add_action(
+            terminal_menu,
+            "Run dsap --&version",
+            self.run_dsap_version,
+        )
+        self._add_action(
+            terminal_menu,
+            "Run dsap &doctor",
+            self.run_dsap_doctor,
+        )
+        terminal_menu.addSeparator()
+        self._add_action(
+            terminal_menu,
+            "&Clear Active Terminal",
+            self.clear_terminal,
+        )
+        self._add_action(
+            terminal_menu,
+            "&Stop Active Terminal",
+            self.stop_terminal,
+        )
+        self._add_action(
+            terminal_menu,
+            "Close &All Terminals",
+            self.close_all_terminals,
+        )
+
         help_menu = self.menuBar().addMenu("&Help")
         about_action = QAction("&About", self)
         about_action.triggered.connect(self.show_about)
@@ -255,11 +328,12 @@ class MainWindow(QMainWindow):
         self,
         menu: QMenu,
         text: str,
-        callback: Callable[..., None],
-        shortcut: QKeySequence | QKeySequence.StandardKey,
+        callback: Callable[..., object],
+        shortcut: QKeySequence | QKeySequence.StandardKey | None = None,
     ) -> QAction:
         action = QAction(text, self)
-        action.setShortcut(shortcut)
+        if shortcut is not None:
+            action.setShortcut(shortcut)
         action.triggered.connect(callback)
         menu.addAction(action)
         return action
@@ -278,6 +352,9 @@ class MainWindow(QMainWindow):
         self.editor_area.save_error.connect(self._on_save_error)
         self.editor_area.reload_conflict.connect(self._on_reload_conflict)
 
+        self.bottom_panel.status_message.connect(self.status_bar.set_message)
+        self.bottom_panel.tabs.currentChanged.connect(self._sync_panel_actions)
+
     # -- project ----------------------------------------------------------
 
     def _load_project(self, project_root: Path | None) -> None:
@@ -295,6 +372,7 @@ class MainWindow(QMainWindow):
 
         self.sidebar.set_project(self.project, self.project_error)
         self.status_bar.set_project(self.project, self.project_error)
+        self.bottom_panel.set_project_root(self.project.root if self.project is not None else None)
         if self.project_error is not None:
             self.status_bar.set_message("Project configuration error")
         elif self.project is None:
@@ -476,6 +554,106 @@ class MainWindow(QMainWindow):
                 (self.editor_area.currentIndex() - 1) % self.editor_area.count()
             )
 
+    # -- terminal ---------------------------------------------------------
+
+    def toggle_terminal(self) -> None:
+        """Show or hide the bottom panel with the Terminal tab selected."""
+
+        terminal_visible = (
+            not self.bottom_panel.isHidden()
+            and self.bottom_panel.tabs.currentWidget() is self.bottom_panel.terminal
+        )
+        if terminal_visible:
+            self._set_bottom_panel_visible(False)
+            return
+        self._set_bottom_panel_visible(True)
+        self.bottom_panel.show_terminal()
+        terminal = self.bottom_panel.terminal.active_terminal()
+        if terminal is not None:
+            terminal.focus_input()
+        self._sync_panel_actions()
+
+    def toggle_bottom_panel(self) -> None:
+        """Show or hide the bottom panel without changing the selected tab."""
+
+        self._set_bottom_panel_visible(self.bottom_panel.isHidden())
+
+    def _set_bottom_panel_visible(self, visible: bool) -> None:
+        self.bottom_panel.setVisible(visible)
+        self._sync_panel_actions()
+
+    def _sync_panel_actions(self) -> None:
+        visible = not self.bottom_panel.isHidden()
+        terminal_visible = (
+            visible and self.bottom_panel.tabs.currentWidget() is self.bottom_panel.terminal
+        )
+        self._toggle_terminal_action.setChecked(terminal_visible)
+        self._toggle_bottom_panel_action.setChecked(visible)
+
+    def new_terminal_action(self) -> TerminalWidget | None:
+        """Open a new terminal tab in the selected shell."""
+
+        self._set_bottom_panel_visible(True)
+        self.bottom_panel.tabs.setCurrentWidget(self.bottom_panel.terminal)
+        terminal = self.bottom_panel.terminal.new_terminal()
+        if terminal is not None:
+            terminal.focus_input()
+        self._sync_panel_actions()
+        return terminal
+
+    def run_dsap_command_action(self) -> bool:
+        """Prompt for arguments and run the dsap CLI in the active terminal."""
+
+        arguments, accepted = QInputDialog.getText(
+            self,
+            "Run dsap Command",
+            "Arguments (for example: build --analyze):",
+            text="--version",
+        )
+        if not accepted:
+            return False
+        return self.run_dsap(arguments)
+
+    def run_dsap(self, arguments: str) -> bool:
+        """Run ``dsap`` with *arguments* in the active terminal."""
+
+        self._set_bottom_panel_visible(True)
+        self.bottom_panel.tabs.setCurrentWidget(self.bottom_panel.terminal)
+        started = self.bottom_panel.terminal.run_dsap(arguments)
+        self._sync_panel_actions()
+        return started
+
+    def run_dsap_version(self) -> bool:
+        return self.run_dsap("--version")
+
+    def run_dsap_doctor(self) -> bool:
+        return self.run_dsap("doctor")
+
+    def clear_terminal(self) -> None:
+        """Clear the transcript of the active terminal."""
+
+        terminal = self.bottom_panel.terminal.active_terminal()
+        if terminal is None:
+            self.status_bar.set_message("No terminal is open")
+            return
+        terminal.clear_output()
+
+    def stop_terminal(self) -> None:
+        """Stop the shell in the active terminal."""
+
+        terminal = self.bottom_panel.terminal.active_terminal()
+        if terminal is None:
+            self.status_bar.set_message("No terminal is open")
+            return
+        terminal.stop()
+
+    def close_all_terminals(self) -> None:
+        """Stop every shell and close all terminal tabs."""
+
+        self.bottom_panel.terminal.close_all()
+        self.status_bar.set_message("All terminals closed")
+        self._sync_panel_actions()
+
     # -- settings and theme ----------------------------------------------
 
     def set_theme(self, theme: str) -> None:
@@ -508,6 +686,7 @@ class MainWindow(QMainWindow):
         if isinstance(application, QApplication):
             application.setStyleSheet(stylesheet_for(self.settings.theme))
         self.editor_area.set_theme(self.settings.theme)
+        self.bottom_panel.set_theme(self.settings.theme)
         for theme, action in self._theme_actions.items():
             action.setChecked(theme == self.settings.theme)
 
@@ -583,6 +762,7 @@ class MainWindow(QMainWindow):
         if not self.editor_area.close_all(prompt=True):
             event.ignore()
             return
+        self.bottom_panel.close_all()
         with contextlib.suppress(SettingsError):
             self.settings_store.save(self.settings)
         super().closeEvent(event)

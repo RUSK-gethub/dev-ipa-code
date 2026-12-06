@@ -1,10 +1,10 @@
 # Supported Languages
 
-## v0.8 status
+## v0.9 status
 
-v0.8 keeps the unsigned IPA pipeline and adds Phase 8 IDE features to the
-PySide6 GUI. If a compatible compiler and iPhoneOS SDK are configured,
-`dsap build` produces object files.
+v0.9 keeps the unsigned IPA pipeline, adds Phase 8 IDE features and the Phase 9
+integrated terminal to the PySide6 GUI. If a compatible compiler and iPhoneOS
+SDK are configured, `dsap build` produces object files.
 If an Apple-compatible linker driver is also available, it links an executable,
 assembles an unsigned `.app` directory, and packages a structurally validated
 unsigned IPA. It does not sign, provision, notarize, or install an app.

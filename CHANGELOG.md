@@ -4,6 +4,59 @@ All notable changes to Dev ipa code are documented here.
 
 The project uses `MAJOR.MINOR.PATCH` semantic versioning.
 
+## [0.9.0] - 2026-12-07
+
+### Added
+
+- Phase 9 integrated terminal under `ide/terminal/` and
+  `ide/widgets/terminal_panel.py`:
+  - Qt-free shell discovery for PowerShell 7, Windows PowerShell, and
+    `cmd.exe`, with explicit executable and argument lists
+  - `QProcess` sessions with merged standard output and standard error,
+    incremental decoding, queued commands while starting, restart, stop, and
+    shutdown handling
+  - tabbed terminals with unique titles, close actions, Clear/Restart/Stop/Run
+    controls, and in-memory Up/Down command history
+  - project-root working directories for new terminals
+  - PATH injection so the running `dsap` entry point is available without
+    activating the virtual environment
+  - `dsap` command prefill, `Run dsap Command...`, `dsap --version`, and
+    `dsap doctor` actions
+- Bottom Panel with Terminal, Output, and Build Log tabs. Output and Build Log
+  are read-only placeholders that state build execution is not implemented.
+- View and Terminal menus with `Ctrl+Backtick`, `Ctrl+J`,
+  `Ctrl+Shift+Backtick`, and `Ctrl+Shift+D` shortcuts.
+- Terminal-aware dark/light theme styles and About/welcome text for v0.9.
+- Tests for shell discovery, PATH injection, terminal sessions, terminal tabs,
+  command history, missing shells, the Bottom Panel, and main-window terminal
+  integration.
+
+### Changed
+
+- The terminal is part of the GUI; `dsap gui` still does not run builds,
+  extensions, signing, provisioning, notarization, or device installation.
+- Version bumped to `0.9.0`.
+- GUI, architecture, roadmap, getting-started, installation, troubleshooting,
+  CLI, and terminal documentation now describe the Phase 9 scope and limits.
+
+### Not implemented
+
+- GUI build execution, streaming build logs, and build output views.
+- Extension management and Source Control views.
+- Full-screen interactive console programs, terminal profiles, split panes,
+  persistent history, and shell integration that tracks directory changes.
+- File/line compiler diagnostics that jump to an exact source position.
+- Code signing, provisioning profiles, entitlements, notarization, App Store
+  validation, and device installation.
+- Windows installer and portable distribution.
+
+The terminal is line-oriented rather than a Windows pseudo console. PowerShell
+uses UTF-8 output; `cmd.exe` uses `/U` UTF-16LE output. Non-ASCII command input
+to `cmd.exe` depends on the system code page and is not guaranteed. GUI tests
+verify widget and process behaviour on Qt's offscreen platform; they do not
+prove visual quality, accessibility, or behaviour on every Windows display
+configuration.
+
 ## [0.8.0] - 2026-12-06
 
 ### Added

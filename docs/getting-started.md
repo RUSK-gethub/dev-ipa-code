@@ -8,7 +8,7 @@
 - Optional: C/C++/Objective-C/Swift/Rust compilers and an iPhoneOS SDK for
   object compilation and linking
 
-v0.8 can analyze projects without an Apple SDK. Compilation requires a
+v0.9 can analyze projects without an Apple SDK. Compilation requires a
 compatible compiler and iPhoneOS SDK. Linking additionally requires an
 Apple-compatible linker driver. Once an app bundle exists, unsigned IPA
 packaging and structural validation run on Windows. The PySide6 GUI can be
@@ -128,9 +128,10 @@ Start it inside a project to load `dsap.toml` into the Explorer, Search, Build,
 and Status Bar pages. Outside a project, the window still opens and reports that
 no project was found. Double-click a file in the Explorer to edit it, use
 `Ctrl+F`/`Ctrl+H` for find/replace, and use the Search page for project-wide
-literal search. The integrated terminal, GUI build execution, extension
-management, and Source Control views are not implemented. See
-[GUI guide](gui-guide.md).
+literal search. Press `Ctrl+Backtick` to open the integrated terminal, which
+starts PowerShell or Command Prompt in the project root. GUI build execution,
+extension management, and Source Control views are not implemented. See
+[GUI guide](gui-guide.md) and [Integrated Terminal Guide](terminal-guide.md).
 
 For a headless startup check:
 
@@ -146,9 +147,10 @@ dsap gui --smoke-test
   compiler, Apple-compatible linker driver, and iPhoneOS SDK are present.
 - `dsap inspect` performs structural validation only. `dsap licenses` and
   `dsap extensions` are not implemented and return exit code 3.
-- `dsap gui` provides the Phase 8 IDE features only. The integrated terminal,
-  GUI build execution, extension management, and Source Control views are not
-  implemented. Diagnostics are project-level and do not jump to source lines.
+- `dsap gui` provides the Phase 8 IDE features and the Phase 9 integrated
+  terminal. GUI build execution, extension management, and Source Control views
+  are not implemented. Diagnostics are project-level and do not jump to source
+  lines.
 - Code signing, provisioning profiles, entitlements, notarization, App Store
   validation, device installation, and the installer are not implemented.
 - A structurally valid unsigned IPA is not installable on a normal iPhone with

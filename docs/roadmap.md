@@ -1,6 +1,6 @@
 # Roadmap
 
-Status reflects the local v0.8 implementation. Public source release and release
+Status reflects the local v0.9 implementation. Public source release and release
 artifacts are still pending.
 
 | Phase | Scope | Status |
@@ -14,7 +14,7 @@ artifacts are still pending.
 | 6 | Hash system: SHA-1, SHA-256, file verification, release checksums | done locally in v0.6; release publishing and CI checksum generation pending |
 | 7 | GUI foundation (PySide6) | main window, Activity Bar, Sidebar, Editor Area, and Status Bar implemented and headless-tested in v0.7 |
 | 8 | IDE features | code editing, tabs, file tree, search/replace, completion, project diagnostics, autosave, shortcuts, and theme switching implemented and tested in v0.8; file/line compiler diagnostics and GUI build execution pending |
-| 9 | Integrated terminal | not started |
+| 9 | Integrated terminal | PowerShell 7, Windows PowerShell, and `cmd.exe` tabs, project-root working directories, command history, and `dsap` CLI shortcuts implemented and tested in v0.9; GUI build execution pending |
 | 10 | Extension system | not started |
 | 11 | Licensing system and `dsap licenses` | notices manual; command not implemented |
 | 12 | GitHub integration, CI, releases, docs | CI and docs added; no release published |
@@ -268,11 +268,48 @@ Deliberately not implemented:
 - code signing, provisioning, notarization, App Store validation, and device
   installation
 
+## v0.9.0 scope
+
+Implemented and tested:
+
+- integrated terminal tabs for PowerShell 7, Windows PowerShell, and `cmd.exe`
+- explicit shell discovery and argument lists; no `shell=True` command strings
+- one `QProcess` per tab with merged stdout/stderr and incremental decoding
+- project-root working directories for new terminals
+- PATH injection so the running `dsap` entry point is reachable
+- command input, in-memory Up/Down history, Clear, Restart, Stop, and Run
+- `dsap` prefill, `Run dsap Command...`, `dsap --version`, and `dsap doctor`
+- Bottom Panel with Terminal, Output, and Build Log tabs; Output and Build Log
+  remain read-only placeholders
+- terminal-aware dark/light theme styles
+- tests for shell discovery, PATH handling, terminal sessions, tabs, history,
+  missing shells, the Bottom Panel, and main-window integration
+
+Verified with:
+
+- the full CLI/build/hash test suite
+- offscreen GUI tests with `QT_QPA_PLATFORM=offscreen`
+- Ruff formatting/lint, mypy, package build, license ledger, and
+  `dsap gui --smoke-test`
+
+Deliberately not implemented:
+
+- GUI build execution, streaming build logs, and build output views
+- full-screen console programs, ConPTY, terminal profiles, split panes,
+  persistent history, and shell integration that tracks directory changes
+- non-ASCII command input guarantees for `cmd.exe`
+- extension management and Source Control views
+- file/line compiler diagnostics and editor error markers
+- visual or accessibility certification on every Windows display configuration
+- code signing, provisioning, notarization, App Store validation, and device
+  installation
+
 ## Next milestones
 
-### v0.9+ candidates
+### v0.10+ candidates
 
-- integrated PowerShell/cmd terminal on the shared core API
+- extension API, manifest validation, loader, and permission model
+- GUI build execution on the shared core API with streaming build logs
 - signing and provisioning research that does not bypass Apple controls
 - CI release pipeline and installer experiments
 - C# adapter only after a legally and technically validated AOT path exists

@@ -28,8 +28,10 @@ under LGPL-3.0-only, GPL-2.0-only, or GPL-3.0-only; this project uses the
 GPL-3.0-only option. Review dynamic linking, notices, relinking obligations, and
 the exact Qt library set before distributing a GUI binary.
 
-The Phase 8 GUI imports QtCore, QtGui, and QtWidgets. It does not use the
-WebEngine or Pdf modules even though the PySide6 meta-package installs them.
+The Phase 8-9 GUI imports QtCore, QtGui, and QtWidgets. The terminal uses
+QtCore's `QProcess`; it does not use ConPTY or any additional native terminal
+library. The GUI does not use the WebEngine or Pdf modules even though the
+PySide6 meta-package installs them.
 
 ## Updating this record
 

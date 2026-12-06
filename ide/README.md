@@ -1,7 +1,8 @@
 # IDE
 
-The PySide6 GUI is implemented in v0.8.0 with the Phase 8 IDE features. It is a
-focused editor for Dev ipa code projects, not a complete IDE.
+The PySide6 GUI is implemented in v0.9.0 with the Phase 8 IDE features and the
+Phase 9 integrated terminal. It is a focused editor for Dev ipa code projects,
+not a complete IDE.
 
 Implemented modules:
 
@@ -21,6 +22,9 @@ ide/
         completion.py      # Qt-free word completion
         syntax.py          # regex syntax highlighting (dark/light palettes)
         find_replace.py    # in-editor find/replace dialog
+    terminal/
+        shells.py          # Qt-free shell discovery and PATH setup
+        session.py         # QProcess-backed shell session
     windows/
         main_window.py     # MainWindow, menus, shortcuts, project loading
     widgets/
@@ -31,6 +35,8 @@ ide/
         problems_panel.py  # project diagnostics
         settings_page.py   # theme and autosave settings
         editor_area.py     # multi-tab editor
+        terminal_panel.py  # tabbed PowerShell/cmd terminal
+        bottom_panel.py    # Terminal, Output, and Build Log tabs
         status_bar.py
     themes/
         __init__.py        # dark and light stylesheets
@@ -38,16 +44,17 @@ ide/
 
 The implemented scope is code editing with syntax highlighting and line numbers,
 multiple tabs, a project file tree, literal search/replace, word completion,
-project diagnostics, save/autosave settings, keyboard shortcuts, and theme
-switching. The integrated terminal, GUI build execution, extensions, signing,
-provisioning, notarization, App Store validation, and device installation are
-not implemented.
+project diagnostics, save/autosave settings, keyboard shortcuts, theme
+switching, and an integrated terminal with PowerShell and Command Prompt tabs.
+GUI build execution, extensions, signing, provisioning, notarization, App Store
+validation, and device installation are not implemented.
 
 The GUI must reuse the shared core services in `dsap/` for configuration,
 hashing, diagnostics, and eventually build execution. Do not duplicate build
 logic in the GUI. Diagnostics currently reuse
 `dsap.build.analyzer.analyze_project` and are project-level because
-`BuildDiagnostic` has no file/line fields.
+`BuildDiagnostic` has no file/line fields. The terminal launches the tested
+`dsap` CLI in a real shell rather than reimplementing CLI commands.
 
 Run the headless startup check with:
 

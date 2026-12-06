@@ -66,8 +66,8 @@ ACTIVITIES: tuple[Activity, ...] = (
         tooltip="Build",
         description=(
             "Project analysis and diagnostics are shown here. "
-            "GUI build execution is not implemented; use the tested CLI commands "
-            "such as 'dsap build --analyze'."
+            "GUI build execution is not implemented; use the integrated terminal "
+            "or the tested CLI commands such as 'dsap build --analyze'."
         ),
     ),
     Activity(

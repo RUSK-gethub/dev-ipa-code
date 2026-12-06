@@ -43,7 +43,8 @@ class ProblemsPanel(QWidget):
         self.description = QLabel(
             "Project analysis reports configuration and source-discovery "
             "problems. Diagnostics are project-level: compiling, linking, and "
-            "GUI build execution are not performed here.",
+            "GUI build execution are not performed here. Use the integrated "
+            "terminal or the tested CLI for build commands.",
             self,
         )
         self.description.setObjectName("sidebarDescription_build")

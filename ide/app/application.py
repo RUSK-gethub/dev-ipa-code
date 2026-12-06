@@ -90,13 +90,16 @@ def about_text() -> str:
 
     return (
         f"{__project_name__} {__version__}\n\n"
-        "Phase 8 IDE features: code editing with syntax highlighting and line "
-        "numbers, file tree, project search and replace, multiple editor tabs, "
-        "word completion, project diagnostics, autosave, keyboard shortcuts, and "
-        "theme switching.\n\n"
-        "Not implemented: integrated terminal, GUI build execution, extensions, "
-        "code signing, provisioning, notarization, App Store validation, and "
-        "device installation.\n\n"
+        "Phase 9 integrated terminal: PowerShell and Command Prompt tabs, "
+        "project-root working directories, command history, and dsap CLI "
+        "shortcuts.  Earlier phases added code editing with syntax highlighting "
+        "and line numbers, file tree, project search and replace, multiple editor "
+        "tabs, word completion, project diagnostics, autosave, keyboard "
+        "shortcuts, and theme switching.\n\n"
+        "Not implemented: GUI build execution, streaming build logs, extensions, "
+        "code signing, provisioning, notarization, App Store validation, device "
+        "installation, and full-screen console programs in the line-oriented "
+        "terminal.\n\n"
         f"License: {__license_name__} ({__license_id__})\n"
         f"Repository: {__repository_url__}"
     )

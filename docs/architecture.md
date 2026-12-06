@@ -1,10 +1,11 @@
 # Architecture
 
-## Scope of v0.8
+## Scope of v0.9
 
-v0.8 is a Windows CLI with build analysis, compilation, link planning and
+v0.9 is a Windows CLI with build analysis, compilation, link planning and
 execution, app-bundle assembly, unsigned IPA packaging, and structural IPA
-validation, plus a PySide6 GUI with Phase 8 IDE features. It implements:
+validation, plus a PySide6 GUI with Phase 8 IDE features and a Phase 9
+integrated terminal. It implements:
 
 - project scaffolding (`init`)
 - validated `dsap.toml` loading
@@ -28,12 +29,16 @@ validation, plus a PySide6 GUI with Phase 8 IDE features. It implements:
 - human and JSON reports covering compilation, linking, bundling, packaging,
   and structural validation
 - a PySide6 GUI (`dsap gui`) with a main window, Activity Bar, Sidebar, Editor
-  Area, and Status Bar; the editor provides syntax highlighting, line numbers,
-  multiple tabs, file-tree navigation, literal search/replace, word completion,
-  project diagnostics, autosave, keyboard shortcuts, and dark/light themes
+  Area, Bottom Panel, and Status Bar; the editor provides syntax highlighting,
+  line numbers, multiple tabs, file-tree navigation, literal search/replace,
+  word completion, project diagnostics, autosave, keyboard shortcuts, and
+  dark/light themes
+- an integrated terminal with PowerShell 7, Windows PowerShell, and `cmd.exe`
+  tabs, project-root working directories, command history, and `dsap` CLI
+  shortcuts; terminal processes are managed with `QProcess`
 - project diagnostics in the GUI reuse `dsap.build.analyzer.analyze_project`
   and remain project-level because `BuildDiagnostic` has no file/line fields;
-  the integrated terminal and GUI build execution are not implemented
+  GUI build execution and streaming build logs are not implemented
 
 It does **not** implement code signing, provisioning profiles, entitlements,
 notarization, App Store validation, or device installation. A successful
@@ -49,7 +54,7 @@ dsap.exe / python -m dsap                    dsap gui
    dsap/cli/main.py                    ide/app/application.py
           |                                     |
           v                                     v
-  dsap/cli/commands/*                 ide/windows + ide/widgets
+   dsap/cli/commands/*                 ide/windows + ide/widgets + ide/terminal
           |                                     |
           +------------------+------------------+
                              |
@@ -57,22 +62,25 @@ dsap.exe / python -m dsap                    dsap gui
   core services: build | bundle | packager | validator | config | hash | diagnostics | compilers | linker | sdk | utils
                              |
                              v
-               Python standard library + pydantic
+               Python standard library + pydantic + Qt (GUI only)
 ```
 
 The CLI owns argument parsing and presentation. Core services do not print to
 the console and are reused by the GUI. This is the shared-Core-API rule from the
 master specification. The GUI currently calls `dsap.config` for project loading
 and `dsap.build.analyzer` for diagnostics; future GUI build and hash actions must
-call the same public services as the CLI.
+call the same public services as the CLI. The integrated terminal does not wrap
+core services: it launches the tested `dsap` CLI in a real shell.
 
 ## Package map
 
-| Path | Responsibility | v0.8 status |
+| Path | Responsibility | v0.9 status |
 |---|---|---|
 | `dsap/cli/main.py` | parser, dispatch, logging, error boundary | implemented |
 | `dsap/cli/commands/` | command handlers | init/doctor/clean/build/inspect/hash/languages/report/credits/gui implemented; licenses/extensions are honest stubs |
-| `ide/` | PySide6 editor, file tree, search, diagnostics, settings, themes, application bootstrap | Phase 8 IDE features implemented; terminal and GUI build execution planned |
+| `ide/` | PySide6 editor, file tree, search, diagnostics, settings, themes, application bootstrap | Phase 8 IDE features and Phase 9 terminal tabs implemented; GUI build execution planned |
+| `ide/terminal/` | Qt-free shell discovery and `QProcess` terminal sessions | PowerShell and `cmd.exe` implemented; line-oriented, no ConPTY |
+| `ide/widgets/` | Activity Bar, Sidebar, Editor Area, Bottom Panel, terminal tabs, dialogs | implemented for the documented scope |
 | `dsap/build/` | analyzer, language detector, dependency resolver, dispatcher, pipeline, models | analysis, compilation, linking, bundling, and packaging orchestration implemented |
 | `dsap/bundle/` | Info.plist generation/validation, resource planning, app-bundle assembly | implemented |
 | `dsap/packager/` | unsigned IPA planning and ZIP creation | implemented |
@@ -167,9 +175,17 @@ event loop, which lets CI verify startup on a headless runner.
 The editor is built on `QPlainTextEdit` with a painted line-number gutter and a
 `QSyntaxHighlighter`. Completion is word-based and document-local, not an LSP
 client. Saves are atomic and preserve the original BOM and newline convention.
-The file tree, search results, diagnostics, settings, and theme switching are
-real widgets with tests. The integrated terminal and GUI build execution remain
-later-phase features.
+The file tree, search results, diagnostics, settings, theme switching, and
+terminal tabs are real widgets with tests. GUI build execution remains a
+later-phase feature.
+
+The terminal keeps shell metadata in the Qt-free `ide.terminal.shells` module
+and runs one `QProcess` per tab. Shells are started with an explicit executable
+and argument list, never through `shell=True`. PowerShell is configured for
+UTF-8 output; `cmd.exe` uses `/U` UTF-16LE output. Sessions decode output
+incrementally and stop their process when the tab or window closes. The
+terminal is line-oriented: it writes commands to standard input and displays
+merged output, so full-screen console programs are unsupported.
 
 ### Honest feature boundaries
 
@@ -196,7 +212,8 @@ validation when the required tools and inputs are available.
 - resource processing extensions
 - incremental and parallel builds
 - C# adapter after a legally and technically validated AOT path exists
-- integrated terminal on the same core services
+- GUI build execution, streaming build logs, and artifact views
 - file/line compiler diagnostics that can be displayed at exact editor positions
+- terminal profiles, persistent history, and ConPTY integration
 - permissioned extension API
 - installer and portable distribution

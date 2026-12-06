@@ -190,9 +190,9 @@ line.
 Launches the PySide6 GUI. PySide6 is an optional dependency; install it with
 `pip install -e ".[gui]"`. The GUI provides a main window, Activity Bar, Sidebar,
 multi-tab code editor, project file tree, literal search/replace, word
-completion, project diagnostics, settings, dark/light themes, and a Status Bar.
-The integrated terminal, GUI build execution, extension management, and Source
-Control views are not implemented.
+completion, project diagnostics, settings, dark/light themes, a Bottom Panel,
+and an integrated terminal with PowerShell and Command Prompt tabs. GUI build
+execution, extension management, and Source Control views are not implemented.
 
 Options:
 
@@ -206,9 +206,10 @@ dsap gui --smoke-test
 ```
 
 If PySide6 is missing, the command exits with code 1 and an install hint. See
-[GUI guide](gui-guide.md) for the implemented scope and limitations.
+[GUI guide](gui-guide.md) and [Integrated Terminal Guide](terminal-guide.md)
+for the implemented scope and limitations.
 
-## Not implemented in v0.8.0
+## Not implemented in v0.9.0
 
 These commands parse arguments but return exit code 3 with a clear message:
 

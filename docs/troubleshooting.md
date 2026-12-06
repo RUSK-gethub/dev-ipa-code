@@ -195,13 +195,19 @@ $env:QT_QPA_PLATFORM = "offscreen"
 dsap gui --smoke-test
 ```
 
-The GUI implements the Phase 8 IDE features but is not a complete IDE. If the
-terminal is absent or the Build page does not compile, link, or package the
-project, that is expected: those features are not implemented. Diagnostics are
-project-level and do not jump to an exact source line. Project information is
-loaded only when `dsap.toml` is found from the current directory or a parent
-directory. An invalid `dsap.toml` is reported in the Sidebar and Status Bar
-rather than being hidden. See [GUI guide](gui-guide.md).
+The GUI implements the Phase 8 IDE features and the Phase 9 integrated terminal
+but is not a complete IDE. If the Build page does not compile, link, or package
+the project, that is expected: GUI build execution is not implemented.
+Diagnostics are project-level and do not jump to an exact source line. Project
+information is loaded only when `dsap.toml` is found from the current directory
+or a parent directory. An invalid `dsap.toml` is reported in the Sidebar and
+Status Bar rather than being hidden. See [GUI guide](gui-guide.md).
+
+If the terminal reports that no supported shell was found, check that
+PowerShell or Command Prompt is installed and on `PATH`, then restart the GUI.
+If a command such as `vim` or an interactive installer does not work, that is
+expected: the terminal is line-oriented and does not provide a real console
+handle. See [Integrated Terminal Guide](terminal-guide.md).
 
 ## Windows cannot run `dsap` directly
 
