@@ -4,6 +4,62 @@ All notable changes to Dev ipa code are documented here.
 
 The project uses `MAJOR.MINOR.PATCH` semantic versioning.
 
+## [0.8.0] - 2026-12-06
+
+### Added
+
+- Phase 8 IDE features under `ide/`:
+  - editable multi-tab editor built on `QPlainTextEdit`, with dirty-tab
+    tracking, UTF-8 loading, atomic saves, and BOM/CRLF preservation
+  - line numbers, current-line highlighting, and regex-based syntax
+    highlighting for Swift, C, C++, Objective-C, Rust, Python, TOML, JSON,
+    Markdown, YAML, shell, and PowerShell
+  - word-based completion from language keywords, common types, and identifiers
+    in the open document (`Ctrl+Space`)
+  - project file tree with directory-first ordering, ignored build/VCS
+    directories, refresh, reveal, and double-click to open
+  - project-wide literal search and replace with case and whole-word options,
+    result previews, truncation reporting, and atomic file writes
+  - multiple editor tabs with close prompts for unsaved changes
+  - in-editor find/replace dialog (`Ctrl+F` / `Ctrl+H`)
+  - project diagnostics in the Build page, reusing
+    `dsap.build.analyzer.analyze_project` rather than duplicating build logic
+  - settings page for dark/light theme switching and optional autosave
+  - keyboard shortcuts for open, save, save all, close tab, find, replace, go to
+    line, completion, sidebar toggle, and tab navigation
+  - cursor line/column and open-file indicators in the Status Bar
+- Tests for file-tree discovery, safe text loading/saving, literal search and
+  replacement, completion, settings persistence, diagnostics, editor behaviour,
+  tabs, explorer, search panel, problems panel, settings page, and main-window
+  integration.
+
+### Changed
+
+- The GUI is no longer a window shell: the Editor Area, Explorer, Search, Build,
+  and Settings pages are functional for the documented scope.
+- The welcome text and About dialog now describe the Phase 8 scope and
+  limitations.
+- The dark theme was expanded and a light theme was added; both are selectable
+  and persisted in `gui-settings.json`.
+- GUI diagnostics are explicitly project-level because the shared
+  `BuildDiagnostic` model has no file/line fields. The GUI does not claim
+  compiler or linker validation.
+- Version bumped to `0.8.0`.
+
+### Not implemented
+
+- Integrated PowerShell/cmd terminal and terminal tabs.
+- GUI build execution and build logs.
+- Extension management and Source Control views.
+- File/line compiler diagnostics that jump to an exact source position.
+- Code signing, provisioning profiles, entitlements, notarization, App Store
+  validation, and device installation.
+- Windows installer and portable distribution.
+
+The GUI tests verify widget behaviour on Qt's offscreen platform. They do not
+prove visual quality, accessibility, or behaviour on every Windows display
+configuration.
+
 ## [0.7.0] - 2026-12-05
 
 ### Added

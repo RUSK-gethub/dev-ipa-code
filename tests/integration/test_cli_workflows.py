@@ -7,6 +7,7 @@ import zipfile
 from pathlib import Path
 
 import pytest
+from dsap import __version__
 
 
 def test_help_and_version_via_subprocess(run_cli) -> None:
@@ -17,7 +18,7 @@ def test_help_and_version_via_subprocess(run_cli) -> None:
 
     version_result = run_cli("--version")
     assert version_result.returncode == 0
-    assert "Dev ipa code 0.7.0" in version_result.stdout
+    assert f"Dev ipa code {__version__}" in version_result.stdout
     assert "https://github.com/RUSK-gethub/dev-ipa-code" in version_result.stdout
 
 
@@ -288,7 +289,7 @@ def test_stub_commands_return_exit_code_three(run_cli) -> None:
     ):
         result = run_cli(*args)
         assert result.returncode == 3, (args, result.stdout, result.stderr)
-        assert "not implemented in v0.7.0" in result.stderr
+        assert f"not implemented in v{__version__}" in result.stderr
 
 
 def test_gui_smoke_test_via_subprocess(run_cli, tmp_path: Path) -> None:
@@ -298,7 +299,10 @@ def test_gui_smoke_test_via_subprocess(run_cli, tmp_path: Path) -> None:
         "gui",
         "--smoke-test",
         cwd=tmp_path,
-        extra_env={"QT_QPA_PLATFORM": "offscreen"},
+        extra_env={
+            "QT_QPA_PLATFORM": "offscreen",
+            "DSAP_GUI_SETTINGS": str(tmp_path / "gui-settings.json"),
+        },
     )
 
     assert result.returncode == 0, result.stderr

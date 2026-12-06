@@ -1,21 +1,33 @@
 # GUI Guide
 
-## Status: Phase 7 foundation implemented in v0.7.0
+## Status: Phase 8 IDE features implemented in v0.8.0
 
-`dsap gui` launches a PySide6 GUI foundation. It is **not a complete IDE**.
-The implemented scope is the main window shell:
+`dsap gui` launches a PySide6 desktop editor for Dev ipa code projects. It is
+still **not a complete IDE** and does not replace the tested CLI for build,
+inspection, or hash workflows.
 
-- Menu Bar
-- Activity Bar (Explorer, Search, Source Control, Extensions, Build, Settings)
-- Sidebar with one page per activity
-- Editor Area with a read-only Welcome tab
-- Status Bar
+Implemented in v0.8.0:
 
-Code editing, a project file tree, search/replace, multiple editor tabs,
-syntax highlighting, the integrated terminal, GUI build execution, extension
-management, signing, provisioning, notarization, App Store validation, and
-device installation are **not implemented**. Use the tested CLI commands for
-build, inspection, and hash workflows.
+- Menu Bar, Activity Bar, Sidebar, Editor Area, and Status Bar
+- project file tree with refresh and double-click to open
+- editable multi-tab text editor with dirty-tab tracking
+- line numbers, current-line highlighting, and syntax highlighting
+- word-based completion (`Ctrl+Space`)
+- in-editor find/replace (`Ctrl+F` / `Ctrl+H`)
+- project-wide literal search and replace
+- project diagnostics in the Build page
+- save, save all, close-tab prompts, and optional autosave
+- dark and light themes with persisted settings
+- keyboard shortcuts and cursor position indicators
+
+Not implemented:
+
+- integrated PowerShell/cmd terminal and terminal tabs
+- GUI build execution, build logs, and build output views
+- extension management and Source Control views
+- file/line compiler diagnostics that jump to an exact source position
+- code signing, provisioning, notarization, App Store validation, and device
+  installation
 
 ## Install the GUI extra
 
@@ -41,13 +53,131 @@ dsap gui
 ```
 
 Start the command inside a project directory to load its `dsap.toml`. Outside a
-project, the window opens normally and the Explorer page and Status Bar report
-that no project was found. An invalid `dsap.toml` is shown as a configuration
-error instead of being silently ignored.
+project, the window opens normally and the Explorer, Search, Build, and Status
+Bar report that no project was found. An invalid `dsap.toml` is shown as a
+configuration error instead of being silently ignored.
+
+## Explorer
+
+The Explorer page shows the project name, bundle identifier, target, and root
+path. The file tree is built by `ide.files.build_file_tree`:
+
+- directories sort before files, case-insensitively
+- VCS metadata, virtual environments, caches, `node_modules`, and `build`
+  directories are hidden
+- the configured `build.output` directory is hidden
+- reparse points (symlinks and junctions) are skipped
+- double-click a file to open it in the editor
+- **Refresh** rescans the project after external changes
+
+Only UTF-8 text files up to 2 MB can be opened. Binary files and larger files
+are rejected with a user-facing error rather than being corrupted or silently
+truncated.
+
+## Editor and tabs
+
+Each opened file gets its own tab. Tabs show a `*` suffix while the document has
+unsaved changes. Closing a modified tab asks whether to save, discard, or
+cancel. The editor provides:
+
+- line numbers and current-line highlighting
+- syntax highlighting for Swift, C, C++, Objective-C, Rust, Python, TOML, JSON,
+  Markdown, YAML, shell, and PowerShell
+- tab and Shift+Tab indentation, auto-indent on Enter, and 4-space tabs
+- undo/redo, cut/copy/paste, and standard text navigation from Qt
+- save with `Ctrl+S` and save all with `Ctrl+Shift+S`
+- go to line with `Ctrl+G`
+- word completion with `Ctrl+Space`
+
+Saving writes UTF-8 atomically and preserves the file's original BOM and
+newline convention. The editor normalises newlines internally to `\n`.
+
+Completion is intentionally simple: it offers language keywords, common types,
+and identifiers already present in the open document. It is not semantic
+completion, not a language server, and does not analyse types or imports.
+
+## Find and replace in the editor
+
+`Ctrl+F` opens the Find and Replace dialog in find mode. `Ctrl+H` opens it in
+replace mode. The dialog supports match case, whole word, find next/previous,
+replace, and replace all within the active editor tab. Replace-all changes are
+grouped into the document's normal undo history.
+
+## Project search and replace
+
+The Search page performs literal project-wide search. Regular expressions are
+**not** supported, so user input cannot accidentally become a pattern. Options:
+
+- match case
+- whole word
+- up to 200 matches per search, with explicit truncation reporting
+
+Results are grouped by file and show line, column, and a one-line preview.
+Double-click a result to open the file at that position. **Replace All** asks
+for confirmation, writes changed files atomically, and reloads open unmodified
+tabs. Open tabs with unsaved changes are not overwritten; a status message
+reports the conflict.
+
+The search excludes the same build/VCS/cache directories as the Explorer and
+skips binary or oversized files.
+
+## Diagnostics
+
+The Build activity shows project diagnostics produced by the shared
+`dsap.build.analyzer.analyze_project` API. **Run Analysis** refreshes the list.
+Errors, warnings, and informational diagnostics are shown with severity, code,
+message, hint, and stage.
+
+These are project-level diagnostics. The shared `BuildDiagnostic` model has no
+file/line fields, so the GUI cannot jump to an exact source line. The GUI does
+not compile, link, package, sign, or claim that the project builds. Use the
+tested CLI commands for those workflows:
+
+```powershell
+dsap build --analyze
+dsap build
+dsap inspect FILE.ipa
+dsap hash FILE.ipa
+```
+
+## Settings, autosave, and themes
+
+The Settings page provides:
+
+- **Theme**: dark (default) or light
+- **Autosave**: optionally save modified files on a configurable interval
+- manual save remains available at all times
+
+Settings are stored in a per-user JSON file:
+
+- Windows: `%APPDATA%\dev-ipa-code\gui-settings.json`
+- other platforms: `$XDG_CONFIG_HOME/dev-ipa-code/gui-settings.json` or
+  `~/.config/dev-ipa-code/gui-settings.json`
+
+Set `DSAP_GUI_SETTINGS` to override the path. A missing, unreadable, or
+malformed settings file falls back to defaults instead of preventing startup.
+Autosave writes only modified tabs; a failed save is reported and does not stop
+the application.
+
+## Keyboard shortcuts
+
+| Shortcut | Action |
+|---|---|
+| `Ctrl+O` | Open a file |
+| `Ctrl+S` | Save the active tab |
+| `Ctrl+Shift+S` | Save all modified tabs |
+| `Ctrl+W` | Close the active tab |
+| `Ctrl+F` | Find in the active editor |
+| `Ctrl+H` | Replace in the active editor |
+| `Ctrl+G` | Go to line |
+| `Ctrl+Space` | Word completion |
+| `Ctrl+B` | Toggle the Sidebar |
+| `Ctrl+Tab` / `Ctrl+Shift+Tab` | Next / previous tab |
+| `Ctrl+Q` | Exit |
 
 ## Headless startup check
 
-The foundation can be constructed and closed without an interactive desktop:
+The window can be constructed and closed without an interactive desktop:
 
 ```powershell
 $env:QT_QPA_PLATFORM = "offscreen"
@@ -59,25 +189,13 @@ pending events, closes the window, and returns exit code 0. It does not enter
 the event loop. This checks startup and widget construction; it is not a visual
 inspection or a claim that every desktop environment renders identically.
 
-## Implemented behaviour
-
-- Selecting an Activity Bar entry changes the Sidebar page and the Status Bar
-  activity label.
-- The Explorer page shows the loaded project name, bundle identifier, target,
-  and root path from the shared `dsap.config` API. No file tree is built yet.
-- The Welcome tab lists the implemented and unimplemented scope.
-- The Status Bar shows the active activity, a short message, the project state,
-  and the package version.
-- `Ctrl+B` toggles the Sidebar.
-- Help -> About shows the version, license, repository URL, and the current
-  limitations.
-- The dark theme is a fixed neutral palette. Theme switching is not implemented.
-
 ## Shared core API
 
 The GUI does not reimplement build, configuration, hash, or diagnostics logic.
-Project loading goes through `dsap.config.load_project`; future GUI build and
-hash actions must use the same public core services as the CLI.
+Project loading uses `dsap.config.load_project`; the Problems page uses
+`dsap.build.analyzer.analyze_project`; search and file helpers live in
+`ide/` only because they are GUI concerns. Future GUI build and hash actions
+must use the same public core services as the CLI.
 
 ## Layout
 
@@ -87,13 +205,18 @@ Dev ipa code
 +-- Menu Bar
 +-- Activity Bar
 +-- Sidebar
-+-- Editor Area
+|   +-- Explorer (file tree)
+|   +-- Search (project search/replace)
+|   +-- Source Control (placeholder)
+|   +-- Extensions (placeholder)
+|   +-- Build (project diagnostics)
+|   +-- Settings (theme and autosave)
++-- Editor Area (welcome tab, one tab per file)
 +-- Status Bar
 ```
 
 The bottom panel (Terminal, Problems, Output, Build Log) is not part of the
-Phase 7 foundation. It is planned with the integrated terminal and later IDE
-work.
+v0.8 GUI. The integrated terminal is planned for Phase 9.
 
 ## Tests
 
@@ -104,10 +227,11 @@ $env:QT_QPA_PLATFORM = "offscreen"
 .\.venv\Scripts\python.exe -m pytest tests\gui
 ```
 
-They cover widget composition, activity switching, project loading, invalid
-configuration reporting, sidebar toggling, About text, application reuse,
-smoke-test startup, and the missing-PySide6 error path. They do not prove that
-the GUI is visually complete or that it works on every Windows display setup.
+They cover file discovery, safe text loading and saving, search/replace,
+completion, settings persistence, diagnostics, editor behaviour, tabs,
+Explorer, Search, Problems, Settings, main-window integration, theme switching,
+autosave, and the missing-PySide6 error path. They do not prove that the GUI is
+visually complete or that it works on every Windows display setup.
 
 ## Design constraints
 
@@ -116,15 +240,16 @@ the GUI is visually complete or that it works on every Windows display setup.
 - keyboard-first workflows where implemented
 - the GUI and CLI share the same core services
 - no duplicate build implementation
+- unimplemented features are labelled instead of simulated
 
 ## Not implemented
 
-- code editing, file tree, search, and multiple editor tabs
-- syntax highlighting, line numbers, completion, and error markers
 - integrated PowerShell/cmd terminal and terminal tabs
-- GUI build execution and build logs
-- extension management
-- theme switching and configurable layouts
+- GUI build execution, build logs, and build output views
+- extension management and Source Control views
+- semantic completion, LSP, debugging, and refactoring tools
+- file/line compiler diagnostics and error markers in the editor
+- theme editor and configurable layouts beyond dark/light
 - code signing, provisioning, notarization, App Store validation, and device
   installation
 

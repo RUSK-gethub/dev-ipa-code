@@ -2,7 +2,7 @@
 
 Dev ipa code (`dsap`) documentation.
 
-## Implemented in v0.7
+## Implemented in v0.8
 
 - [Getting started](getting-started.md)
 - [Architecture](architecture.md)
@@ -10,7 +10,7 @@ Dev ipa code (`dsap`) documentation.
 - [Build system](build-system.md) - analysis, compilation, linking, `.app` assembly, and unsigned IPA packaging
 - [Project format](project-format.md)
 - [Hash verification](hash-verification.md) - SHA-1 / SHA-256, verification, and checksum manifests
-- [GUI guide](gui-guide.md) - PySide6 foundation: window shell and explicit limits
+- [GUI guide](gui-guide.md) - PySide6 editor: tabs, file tree, search, completion, diagnostics, themes, and explicit limits
 - [Supported languages](supported-languages.md)
 - [Compiler setup](compiler-setup.md)
 - [C# adapter design (future)](csharp-adapter-design.md)
@@ -26,6 +26,7 @@ Dev ipa code (`dsap`) documentation.
 - [v0.5 implementation report](implementation-report-v0.5.md)
 - [v0.6 implementation report](implementation-report-v0.6.md)
 - [v0.7 implementation report](implementation-report-v0.7.md)
+- [v0.8 implementation report](implementation-report-v0.8.md)
 
 ## Planned (documentation stubs)
 

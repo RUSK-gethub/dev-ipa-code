@@ -7,12 +7,18 @@ import pytest
 from dsap import __version__
 from dsap.config import LoadedProject
 from ide.app import application
+from ide.settings import GuiSettings, SettingsStore
 
 pytest.importorskip("PySide6")
 
 from ide.app.activities import ACTIVITIES  # noqa: E402
 from ide.windows.main_window import MainWindow  # noqa: E402
+from PySide6.QtGui import QTextCursor  # noqa: E402
 from PySide6.QtWidgets import QApplication, QLabel  # noqa: E402
+
+
+def _store(tmp_path: Path) -> SettingsStore:
+    return SettingsStore(tmp_path / "gui-settings.json")
 
 
 def _project_label(window: MainWindow) -> QLabel:
@@ -24,7 +30,7 @@ def _project_label(window: MainWindow) -> QLabel:
 def test_main_window_composition_without_project(qapp, tmp_path, monkeypatch) -> None:
     monkeypatch.chdir(tmp_path)
 
-    window = MainWindow()
+    window = MainWindow(settings_store=_store(tmp_path))
     try:
         assert window.objectName() == "MainWindow"
         assert __version__ in window.windowTitle()
@@ -32,12 +38,14 @@ def test_main_window_composition_without_project(qapp, tmp_path, monkeypatch) ->
         assert window.sidebar.current_activity == "explorer"
         assert window.editor_area.count() == 1
         assert window.editor_area.tabText(0) == "Welcome"
-        assert "GUI foundation" in window.editor_area.welcome_text()
+        assert "Phase 8 IDE features" in window.editor_area.welcome_text()
         assert "No dsap.toml" in window.editor_area.welcome_text()
         assert window.status_bar.version_text == f"v{__version__}"
         assert window.status_bar.activity_text == "Explorer"
         assert window.status_bar.project_text == "No project"
         assert window.status_bar.message_text == "Ready (no project)"
+        assert window.status_bar.file_text == "No file"
+        assert window.status_bar.cursor_text == "Ln 1, Col 1"
         for activity in ACTIVITIES:
             assert window.activity_bar.button(activity.id).text() == activity.short_label
     finally:
@@ -47,7 +55,7 @@ def test_main_window_composition_without_project(qapp, tmp_path, monkeypatch) ->
 def test_activity_bar_switches_sidebar_and_status(qapp, tmp_path, monkeypatch) -> None:
     monkeypatch.chdir(tmp_path)
 
-    window = MainWindow()
+    window = MainWindow(settings_store=_store(tmp_path))
     try:
         window.activity_bar.button("build").click()
         qapp.processEvents()
@@ -57,17 +65,18 @@ def test_activity_bar_switches_sidebar_and_status(qapp, tmp_path, monkeypatch) -
         assert window.status_bar.activity_text == "Build"
         build_description = window.sidebar.findChild(QLabel, "sidebarDescription_build")
         assert build_description is not None
-        assert "GUI build execution is not implemented" in build_description.text()
+        assert "Project analysis" in build_description.text()
+        assert "not performed here" in build_description.text()
     finally:
         window.close()
 
 
-def test_project_information_is_loaded_through_core_api(qapp, project_factory, monkeypatch) -> None:
+def test_project_information_is_loaded_through_core_api(qapp, project_factory, tmp_path) -> None:
     project: LoadedProject = project_factory(
         sources={"Sources/main.swift": "print(1)"},
     )
 
-    window = MainWindow(project_root=project.root)
+    window = MainWindow(project_root=project.root, settings_store=_store(tmp_path))
     try:
         assert window.project is not None
         assert window.project.config.project.name == project.config.project.name
@@ -77,6 +86,8 @@ def test_project_information_is_loaded_through_core_api(qapp, project_factory, m
         assert project.config.project.bundle_id in project_text
         assert str(project.root) in project_text
         assert project.config.target.minimum_version in window.editor_area.welcome_text()
+        assert window.sidebar.search_panel.query_input.isEnabled() is True
+        assert window.sidebar.problems.refresh_button.isEnabled() is True
     finally:
         window.close()
 
@@ -91,13 +102,14 @@ bundle_id = "not valid"
         encoding="utf-8",
     )
 
-    window = MainWindow(project_root=tmp_path)
+    window = MainWindow(project_root=tmp_path, settings_store=_store(tmp_path))
     try:
         assert window.project is None
         assert window.project_error is not None
         assert window.status_bar.project_text == "Project: invalid configuration"
         assert "Project configuration error" in _project_label(window).text()
         assert "Project configuration error" in window.editor_area.welcome_text()
+        assert window.sidebar.problems.refresh_button.isEnabled() is False
     finally:
         window.close()
 
@@ -105,7 +117,7 @@ bundle_id = "not valid"
 def test_sidebar_can_be_toggled(qapp, tmp_path, monkeypatch) -> None:
     monkeypatch.chdir(tmp_path)
 
-    window = MainWindow()
+    window = MainWindow(settings_store=_store(tmp_path))
     try:
         window.show()
         qapp.processEvents()
@@ -118,12 +130,137 @@ def test_sidebar_can_be_toggled(qapp, tmp_path, monkeypatch) -> None:
         window.close()
 
 
+def test_open_edit_save_and_close_file(qapp, project_factory, tmp_path) -> None:
+    project = project_factory(sources={"Sources/main.swift": "let value = 1\n"})
+    window = MainWindow(project_root=project.root, settings_store=_store(tmp_path))
+    path = project.root / "Sources" / "main.swift"
+    try:
+        editor = window.open_path(path)
+        assert editor is not None
+        assert window.editor_area.count() == 1
+        assert window.editor_area.tabText(0) == "main.swift"
+        assert window.status_bar.file_text == "main.swift"
+        assert window.status_bar.message_text == "Opened main.swift"
+
+        editor.moveCursor(QTextCursor.MoveOperation.End)
+        editor.insertPlainText("// changed\n")
+        assert window.editor_area.has_unsaved_changes() is True
+        assert window.windowTitle().endswith("*")
+
+        assert window.save_current() is True
+        assert path.read_text(encoding="utf-8").endswith("// changed\n")
+        assert window.editor_area.has_unsaved_changes() is False
+        assert window.status_bar.message_text == "Saved main.swift"
+
+        assert window.close_current_tab() is True
+        assert window.editor_area.count() == 1
+        assert window.editor_area.tabText(0) == "Welcome"
+    finally:
+        window.close()
+
+
+def test_theme_switch_is_applied_and_persisted(qapp, project_factory, tmp_path) -> None:
+    project = project_factory(sources={"Sources/main.swift": "print(1)\n"})
+    store = _store(tmp_path)
+    window = MainWindow(project_root=project.root, settings_store=store)
+    try:
+        editor = window.open_path(project.root / "Sources" / "main.swift")
+        assert editor is not None
+        assert editor.theme == "dark"
+
+        window.set_theme("light")
+
+        assert window.settings.theme == "light"
+        assert store.load().theme == "light"
+        assert editor.theme == "light"
+        assert window._theme_actions["light"].isChecked() is True
+        assert "Settings saved" in window.status_bar.message_text
+    finally:
+        window.close()
+
+
+def test_saved_settings_are_loaded_at_startup(qapp, tmp_path, monkeypatch) -> None:
+    monkeypatch.chdir(tmp_path)
+    store = _store(tmp_path)
+    store.save(GuiSettings(theme="light", autosave_enabled=True, autosave_delay_ms=5000))
+
+    window = MainWindow(settings_store=store)
+    try:
+        assert window.settings.theme == "light"
+        assert window.sidebar.settings_page.settings.theme == "light"
+        assert window._autosave_timer.isActive() is True
+        assert window._autosave_timer.interval() == 5000
+    finally:
+        window.close()
+
+
+def test_autosave_writes_modified_files(qapp, project_factory, tmp_path) -> None:
+    project = project_factory(sources={"Sources/main.swift": "let value = 1\n"})
+    window = MainWindow(project_root=project.root, settings_store=_store(tmp_path))
+    path = project.root / "Sources" / "main.swift"
+    try:
+        editor = window.open_path(path)
+        assert editor is not None
+        window._on_settings_changed(GuiSettings(autosave_enabled=True, autosave_delay_ms=1000))
+        editor.moveCursor(QTextCursor.MoveOperation.End)
+        editor.insertPlainText("// autosaved\n")
+
+        window._autosave()
+
+        assert path.read_text(encoding="utf-8").endswith("// autosaved\n")
+        assert "Autosaved 1 file(s)" in window.status_bar.message_text
+        assert window.editor_area.has_unsaved_changes() is False
+    finally:
+        window.close()
+
+
+def test_search_result_opens_file_at_location(qapp, project_factory, tmp_path) -> None:
+    project = project_factory(sources={"Sources/main.swift": "let value = 1\nprint(value)\n"})
+    window = MainWindow(project_root=project.root, settings_store=_store(tmp_path))
+    try:
+        panel = window.sidebar.search_panel
+        panel.query_input.setText("print")
+        assert panel.search() is not None
+        file_item = panel.results.topLevelItem(0)
+        assert file_item is not None
+        panel._on_item_double_clicked(file_item.child(0), 0)
+
+        editor = window.editor_area.current_editor()
+        assert editor is not None
+        assert editor.path.name == "main.swift"
+        assert editor.textCursor().blockNumber() == 1
+    finally:
+        window.close()
+
+
+def test_find_replace_dialog_targets_active_editor(qapp, project_factory, tmp_path) -> None:
+    project = project_factory(sources={"Sources/main.swift": "let value = 1\nprint(value)\n"})
+    window = MainWindow(project_root=project.root, settings_store=_store(tmp_path))
+    try:
+        editor = window.open_path(project.root / "Sources" / "main.swift")
+        assert editor is not None
+        dialog = window.find_dialog
+        dialog.find_input.setText("value")
+        dialog.replace_input.setText("result")
+
+        assert dialog.find_next() is True
+        assert editor.textCursor().selectedText() == "value"
+        assert dialog.replace_current() is True
+        assert editor.toPlainText().startswith("let result = 1")
+        assert dialog.replace_all() == 1
+        assert editor.toPlainText().endswith("print(result)\n")
+        assert "Replaced 1 occurrence(s)" in dialog.status_text
+        window.save_all()
+    finally:
+        window.close()
+
+
 def test_about_text_reports_implemented_scope_and_limits() -> None:
     text = application.about_text()
 
     assert __version__ in text
-    assert "GUI foundation" in text
-    assert "Activity Bar" in text
+    assert "Phase 8 IDE features" in text
+    assert "syntax highlighting" in text
     assert "Not implemented" in text
     assert "code signing" in text
     assert "provisioning" in text
@@ -137,6 +274,7 @@ def test_create_application_reuses_the_existing_instance(qapp) -> None:
 
 def test_launch_smoke_test_constructs_and_closes_window(qapp, tmp_path, monkeypatch) -> None:
     monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("DSAP_GUI_SETTINGS", str(tmp_path / "gui-settings.json"))
 
     assert application.launch(smoke_test=True) == 0
 
@@ -159,10 +297,10 @@ def test_missing_pyside6_is_a_user_facing_error(monkeypatch) -> None:
     assert exc_info.value.exit_code == 1
 
 
-def test_project_root_argument_is_used(qapp, project_factory) -> None:
+def test_project_root_argument_is_used(qapp, project_factory, tmp_path) -> None:
     project: LoadedProject = project_factory()
 
-    window = MainWindow(project_root=Path(project.root))
+    window = MainWindow(project_root=Path(project.root), settings_store=_store(tmp_path))
     try:
         assert window.project is not None
         assert window.project.root == project.root

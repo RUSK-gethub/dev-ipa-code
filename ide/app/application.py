@@ -20,7 +20,7 @@ from dsap import (
 )
 from dsap.core.errors import DsapError
 
-from ide.themes import DARK_STYLESHEET
+from ide.themes import stylesheet_for
 
 if TYPE_CHECKING:
     from PySide6.QtWidgets import QApplication
@@ -61,7 +61,7 @@ def create_application(argv: Sequence[str] | None = None) -> QApplication:
     application.setApplicationVersion(__version__)
     application.setOrganizationName("RUSK")
     application.setStyle("Fusion")
-    application.setStyleSheet(DARK_STYLESHEET)
+    application.setStyleSheet(stylesheet_for("dark"))
     return application
 
 
@@ -90,11 +90,13 @@ def about_text() -> str:
 
     return (
         f"{__project_name__} {__version__}\n\n"
-        "GUI foundation: main window, Activity Bar, Sidebar, Editor Area, and "
-        "Status Bar.\n\n"
-        "Not implemented: code editing, file tree, search, integrated terminal, "
-        "extensions, code signing, provisioning, notarization, App Store "
-        "validation, and device installation.\n\n"
+        "Phase 8 IDE features: code editing with syntax highlighting and line "
+        "numbers, file tree, project search and replace, multiple editor tabs, "
+        "word completion, project diagnostics, autosave, keyboard shortcuts, and "
+        "theme switching.\n\n"
+        "Not implemented: integrated terminal, GUI build execution, extensions, "
+        "code signing, provisioning, notarization, App Store validation, and "
+        "device installation.\n\n"
         f"License: {__license_name__} ({__license_id__})\n"
         f"Repository: {__repository_url__}"
     )

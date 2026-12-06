@@ -2,35 +2,60 @@
 
 from __future__ import annotations
 
-from dsap import __version__
 from dsap.config import LoadedProject
-from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QLabel, QStackedWidget, QVBoxLayout, QWidget
 
 from ide.app.activities import ACTIVITIES, ACTIVITY_BY_ID
+from ide.settings import GuiSettings
+from ide.widgets.explorer import ExplorerPage
+from ide.widgets.problems_panel import ProblemsPanel
+from ide.widgets.search_panel import SearchPanel
+from ide.widgets.settings_page import SettingsPage
 
 
 class Sidebar(QWidget):
-    """Contextual sidebar.
+    """Contextual sidebar with functional Explorer, Search, Build, and Settings pages.
 
-    Phase 7 provides the page container and honest status text.  File trees,
-    search results, source-control views, extension management, and GUI build
-    output are later-phase features.
+    Source Control and Extensions remain honest placeholders for later phases.
     """
 
-    def __init__(self, parent: QWidget | None = None) -> None:
+    def __init__(
+        self,
+        parent: QWidget | None = None,
+        *,
+        settings: GuiSettings | None = None,
+    ) -> None:
         super().__init__(parent)
         self.setObjectName("sidebar")
-        self.setMinimumWidth(180)
-        self.setMaximumWidth(480)
+        self.setMinimumWidth(220)
+        self.setMaximumWidth(520)
 
-        self._pages: dict[str, QWidget] = {}
         self._title = QLabel("Explorer", self)
         self._title.setObjectName("sidebarTitle")
         self._title.setContentsMargins(12, 10, 12, 6)
 
         self._stack = QStackedWidget(self)
         self._stack.setObjectName("sidebarStack")
+
+        self.explorer = ExplorerPage(self._stack)
+        self.search_panel = SearchPanel(self._stack)
+        self.problems = ProblemsPanel(self._stack)
+        self.settings_page = SettingsPage(settings, self._stack)
+
+        self._pages: dict[str, QWidget] = {
+            "explorer": self.explorer,
+            "search": self.search_panel,
+            "build": self.problems,
+            "settings": self.settings_page,
+        }
+        for activity in ACTIVITIES:
+            if activity.id in self._pages:
+                continue
+            self._pages[activity.id] = self._create_placeholder(
+                activity.id,
+                activity.label,
+                activity.description,
+            )
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
@@ -39,14 +64,11 @@ class Sidebar(QWidget):
         layout.addWidget(self._stack, 1)
 
         for activity in ACTIVITIES:
-            self._pages[activity.id] = self._create_page(
-                activity.id, activity.label, activity.description
-            )
             self._stack.addWidget(self._pages[activity.id])
 
         self.set_activity(ACTIVITIES[0].id)
 
-    def _create_page(self, activity_id: str, label: str, description: str) -> QWidget:
+    def _create_placeholder(self, activity_id: str, label: str, description: str) -> QWidget:
         page = QWidget(self._stack)
         page.setObjectName(f"sidebarPage_{activity_id}")
         page_layout = QVBoxLayout(page)
@@ -61,22 +83,6 @@ class Sidebar(QWidget):
         body.setObjectName(f"sidebarDescription_{activity_id}")
         body.setWordWrap(True)
         page_layout.addWidget(body)
-
-        if activity_id == "explorer":
-            project_label = QLabel(page)
-            project_label.setObjectName("explorerProject")
-            project_label.setWordWrap(True)
-            project_label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
-            page_layout.addWidget(project_label)
-        elif activity_id == "settings":
-            detail = QLabel(
-                f"Dev ipa code {__version__}\nTheme: dark (fixed in Phase 7)",
-                page,
-            )
-            detail.setObjectName("settingsDetail")
-            detail.setWordWrap(True)
-            page_layout.addWidget(detail)
-
         page_layout.addStretch(1)
         return page
 
@@ -100,33 +106,16 @@ class Sidebar(QWidget):
         self._stack.setCurrentWidget(self._pages[activity_id])
 
     def set_project(self, project: LoadedProject | None, error: str | None = None) -> None:
-        """Update the Explorer page with project information.
+        """Update every project-aware page.
 
         A missing project is normal when the GUI is started outside a project;
-        it is not treated as an error.  A malformed ``dsap.toml`` is reported
-        as configuration error text instead of being hidden.
+        it is not treated as an error.  A malformed ``dsap.toml`` is reported as
+        configuration error text instead of being hidden.
         """
 
-        label = self._pages["explorer"].findChild(QLabel, "explorerProject")
-        if label is None:  # pragma: no cover - widget construction guarantees it
-            return
-
-        if project is not None:
-            config = project.config
-            text = (
-                f"Project: {config.project.name}\n"
-                f"Bundle: {config.project.bundle_id}\n"
-                f"Target: iOS {config.target.minimum_version}\n"
-                f"Root: {project.root}"
-            )
-        elif error is not None:
-            text = f"Project configuration error:\n{error}"
-        else:
-            text = (
-                "No dsap.toml found.\n"
-                "Run 'dsap init NAME' or start the GUI from a project directory."
-            )
-        label.setText(text)
+        self.explorer.set_project(project, error)
+        self.search_panel.set_project(project)
+        self.problems.set_project(project)
 
 
 __all__ = ["Sidebar"]

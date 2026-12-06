@@ -2,9 +2,9 @@
 
 ## Status: not implemented
 
-The integrated terminal is planned for Phase 9. v0.7 has no terminal widget or
-shell session manager. The PySide6 GUI foundation exists, but it does not
-include a terminal panel.
+The integrated terminal is planned for Phase 9. v0.8 has no terminal widget or
+shell session manager. The PySide6 GUI implements the Phase 8 IDE features, but
+it does not include a terminal panel.
 
 ## Planned support
 

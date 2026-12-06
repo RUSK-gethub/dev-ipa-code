@@ -187,11 +187,12 @@ line.
 
 ### `dsap gui`
 
-Launches the PySide6 GUI foundation. PySide6 is an optional dependency; install
-it with `pip install -e ".[gui]"`. The GUI provides a main window, Activity Bar,
-Sidebar, Editor Area with a read-only Welcome tab, and Status Bar. Code editing,
-the file tree, search, the integrated terminal, GUI build execution, and
-extension management are not implemented.
+Launches the PySide6 GUI. PySide6 is an optional dependency; install it with
+`pip install -e ".[gui]"`. The GUI provides a main window, Activity Bar, Sidebar,
+multi-tab code editor, project file tree, literal search/replace, word
+completion, project diagnostics, settings, dark/light themes, and a Status Bar.
+The integrated terminal, GUI build execution, extension management, and Source
+Control views are not implemented.
 
 Options:
 
@@ -207,7 +208,7 @@ dsap gui --smoke-test
 If PySide6 is missing, the command exits with code 1 and an install hint. See
 [GUI guide](gui-guide.md) for the implemented scope and limitations.
 
-## Not implemented in v0.7.0
+## Not implemented in v0.8.0
 
 These commands parse arguments but return exit code 3 with a clear message:
 

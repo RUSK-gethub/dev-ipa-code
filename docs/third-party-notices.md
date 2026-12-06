@@ -28,7 +28,7 @@ under LGPL-3.0-only, GPL-2.0-only, or GPL-3.0-only; this project uses the
 GPL-3.0-only option. Review dynamic linking, notices, relinking obligations, and
 the exact Qt library set before distributing a GUI binary.
 
-The Phase 7 foundation imports QtCore, QtGui, and QtWidgets. It does not use the
+The Phase 8 GUI imports QtCore, QtGui, and QtWidgets. It does not use the
 WebEngine or Pdf modules even though the PySide6 meta-package installs them.
 
 ## Updating this record

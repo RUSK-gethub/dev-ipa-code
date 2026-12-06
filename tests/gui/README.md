@@ -1,6 +1,6 @@
 # GUI Tests
 
-These tests cover the Phase 7 PySide6 GUI foundation. They run with Qt's
+These tests cover the Phase 8 PySide6 GUI features. They run with Qt's
 offscreen platform so no interactive desktop is required:
 
 ```powershell
@@ -17,7 +17,22 @@ Coverage:
 - Project loading uses `dsap.config.load_project` and reports project details.
 - Invalid project configuration is shown as an error, not hidden.
 - The Sidebar can be toggled.
-- About text states the implemented scope and limitations.
+- File-tree discovery sorts directories first and ignores build/VCS noise.
+- Text files load and save atomically with BOM and newline preservation; binary,
+  invalid UTF-8, directory, and oversized inputs are rejected.
+- Literal project search handles case, whole-word, truncation, and regex
+  metacharacters safely; replacement preserves file conventions.
+- Completion offers keywords, types, and document identifiers.
+- Settings normalise and persist theme/autosave values and recover from corrupt
+  files.
+- Diagnostics reuse the shared analyzer and distinguish clean analysis from
+  missing-source errors.
+- The code editor tracks modification and cursor state, navigates lines, finds
+  and replaces, auto-indents, saves, and switches syntax themes.
+- The editor area opens, reuses, saves, reloads, and closes tabs.
+- Explorer, Search, Problems, and Settings pages behave correctly.
+- Main-window integration covers open/edit/save, search result navigation,
+  find/replace, autosave, theme persistence, and About text.
 - `create_application` reuses an existing `QApplication`.
 - `launch(smoke_test=True)` constructs and closes the window.
 - A missing PySide6 installation becomes a user-facing error with an install

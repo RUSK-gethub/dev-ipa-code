@@ -1,10 +1,10 @@
 # Architecture
 
-## Scope of v0.7
+## Scope of v0.8
 
-v0.7 is a Windows CLI with build analysis, compilation, link planning and
+v0.8 is a Windows CLI with build analysis, compilation, link planning and
 execution, app-bundle assembly, unsigned IPA packaging, and structural IPA
-validation, plus a PySide6 GUI foundation. It implements:
+validation, plus a PySide6 GUI with Phase 8 IDE features. It implements:
 
 - project scaffolding (`init`)
 - validated `dsap.toml` loading
@@ -27,9 +27,13 @@ validation, plus a PySide6 GUI foundation. It implements:
   `PkgInfo`, and the bundle executable (`dsap inspect`)
 - human and JSON reports covering compilation, linking, bundling, packaging,
   and structural validation
-- a PySide6 GUI foundation (`dsap gui`) with a main window, Activity Bar,
-  Sidebar, Editor Area, and Status Bar; code editing, the file tree, the
-  integrated terminal, and GUI build execution are not implemented
+- a PySide6 GUI (`dsap gui`) with a main window, Activity Bar, Sidebar, Editor
+  Area, and Status Bar; the editor provides syntax highlighting, line numbers,
+  multiple tabs, file-tree navigation, literal search/replace, word completion,
+  project diagnostics, autosave, keyboard shortcuts, and dark/light themes
+- project diagnostics in the GUI reuse `dsap.build.analyzer.analyze_project`
+  and remain project-level because `BuildDiagnostic` has no file/line fields;
+  the integrated terminal and GUI build execution are not implemented
 
 It does **not** implement code signing, provisioning profiles, entitlements,
 notarization, App Store validation, or device installation. A successful
@@ -58,17 +62,17 @@ dsap.exe / python -m dsap                    dsap gui
 
 The CLI owns argument parsing and presentation. Core services do not print to
 the console and are reused by the GUI. This is the shared-Core-API rule from the
-master specification. The GUI foundation currently calls `dsap.config`; later
-GUI build, hash, and diagnostics actions must call the same public services as
-the CLI.
+master specification. The GUI currently calls `dsap.config` for project loading
+and `dsap.build.analyzer` for diagnostics; future GUI build and hash actions must
+call the same public services as the CLI.
 
 ## Package map
 
-| Path | Responsibility | v0.7 status |
+| Path | Responsibility | v0.8 status |
 |---|---|---|
 | `dsap/cli/main.py` | parser, dispatch, logging, error boundary | implemented |
 | `dsap/cli/commands/` | command handlers | init/doctor/clean/build/inspect/hash/languages/report/credits/gui implemented; licenses/extensions are honest stubs |
-| `ide/` | PySide6 window shell, widgets, theme, application bootstrap | foundation implemented; editing, file tree, terminal, and GUI build execution planned |
+| `ide/` | PySide6 editor, file tree, search, diagnostics, settings, themes, application bootstrap | Phase 8 IDE features implemented; terminal and GUI build execution planned |
 | `dsap/build/` | analyzer, language detector, dependency resolver, dispatcher, pipeline, models | analysis, compilation, linking, bundling, and packaging orchestration implemented |
 | `dsap/bundle/` | Info.plist generation/validation, resource planning, app-bundle assembly | implemented |
 | `dsap/packager/` | unsigned IPA planning and ZIP creation | implemented |
@@ -145,16 +149,27 @@ The CLI, GUI, and future installer read this value instead of duplicating it.
 The hash engine reads files in 1 MiB chunks by default and never loads a whole
 IPA into memory. Tests exercise a tiny chunk size to prove the streaming path.
 
-### GUI foundation
+### GUI and editor
 
 `ide/` is a top-level package included in the wheel. Importing `ide` does not
 import PySide6; the optional dependency is loaded only by
-`ide.app.application.launch`. The GUI uses `dsap.config.load_project` for
-project information and does not duplicate build logic. `dsap gui --smoke-test`
-constructs and closes the window without entering the Qt event loop, which lets
-CI verify startup on a headless runner. The Activity Bar, Sidebar, Editor Area,
-and Status Bar are real widgets with tests; editing, the file tree, search, the
-terminal, and GUI build execution remain later-phase features.
+`ide.app.application.launch`. Qt-free helpers (`ide.files`, `ide.languages`,
+`ide.search`, `ide.settings`, `ide.diagnostics`, and
+`ide.editors.completion`) keep filesystem, search, settings, and completion
+logic testable without a display server.
+
+The GUI uses `dsap.config.load_project` for project information and
+`dsap.build.analyzer.analyze_project` for diagnostics; it does not duplicate
+build logic. Search and file handling are GUI concerns and live under `ide/`.
+`dsap gui --smoke-test` constructs and closes the window without entering the Qt
+event loop, which lets CI verify startup on a headless runner.
+
+The editor is built on `QPlainTextEdit` with a painted line-number gutter and a
+`QSyntaxHighlighter`. Completion is word-based and document-local, not an LSP
+client. Saves are atomic and preserve the original BOM and newline convention.
+The file tree, search results, diagnostics, settings, and theme switching are
+real widgets with tests. The integrated terminal and GUI build execution remain
+later-phase features.
 
 ### Honest feature boundaries
 
@@ -181,7 +196,7 @@ validation when the required tools and inputs are available.
 - resource processing extensions
 - incremental and parallel builds
 - C# adapter after a legally and technically validated AOT path exists
-- GUI IDE features, file tree, search, and integrated terminal on the same core
-  services
+- integrated terminal on the same core services
+- file/line compiler diagnostics that can be displayed at exact editor positions
 - permissioned extension API
 - installer and portable distribution

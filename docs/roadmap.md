@@ -1,6 +1,6 @@
 # Roadmap
 
-Status reflects the local v0.7 implementation. Public source release and release
+Status reflects the local v0.8 implementation. Public source release and release
 artifacts are still pending.
 
 | Phase | Scope | Status |
@@ -12,8 +12,8 @@ artifacts are still pending.
 | 4 | Linker and app builder | link planning/execution, Mach-O verification, Info.plist, resources, and `.app` assembly implemented and tested with fake linker output; no real Apple toolchain on this machine |
 | 5 | IPA packaging, validation, build report | unsigned IPA packaging and structural validation implemented and tested with fake artifacts; no real Apple toolchain on this machine |
 | 6 | Hash system: SHA-1, SHA-256, file verification, release checksums | done locally in v0.6; release publishing and CI checksum generation pending |
-| 7 | GUI foundation (PySide6) | main window, Activity Bar, Sidebar, Editor Area, and Status Bar implemented and headless-tested in v0.7; editing, file tree, terminal, and GUI build execution pending |
-| 8 | IDE features | not started |
+| 7 | GUI foundation (PySide6) | main window, Activity Bar, Sidebar, Editor Area, and Status Bar implemented and headless-tested in v0.7 |
+| 8 | IDE features | code editing, tabs, file tree, search/replace, completion, project diagnostics, autosave, shortcuts, and theme switching implemented and tested in v0.8; file/line compiler diagnostics and GUI build execution pending |
 | 9 | Integrated terminal | not started |
 | 10 | Extension system | not started |
 | 11 | Licensing system and `dsap licenses` | notices manual; command not implemented |
@@ -232,11 +232,46 @@ Deliberately not implemented:
 - code signing, provisioning, notarization, App Store validation, and device
   installation
 
+## v0.8.0 scope
+
+Implemented and tested:
+
+- editable multi-tab editor with dirty-tab tracking and close prompts
+- line numbers, current-line highlighting, and syntax highlighting for Swift, C,
+  C++, Objective-C, Rust, Python, TOML, JSON, Markdown, YAML, shell, and
+  PowerShell
+- word-based completion from keywords, common types, and document identifiers
+- project file tree with ignored build/VCS directories, refresh, and reveal
+- literal project-wide search and replace with case/whole-word options, result
+  previews, truncation reporting, and atomic writes
+- in-editor find/replace dialog
+- project diagnostics in the Build page, reusing the shared Project Analyzer
+- dark/light themes, persisted settings, and optional autosave
+- keyboard shortcuts, cursor position, and open-file indicators
+- tests for the Qt-free helpers, widgets, editor behaviour, and main-window
+  integration
+
+Verified with:
+
+- the full CLI/build/hash test suite
+- offscreen GUI tests with `QT_QPA_PLATFORM=offscreen`
+- Ruff formatting/lint, mypy, package build, license ledger, and
+  `dsap gui --smoke-test`
+
+Deliberately not implemented:
+
+- integrated PowerShell/cmd terminal and terminal tabs
+- GUI build execution and build logs
+- extension management and Source Control views
+- file/line compiler diagnostics and editor error markers
+- visual or accessibility certification on every Windows display configuration
+- code signing, provisioning, notarization, App Store validation, and device
+  installation
+
 ## Next milestones
 
-### v0.8+ candidates
+### v0.9+ candidates
 
-- IDE features on the GUI foundation: file tree, tabs, search, and editing
 - integrated PowerShell/cmd terminal on the shared core API
 - signing and provisioning research that does not bypass Apple controls
 - CI release pipeline and installer experiments

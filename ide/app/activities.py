@@ -28,8 +28,8 @@ ACTIVITIES: tuple[Activity, ...] = (
         short_label="EX",
         tooltip="Explorer",
         description=(
-            "Project information is available in this foundation. "
-            "The file tree is planned for Phase 8."
+            "Browse project files and double-click a text file to edit it. "
+            "Refresh after changing files outside the GUI."
         ),
     ),
     Activity(
@@ -37,7 +37,10 @@ ACTIVITIES: tuple[Activity, ...] = (
         label="Search",
         short_label="SR",
         tooltip="Search",
-        description="Project-wide search and replace are planned for Phase 8.",
+        description=(
+            "Search literal text across project files and replace all matches. "
+            "Regular expressions are not supported."
+        ),
     ),
     Activity(
         id="source_control",
@@ -62,8 +65,9 @@ ACTIVITIES: tuple[Activity, ...] = (
         short_label="BLD",
         tooltip="Build",
         description=(
-            "GUI build execution is not implemented in this phase. "
-            "Use the tested CLI commands such as 'dsap build --analyze'."
+            "Project analysis and diagnostics are shown here. "
+            "GUI build execution is not implemented; use the tested CLI commands "
+            "such as 'dsap build --analyze'."
         ),
     ),
     Activity(
@@ -72,8 +76,8 @@ ACTIVITIES: tuple[Activity, ...] = (
         short_label="SET",
         tooltip="Settings",
         description=(
-            "GUI settings are planned for a later phase. "
-            "The dark theme is fixed in this foundation."
+            "Switch between the dark and light themes and configure autosave. "
+            "Changes are saved automatically."
         ),
     ),
 )

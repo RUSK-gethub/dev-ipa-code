@@ -1,6 +1,6 @@
 # Build System
 
-## Status: unsigned IPA packaging and validation (v0.7.0)
+## Status: unsigned IPA packaging and validation (v0.8.0)
 
 `dsap build` implements the Phase 2 analysis pipeline, the Phase 3
 compile-only execution path, the Phase 4 linker and app-bundle stages, and the
