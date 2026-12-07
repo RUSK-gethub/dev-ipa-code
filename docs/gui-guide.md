@@ -1,12 +1,12 @@
 # GUI Guide
 
-## Status: Phase 9 integrated terminal implemented in v0.9.0
+## Status: Phase 10 extension manager implemented in v0.10.0
 
 `dsap gui` launches a PySide6 desktop editor for Dev ipa code projects. It is
 still **not a complete IDE** and does not replace the tested CLI for build,
 inspection, or hash workflows.
 
-Implemented in v0.9.0:
+Implemented in v0.10.0:
 
 - Menu Bar, Activity Bar, Sidebar, Editor Area, Bottom Panel, and Status Bar
 - project file tree with refresh and double-click to open
@@ -22,11 +22,20 @@ Implemented in v0.9.0:
 - integrated terminal tabs for PowerShell, Windows PowerShell, and Command
   Prompt, with project-root working directories and command history
 - `dsap` CLI shortcuts that run commands in the active terminal
+- Extensions page with installed-extension list, manifest details, declared
+  permissions, Refresh, Install directory, Install ZIP, Enable, Disable, and
+  Remove actions
+- enabled extensions load at GUI startup; `ui` messages go to the Status Bar and
+  extensions are deactivated when the window closes
 
 Not implemented:
 
 - GUI build execution, build logs, and build output views
-- extension management and Source Control views
+- Source Control views
+- operating-system extension sandboxing, extension process isolation, signature
+  verification, registry/URL installation, and automatic updates
+- arbitrary extension panels, commands, themes, language grammars, or debug
+  adapters
 - file/line compiler diagnostics that jump to an exact source position
 - full-screen interactive console programs in the terminal
 - code signing, provisioning, notarization, App Store validation, and device
@@ -229,11 +238,12 @@ inspection or a claim that every desktop environment renders identically.
 
 ## Shared core API
 
-The GUI does not reimplement build, configuration, hash, or diagnostics logic.
-Project loading uses `dsap.config.load_project`; the Problems page uses
-`dsap.build.analyzer.analyze_project`; search and file helpers live in
-`ide/` only because they are GUI concerns. Future GUI build and hash actions
-must use the same public core services as the CLI.
+The GUI does not reimplement build, configuration, hash, diagnostics, or
+extension-management logic. Project loading uses `dsap.config.load_project`; the
+Problems page uses `dsap.build.analyzer.analyze_project`; the Extensions page
+uses `dsap.extensions.ExtensionManager`; search and file helpers live in `ide/`
+only because they are GUI concerns. Future GUI build and hash actions must use
+the same public core services as the CLI.
 
 ## Layout
 
@@ -246,7 +256,7 @@ Dev ipa code
 |   +-- Explorer (file tree)
 |   +-- Search (project search/replace)
 |   +-- Source Control (placeholder)
-|   +-- Extensions (placeholder)
+|   +-- Extensions (install, enable, disable, remove)
 |   +-- Build (project diagnostics)
 |   +-- Settings (theme and autosave)
 +-- Editor Area (welcome tab, one tab per file)
@@ -259,7 +269,27 @@ Dev ipa code
 
 The Problems view remains in the Build sidebar page. The Output and Build Log
 tabs are read-only placeholders: the GUI does not execute builds or stream build
-logs in v0.9.
+logs in v0.10.
+
+## Extensions page
+
+The Extensions activity lists every installed extension with its name, ID,
+version, status, loaded state, and declared permissions. Selecting an extension
+shows its author, description, license, API version, entry point, directory, and
+any validation or activation error.
+
+- **Refresh** re-reads manifests without importing extension code.
+- **Install directory** and **Install ZIP** accept local sources only.
+- **Enable** imports and activates the selected extension. Activation errors are
+  shown in a dialog and in the details pane; other extensions keep running.
+- **Disable** calls `deactivate()` and unloads the extension.
+- **Remove** asks for confirmation, then unloads and deletes the extension.
+
+Newly installed extensions are disabled and must be enabled explicitly. The GUI
+loads previously enabled extensions when the main window opens, forwards their
+`ui` messages to the Status Bar, and unloads them when the window closes.
+Extensions run in-process with the same permission limits documented in
+[Extension Security](extension-security.md); there is no OS sandbox.
 
 ## Tests
 
@@ -274,7 +304,8 @@ They cover file discovery, safe text loading and saving, search/replace,
 completion, settings persistence, diagnostics, editor behaviour, tabs,
 Explorer, Search, Problems, Settings, terminal shell discovery, terminal
 sessions, terminal tabs, the Bottom Panel, main-window integration, theme
-switching, autosave, and the missing-PySide6 error path. They do not prove that
+switching, autosave, the Extensions page, extension startup loading and
+close-time unload, and the missing-PySide6 error path. They do not prove that
 the GUI is visually complete or that it works on every Windows display setup.
 
 ## Design constraints
@@ -289,7 +320,11 @@ the GUI is visually complete or that it works on every Windows display setup.
 ## Not implemented
 
 - GUI build execution, build logs, and build output views
-- extension management and Source Control views
+- Source Control views
+- operating-system extension sandboxing, extension process isolation, signature
+  verification, registry/URL installation, and automatic updates
+- arbitrary extension panels, commands, themes, language grammars, or debug
+  adapters
 - semantic completion, LSP, debugging, and refactoring tools
 - file/line compiler diagnostics and error markers in the editor
 - theme editor and configurable layouts beyond dark/light

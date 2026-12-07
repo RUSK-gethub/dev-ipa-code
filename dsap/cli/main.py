@@ -23,6 +23,7 @@ from dsap.cli.commands import (
     clean,
     credits,
     doctor,
+    extensions_cmd,
     gui,
     hash_cmd,
     init,
@@ -54,6 +55,7 @@ _EPILOG = f"""examples:
   dsap hash .\\dist\\MyApp.ipa
   dsap hash .\\dist\\MyApp.ipa --checksums .\\dist\\checksums.txt
   dsap hash verify .\\dist\\MyApp.ipa --algorithm sha256 --value EXPECTED_HASH
+  dsap extensions list
   dsap credits
   dsap gui
 
@@ -263,26 +265,76 @@ def build_parser() -> argparse.ArgumentParser:
     extensions_parser = subparsers.add_parser(
         "extensions",
         parents=[_COMMON],
-        help=f"extension management commands (not implemented in v{__version__})",
+        help="list and manage installed extensions",
+        description=(
+            "Validate, install, enable, disable, and remove local extensions. "
+            "Extensions are disabled after installation and run in-process only "
+            "after explicit enablement. They are not sandboxed."
+        ),
     )
     extensions_sub = extensions_parser.add_subparsers(
         dest="extensions_command",
         metavar="ACTION",
     )
-    for action in ("list", "install", "enable", "disable", "remove"):
-        action_parser = extensions_sub.add_parser(action, parents=[_COMMON])
-        if action != "list":
-            action_parser.add_argument("name", nargs="?", help="extension identifier")
+    extensions_list = extensions_sub.add_parser(
+        "list",
+        parents=[_COMMON],
+        help="list installed extensions",
+    )
+    extensions_list.add_argument("--json", action="store_true", help="emit JSON")
+    extensions_list.add_argument(
+        "--root",
+        metavar="DIR",
+        help="override the extensions directory",
+    )
+
+    extensions_install = extensions_sub.add_parser(
+        "install",
+        parents=[_COMMON],
+        help="install a local extension directory or ZIP archive",
+    )
+    extensions_install.add_argument(
+        "source",
+        metavar="PATH",
+        help="directory or .zip archive containing extension.json",
+    )
+    extensions_install.add_argument(
+        "--force",
+        action="store_true",
+        help="replace an existing installation",
+    )
+    extensions_install.add_argument(
+        "--root",
+        metavar="DIR",
+        help="override the extensions directory",
+    )
+
+    for action, help_text in (
+        ("enable", "enable and load an installed extension"),
+        ("disable", "deactivate and disable an installed extension"),
+        ("remove", "delete an installed extension directory"),
+    ):
+        action_parser = extensions_sub.add_parser(
+            action,
+            parents=[_COMMON],
+            help=help_text,
+        )
+        action_parser.add_argument("name", metavar="ID", help="extension identifier")
+        action_parser.add_argument(
+            "--root",
+            metavar="DIR",
+            help="override the extensions directory",
+        )
 
     gui_parser = subparsers.add_parser(
         "gui",
         parents=[_COMMON],
-        help="launch the PySide6 GUI foundation (requires the gui extra)",
+        help="launch the PySide6 GUI (requires the gui extra)",
         description=(
-            "Launch the PySide6 GUI foundation. It provides a main window, "
-            "Activity Bar, Sidebar, Editor Area, and Status Bar. Code editing, "
-            "the file tree, search, the integrated terminal, extensions, signing, "
-            "provisioning, notarization, and device installation are not implemented."
+            "Launch the PySide6 GUI. It provides a main window, Activity Bar, "
+            "Sidebar, Editor Area, Bottom Panel, integrated terminal, and extension "
+            "management. GUI build execution, signing, provisioning, notarization, "
+            "and device installation are not implemented."
         ),
     )
     gui_parser.add_argument(
@@ -305,7 +357,7 @@ _HANDLERS: dict[str, CommandHandler] = {
     "credits": credits.run,
     "hash": hash_cmd.run,
     "licenses": stubs.run,
-    "extensions": stubs.run,
+    "extensions": extensions_cmd.run,
     "gui": gui.run,
 }
 

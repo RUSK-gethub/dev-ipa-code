@@ -2,7 +2,7 @@
 
 Dev ipa code (`dsap`) documentation.
 
-## Implemented in v0.9
+## Implemented in v0.10
 
 - [Getting started](getting-started.md)
 - [Architecture](architecture.md)
@@ -12,6 +12,8 @@ Dev ipa code (`dsap`) documentation.
 - [Hash verification](hash-verification.md) - SHA-1 / SHA-256, verification, and checksum manifests
 - [GUI guide](gui-guide.md) - PySide6 editor: tabs, file tree, search, completion, diagnostics, themes, terminal, and explicit limits
 - [Integrated terminal guide](terminal-guide.md) - PowerShell and Command Prompt tabs, `dsap` CLI integration, encoding, and limitations
+- [Extension development](extension-development.md) - manifest format, lifecycle, context API, commands, and examples
+- [Extension security](extension-security.md) - implemented API guards, threat model, and explicit limits
 - [Supported languages](supported-languages.md)
 - [Compiler setup](compiler-setup.md)
 - [C# adapter design (future)](csharp-adapter-design.md)
@@ -29,11 +31,7 @@ Dev ipa code (`dsap`) documentation.
 - [v0.7 implementation report](implementation-report-v0.7.md)
 - [v0.8 implementation report](implementation-report-v0.8.md)
 - [v0.9 implementation report](implementation-report-v0.9.md)
+- [v0.10 implementation report](implementation-report-v0.10.md)
 
-## Planned (documentation stubs)
-
-- [Extension development](extension-development.md)
-- [Extension security](extension-security.md)
-
-These pages describe planned work only. They are not evidence that the feature
-exists.
+These pages document implemented behavior. Commands and features listed as not
+implemented remain unimplemented until a later phase is tested and documented.

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import itertools
+import json
 import os
 import re
 import subprocess
@@ -23,6 +24,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 
 CliRunner = Callable[..., subprocess.CompletedProcess[str]]
 ProjectFactory = Callable[..., LoadedProject]
+ExtensionFactory = Callable[..., Path]
 AdapterFactory = Callable[..., CompilerAdapter]
 LinkerFactory = Callable[..., LinkerAdapter]
 
@@ -125,6 +127,58 @@ def project_factory(tmp_path: Path) -> ProjectFactory:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(content, encoding="utf-8")
         return load_project(root)
+
+    return _make
+
+
+@pytest.fixture
+def extension_factory(tmp_path: Path) -> ExtensionFactory:
+    """Create extension source directories with valid or deliberately invalid manifests."""
+
+    counter = itertools.count(1)
+
+    def _make(
+        manifest: dict[str, object] | None = None,
+        *,
+        name: str | None = None,
+        main_source: str = "def activate(context):\n    pass\n",
+        main: str = "main.py",
+        files: dict[str, str] | None = None,
+        manifest_text: str | None = None,
+        write_manifest: bool = True,
+        write_main: bool = True,
+    ) -> Path:
+        root = tmp_path / (name or f"extension{next(counter)}")
+        root.mkdir()
+        payload: dict[str, object] = {
+            "id": "example.hello",
+            "name": "Example Hello",
+            "version": "1.0.0",
+            "author": "Test Author",
+            "description": "Test extension",
+            "main": main,
+            "api_version": 1,
+            "license": "MIT",
+            "permissions": [],
+        }
+        if manifest:
+            payload.update(manifest)
+        if manifest_text is not None:
+            (root / "extension.json").write_text(manifest_text, encoding="utf-8")
+        elif write_manifest:
+            (root / "extension.json").write_text(
+                json.dumps(payload, indent=2) + "\n",
+                encoding="utf-8",
+            )
+        if write_main:
+            target = root / main
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(main_source, encoding="utf-8")
+        for relative, content in (files or {}).items():
+            target = root / relative
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(content, encoding="utf-8")
+        return root
 
     return _make
 

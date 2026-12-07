@@ -57,7 +57,10 @@ ACTIVITIES: tuple[Activity, ...] = (
         label="Extensions",
         short_label="XT",
         tooltip="Extensions",
-        description="Extension management is planned for Phase 10.",
+        description=(
+            "Install, enable, disable, and remove local extensions. Extensions "
+            "run in-process with API-level permission checks, not an OS sandbox."
+        ),
     ),
     Activity(
         id="build",

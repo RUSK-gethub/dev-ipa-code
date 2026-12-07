@@ -3,20 +3,22 @@
 from __future__ import annotations
 
 from dsap.config import LoadedProject
+from dsap.extensions import ExtensionManager
 from PySide6.QtWidgets import QLabel, QStackedWidget, QVBoxLayout, QWidget
 
 from ide.app.activities import ACTIVITIES, ACTIVITY_BY_ID
 from ide.settings import GuiSettings
 from ide.widgets.explorer import ExplorerPage
+from ide.widgets.extensions_page import ExtensionsPage
 from ide.widgets.problems_panel import ProblemsPanel
 from ide.widgets.search_panel import SearchPanel
 from ide.widgets.settings_page import SettingsPage
 
 
 class Sidebar(QWidget):
-    """Contextual sidebar with functional Explorer, Search, Build, and Settings pages.
+    """Contextual sidebar with functional Explorer, Search, Extensions, Build, and Settings pages.
 
-    Source Control and Extensions remain honest placeholders for later phases.
+    Source Control remains an honest placeholder for a later phase.
     """
 
     def __init__(
@@ -24,6 +26,7 @@ class Sidebar(QWidget):
         parent: QWidget | None = None,
         *,
         settings: GuiSettings | None = None,
+        extension_manager: ExtensionManager | None = None,
     ) -> None:
         super().__init__(parent)
         self.setObjectName("sidebar")
@@ -41,10 +44,15 @@ class Sidebar(QWidget):
         self.search_panel = SearchPanel(self._stack)
         self.problems = ProblemsPanel(self._stack)
         self.settings_page = SettingsPage(settings, self._stack)
+        self.extensions_page = ExtensionsPage(
+            extension_manager or ExtensionManager(),
+            self._stack,
+        )
 
         self._pages: dict[str, QWidget] = {
             "explorer": self.explorer,
             "search": self.search_panel,
+            "extensions": self.extensions_page,
             "build": self.problems,
             "settings": self.settings_page,
         }

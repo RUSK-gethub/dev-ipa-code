@@ -8,14 +8,15 @@
 - Optional: C/C++/Objective-C/Swift/Rust compilers and an iPhoneOS SDK for
   object compilation and linking
 
-v0.9 can analyze projects without an Apple SDK. Compilation requires a
+v0.10 can analyze projects without an Apple SDK. Compilation requires a
 compatible compiler and iPhoneOS SDK. Linking additionally requires an
 Apple-compatible linker driver. Once an app bundle exists, unsigned IPA
 packaging and structural validation run on Windows. The PySide6 GUI can be
 launched with `dsap gui` and provides an editable multi-tab editor, file tree,
-search/replace, completion, project diagnostics, and themes. It is still not a
-complete IDE. Code signing, provisioning, notarization, and device installation
-still require Apple-compatible tooling and are not implemented.
+search/replace, completion, project diagnostics, themes, an integrated terminal,
+and an extension manager. It is still not a complete IDE. Code signing,
+provisioning, notarization, and device installation still require
+Apple-compatible tooling and are not implemented.
 
 ## Install from source
 
@@ -129,9 +130,13 @@ and Status Bar pages. Outside a project, the window still opens and reports that
 no project was found. Double-click a file in the Explorer to edit it, use
 `Ctrl+F`/`Ctrl+H` for find/replace, and use the Search page for project-wide
 literal search. Press `Ctrl+Backtick` to open the integrated terminal, which
-starts PowerShell or Command Prompt in the project root. GUI build execution,
-extension management, and Source Control views are not implemented. See
-[GUI guide](gui-guide.md) and [Integrated Terminal Guide](terminal-guide.md).
+starts PowerShell or Command Prompt in the project root. The Extensions page
+installs, enables, disables, and removes local extensions; extensions are
+disabled after installation and run in-process with explicit API permissions,
+not an OS sandbox. GUI build execution and Source Control views are not
+implemented. See [GUI guide](gui-guide.md),
+[Integrated Terminal Guide](terminal-guide.md), and
+[Extension Development](extension-development.md).
 
 For a headless startup check:
 
@@ -145,12 +150,16 @@ dsap gui --smoke-test
 - `dsap build --analyze` is implemented; plain `dsap build` can compile, link,
   assemble an app bundle, and package an unsigned IPA only when the required
   compiler, Apple-compatible linker driver, and iPhoneOS SDK are present.
-- `dsap inspect` performs structural validation only. `dsap licenses` and
-  `dsap extensions` are not implemented and return exit code 3.
-- `dsap gui` provides the Phase 8 IDE features and the Phase 9 integrated
-  terminal. GUI build execution, extension management, and Source Control views
+- `dsap inspect` performs structural validation only. `dsap licenses` is not
+  implemented and returns exit code 3. `dsap extensions` is implemented for
+  local directory and ZIP installation.
+- `dsap gui` provides the Phase 8 IDE features, the Phase 9 integrated terminal,
+  and the Phase 10 Extensions page. GUI build execution and Source Control views
   are not implemented. Diagnostics are project-level and do not jump to source
   lines.
+- Extension permission checks cover the `ExtensionContext` API only. An enabled
+  extension runs in-process with the user's privileges; there is no OS sandbox,
+  registry, signature verification, or automatic update.
 - Code signing, provisioning profiles, entitlements, notarization, App Store
   validation, device installation, and the installer are not implemented.
 - A structurally valid unsigned IPA is not installable on a normal iPhone with

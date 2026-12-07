@@ -4,6 +4,61 @@ All notable changes to Dev ipa code are documented here.
 
 The project uses `MAJOR.MINOR.PATCH` semantic versioning.
 
+## [0.10.0] - 2026-12-07
+
+### Added
+
+- Phase 10 extension system in the Qt-free `dsap/extensions/` package:
+  - strict `extension.json` models and validation for IDs, semantic versions,
+    API version `1`, licenses, permissions, unknown fields, size limits, and
+    relative entry points
+  - detection, installation, enabled/disabled state persistence, in-process
+    module loading, activation/deactivation, and failure isolation
+  - API-level runtime guards for project files, external processes, HTTP/HTTPS
+    access, Status Bar messages, and the shared build core
+  - safe path handling that rejects traversal, absolute paths, alternate data
+    streams, symlinks, and junctions
+  - local ZIP installation with traversal, symlink, encryption, duplicate-name,
+    entry-count, archive-size, and extracted-size checks
+- `dsap extensions list`, `install`, `enable`, `disable`, and `remove`, with JSON
+  output for `list` and `--root` overrides. `install` accepts a local directory
+  or `.zip` archive.
+- GUI Extensions page in the Sidebar with details, declared permissions, Refresh,
+  Install, Install ZIP, Enable, Disable, and Remove actions. Enabled extensions
+  load at GUI startup, their UI messages go to the Status Bar, and they are
+  deactivated when the window closes.
+- Sample extension under `extensions/example-hello/`.
+- Unit, CLI, integration, and GUI tests for normal and malicious manifests,
+  archives, path escapes, permissions, lifecycle failures, duplicate IDs, state
+  recovery, and UI error handling.
+- Extension development and security documentation, including the explicit
+  limit that API guards are not an operating-system sandbox.
+
+### Changed
+
+- `extensions` is no longer a stub; the CLI routes to the shared extension
+  manager instead of `NotImplementedFeatureError`.
+- GUI welcome/About text and the Extensions Activity now describe Phase 10.
+- Version bumped to `0.10.0`.
+- Architecture, roadmap, CLI, GUI, installation, getting-started, troubleshooting,
+  and licensing documentation describe the Phase 10 scope and limits.
+
+### Not implemented
+
+- operating-system sandboxing, separate-process extension execution, signature
+  verification, registry/URL installation, automatic updates, and extension
+  dependency isolation
+- arbitrary extension UI panels, commands, themes, language grammars, and debug
+  adapters
+- GUI build execution, streaming build logs, Source Control views, file/line
+  compiler diagnostics, code signing, provisioning, entitlements, notarization,
+  App Store validation, and device installation
+- Windows installer and portable distribution
+
+Enabled extensions run in-process with the user's privileges. The permission
+system checks API calls; it does not stop extension code from using the standard
+library directly. Install and enable only reviewed, trusted extensions.
+
 ## [0.9.0] - 2026-12-07
 
 ### Added

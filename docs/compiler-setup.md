@@ -1,6 +1,6 @@
 # Compiler Setup
 
-## What v0.9 can do
+## What v0.10 can do
 
 `dsap build` can invoke C, C++, Objective-C, Swift, and Rust compilers to
 produce iOS-target object files when both the compiler and an iPhoneOS SDK are

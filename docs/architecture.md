@@ -1,11 +1,11 @@
 # Architecture
 
-## Scope of v0.9
+## Scope of v0.10
 
-v0.9 is a Windows CLI with build analysis, compilation, link planning and
+v0.10 is a Windows CLI with build analysis, compilation, link planning and
 execution, app-bundle assembly, unsigned IPA packaging, and structural IPA
-validation, plus a PySide6 GUI with Phase 8 IDE features and a Phase 9
-integrated terminal. It implements:
+validation, plus a PySide6 GUI with Phase 8 IDE features, a Phase 9 integrated
+terminal, and a Phase 10 extension manager. It implements:
 
 - project scaffolding (`init`)
 - validated `dsap.toml` loading
@@ -39,6 +39,10 @@ integrated terminal. It implements:
 - project diagnostics in the GUI reuse `dsap.build.analyzer.analyze_project`
   and remain project-level because `BuildDiagnostic` has no file/line fields;
   GUI build execution and streaming build logs are not implemented
+- extension manifest validation, detection, installation, enable/disable/remove,
+  in-process loading, failure isolation, API-level permission guards, CLI
+  commands, and a GUI Extensions page; extensions are disabled after installation
+  and run in the same Python process without an OS sandbox
 
 It does **not** implement code signing, provisioning profiles, entitlements,
 notarization, App Store validation, or device installation. A successful
@@ -74,11 +78,11 @@ core services: it launches the tested `dsap` CLI in a real shell.
 
 ## Package map
 
-| Path | Responsibility | v0.9 status |
+| Path | Responsibility | v0.10 status |
 |---|---|---|
 | `dsap/cli/main.py` | parser, dispatch, logging, error boundary | implemented |
-| `dsap/cli/commands/` | command handlers | init/doctor/clean/build/inspect/hash/languages/report/credits/gui implemented; licenses/extensions are honest stubs |
-| `ide/` | PySide6 editor, file tree, search, diagnostics, settings, themes, application bootstrap | Phase 8 IDE features and Phase 9 terminal tabs implemented; GUI build execution planned |
+| `dsap/cli/commands/` | command handlers | init/doctor/clean/build/inspect/hash/languages/report/credits/gui/extensions implemented; licenses is an honest stub |
+| `ide/` | PySide6 editor, file tree, search, diagnostics, settings, themes, extensions page, application bootstrap | Phase 8 IDE features, Phase 9 terminal tabs, and Phase 10 extension manager implemented; GUI build execution planned |
 | `ide/terminal/` | Qt-free shell discovery and `QProcess` terminal sessions | PowerShell and `cmd.exe` implemented; line-oriented, no ConPTY |
 | `ide/widgets/` | Activity Bar, Sidebar, Editor Area, Bottom Panel, terminal tabs, dialogs | implemented for the documented scope |
 | `dsap/build/` | analyzer, language detector, dependency resolver, dispatcher, pipeline, models | analysis, compilation, linking, bundling, and packaging orchestration implemented |
@@ -93,7 +97,8 @@ core services: it launches the tested `dsap` CLI in a real shell.
 | `dsap/sdk/` | Apple toolchain and iPhoneOS SDK discovery | presence + SDK path/version |
 | `dsap/utils/process.py` | shell-free subprocess execution | implemented |
 | `dsap/licenses/` | license inventory | placeholder |
-| `extensions/` | extension runtime | planned |
+| `dsap/extensions/` | extension manifest, state, loader, manager, archive extraction, permission-guarded context API | implemented for API version 1; in-process, no OS sandbox |
+| `extensions/` | sample and documentation extensions | `example-hello` sample |
 
 ## Build flow
 
@@ -187,9 +192,31 @@ incrementally and stop their process when the tab or window closes. The
 terminal is line-oriented: it writes commands to standard input and displays
 merged output, so full-screen console programs are unsupported.
 
+### Extensions
+
+The extension system lives in the Qt-free `dsap/extensions/` package so the CLI
+and GUI share one implementation. `ExtensionManifest` validates
+`extension.json`; `ExtensionManager` owns detection, install, persisted enabled
+state, loading, activation, deactivation, unload, and removal. `ExtensionContext`
+is the only sanctioned host API and checks the declared permission before every
+call. Files are project- or extension-scoped and reject traversal, absolute
+paths, reparse points, alternate data streams, and Windows-reserved names.
+Processes are shell-free with a timeout and bounded output. Network access is
+limited to HTTP/HTTPS with a byte limit. UI access is limited to Status Bar
+messages. Build access calls the shared `dsap.build` analyzer and pipeline.
+
+ZIP installation extracts into a staging directory and validates entry names,
+duplicates, symlinks, encryption, entry count, and sizes before replacing an
+installed copy. Extensions are disabled after installation and are imported only
+by `enable` or the GUI's startup `load_enabled`. Import, activation, and
+deactivation failures are recorded per extension and do not stop other
+extensions. Enabled code still runs in-process with the user's privileges; the
+permission API is not an OS sandbox.
+
 ### Honest feature boundaries
 
-Unimplemented commands return exit code 3 and a clear message. Compiler
+Unimplemented commands such as `dsap licenses` return exit code 3 and a clear
+message. Compiler
 detection does not imply iOS support. `doctor` and `build --analyze` report the
 missing Apple SDK instead of claiming that Windows alone can sign and install
 iOS apps. `build` can return `compile-complete` or `link-complete` with exit
@@ -215,5 +242,5 @@ validation when the required tools and inputs are available.
 - GUI build execution, streaming build logs, and artifact views
 - file/line compiler diagnostics that can be displayed at exact editor positions
 - terminal profiles, persistent history, and ConPTY integration
-- permissioned extension API
+- extension process isolation, signature verification, and a trusted registry
 - installer and portable distribution

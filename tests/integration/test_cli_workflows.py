@@ -283,13 +283,53 @@ def test_build_rejects_invalid_linker_output(run_cli, tmp_path: Path, fake_compi
 
 
 def test_stub_commands_return_exit_code_three(run_cli) -> None:
-    for args in (
-        ("licenses", "scan"),
-        ("extensions", "list"),
-    ):
-        result = run_cli(*args)
-        assert result.returncode == 3, (args, result.stdout, result.stderr)
-        assert f"not implemented in v{__version__}" in result.stderr
+    result = run_cli("licenses", "scan")
+    assert result.returncode == 3, (result.stdout, result.stderr)
+    assert f"not implemented in v{__version__}" in result.stderr
+
+
+def test_extension_management_workflow_via_subprocess(
+    run_cli,
+    tmp_path: Path,
+    extension_factory,
+) -> None:
+    root = tmp_path / "installed-extensions"
+    source = extension_factory(
+        main_source=(
+            "from pathlib import Path\n"
+            "def activate(context):\n"
+            "    Path(__file__).with_name('activated.txt').write_text(\n"
+            "        'yes', encoding='utf-8'\n"
+            "    )\n"
+        )
+    )
+
+    install_result = run_cli(
+        "extensions",
+        "install",
+        str(source),
+        "--root",
+        str(root),
+    )
+    assert install_result.returncode == 0, install_result.stderr
+    assert "Installed example.hello" in install_result.stdout
+
+    listed = run_cli("extensions", "list", "--root", str(root), "--json")
+    assert listed.returncode == 0, listed.stderr
+    payload = json.loads(listed.stdout)
+    assert payload["extensions"][0]["status"] == "disabled"
+    assert payload["extensions"][0]["loaded"] is False
+
+    enable_result = run_cli("extensions", "enable", "example.hello", "--root", str(root))
+    assert enable_result.returncode == 0, enable_result.stderr
+    assert (root / "example.hello" / "activated.txt").is_file()
+
+    disable_result = run_cli("extensions", "disable", "example.hello", "--root", str(root))
+    assert disable_result.returncode == 0, disable_result.stderr
+
+    remove_result = run_cli("extensions", "remove", "example.hello", "--root", str(root))
+    assert remove_result.returncode == 0, remove_result.stderr
+    assert not (root / "example.hello").exists()
 
 
 def test_gui_smoke_test_via_subprocess(run_cli, tmp_path: Path) -> None:

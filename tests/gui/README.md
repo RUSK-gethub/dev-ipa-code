@@ -1,8 +1,8 @@
 # GUI Tests
 
-These tests cover the Phase 8 PySide6 GUI features and the Phase 9 integrated
-terminal. They run with Qt's offscreen platform so no interactive desktop is
-required:
+These tests cover the Phase 8 PySide6 GUI features, the Phase 9 integrated
+terminal, and the Phase 10 Extensions page. They run with Qt's offscreen
+platform so no interactive desktop is required:
 
 ```powershell
 $env:QT_QPA_PLATFORM = "offscreen"
@@ -44,6 +44,11 @@ Coverage:
 - Main-window integration covers open/edit/save, search result navigation,
   find/replace, autosave, theme persistence, terminal toggles, `dsap` actions,
   and About text.
+- The Extensions page lists installed extensions and permissions, enables and
+  disables them, reports activation errors, installs ZIP archives, and removes
+  extensions after confirmation.
+- The main window loads enabled extensions at startup, routes their `ui` messages
+  to the Status Bar, and deactivates them when it closes.
 - `create_application` reuses an existing `QApplication`.
 - `launch(smoke_test=True)` constructs and closes the window.
 - A missing PySide6 installation becomes a user-facing error with an install

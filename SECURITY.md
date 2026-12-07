@@ -23,7 +23,7 @@ Relevant areas include:
 - `dsap.toml` parsing and validation
 - path traversal and unsafe filesystem cleanup
 - external-process invocation and argument handling
-- extension loading and permissions (planned)
+- extension loading, permission checks, and archive extraction
 - handling of untrusted IPA archives (planned)
 - release checksum generation and distribution (planned)
 
@@ -33,6 +33,10 @@ Relevant areas include:
   device installation controls.
 - A matching SHA-1 or SHA-256 checksum proves file integrity only; it does not
   prove that a download came from an authentic source.
+- Extension permission checks protect the `ExtensionContext` API only. Enabled
+  extensions run in the same Python process with the user's privileges and can
+  use the standard library directly. This is not an OS sandbox, and it is not
+  claimed to make untrusted code safe.
 - The project does not promise that an IPA produced on Windows is installable or
   executable on a normal iPhone.
 

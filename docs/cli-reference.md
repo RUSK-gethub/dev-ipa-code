@@ -190,9 +190,10 @@ line.
 Launches the PySide6 GUI. PySide6 is an optional dependency; install it with
 `pip install -e ".[gui]"`. The GUI provides a main window, Activity Bar, Sidebar,
 multi-tab code editor, project file tree, literal search/replace, word
-completion, project diagnostics, settings, dark/light themes, a Bottom Panel,
-and an integrated terminal with PowerShell and Command Prompt tabs. GUI build
-execution, extension management, and Source Control views are not implemented.
+completion, project diagnostics, settings, dark/light themes, a Bottom Panel, an
+integrated terminal with PowerShell and Command Prompt tabs, and an Extensions
+page that shares the `dsap.extensions` core. GUI build execution and Source
+Control views are not implemented.
 
 Options:
 
@@ -209,17 +210,58 @@ If PySide6 is missing, the command exits with code 1 and an install hint. See
 [GUI guide](gui-guide.md) and [Integrated Terminal Guide](terminal-guide.md)
 for the implemented scope and limitations.
 
-## Not implemented in v0.9.0
+### `dsap extensions`
 
-These commands parse arguments but return exit code 3 with a clear message:
+Manages installed extensions through the shared `dsap.extensions` core. The
+default extensions directory is `%APPDATA%\dev-ipa-code\extensions`;
+`--root DIR` selects another directory and `DSAP_EXTENSIONS_DIR` overrides the
+default.
+
+```powershell
+dsap extensions list
+dsap extensions list --json
+dsap extensions install .\extensions\example-hello
+dsap extensions install .\example-hello.zip
+dsap extensions install .\example-hello.zip --force
+dsap extensions enable example.hello
+dsap extensions disable example.hello
+dsap extensions remove example.hello
+```
+
+- `list` validates every installed manifest and reports ID, name, version,
+  status (`disabled`, `enabled`, or `error`), whether code is loaded in this
+  process, declared permissions, and validation or load errors. It never imports
+  extension code.
+- `install SOURCE` accepts a local directory or local `.zip` archive, validates
+  the manifest, copies or extracts it, and leaves the extension **disabled**.
+  Existing IDs require `--force`, which unloads and replaces the old copy.
+- `enable ID` imports and activates the extension. Import or activation errors
+  are reported and exit with code 1.
+- `disable ID` calls `deactivate()` and unloads the extension.
+- `remove ID` unloads and deletes only that extension's directory.
+
+ZIP installation rejects absolute paths, `..` traversal, backslashes, alternate
+data streams, Windows-reserved names, duplicate entries, symlink entries,
+encrypted entries, oversized archives, and oversized extracted content.
+
+Extensions run in the same Python process. Permission checks cover the
+`ExtensionContext` API only; they are not an operating-system sandbox. See
+[Extension Development](extension-development.md) and
+[Extension Security](extension-security.md).
+
+## Not implemented in v0.10.0
+
+The following commands parse arguments but return exit code 3 with a clear
+message:
 
 - `dsap licenses scan|report|check`
-- `dsap extensions list|install|enable|disable|remove`
 
 Code signing, provisioning profiles, entitlements, notarization, App Store
 validation, and device installation are not implemented. Rust executable
 linking is not implemented. A `compile-complete` or `link-complete` build
 returns exit code 3 because the pipeline stops at an implemented boundary.
+Extension process isolation, signature verification, registry/URL installation,
+and automatic updates are not implemented.
 
 They must not be described as functional until the corresponding phase is
 implemented and tested.

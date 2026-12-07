@@ -38,7 +38,7 @@ def test_main_window_composition_without_project(qapp, tmp_path, monkeypatch) ->
         assert window.sidebar.current_activity == "explorer"
         assert window.editor_area.count() == 1
         assert window.editor_area.tabText(0) == "Welcome"
-        assert "Phase 9 integrated terminal" in window.editor_area.welcome_text()
+        assert "Phase 10 extension manager" in window.editor_area.welcome_text()
         assert "No dsap.toml" in window.editor_area.welcome_text()
         assert window.status_bar.version_text == f"v{__version__}"
         assert window.status_bar.activity_text == "Explorer"
@@ -259,9 +259,11 @@ def test_about_text_reports_implemented_scope_and_limits() -> None:
     text = application.about_text()
 
     assert __version__ in text
-    assert "Phase 9 integrated terminal" in text
+    assert "Phase 10 extension manager" in text
+    assert "API-level permission checks" in text
     assert "syntax highlighting" in text
     assert "Not implemented" in text
+    assert "operating-system extension sandboxing" in text
     assert "GUI build execution" in text
     assert "code signing" in text
     assert "provisioning" in text

@@ -69,8 +69,6 @@ def test_credits_contains_public_references(capsys) -> None:
         ["licenses", "scan"],
         ["licenses", "report"],
         ["licenses", "check"],
-        ["extensions", "list"],
-        ["extensions", "install", "example.extension"],
     ],
 )
 def test_unimplemented_commands_return_exit_code_three(args: list[str], capsys) -> None:

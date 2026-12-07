@@ -1,4 +1,4 @@
-"""Main window for the Phase 9 GUI."""
+"""Main window for the Phase 10 GUI."""
 
 from __future__ import annotations
 
@@ -9,6 +9,7 @@ from pathlib import Path
 from dsap import __project_name__, __version__
 from dsap.config import LoadedProject, load_project
 from dsap.core.errors import DsapError, ProjectNotFoundError
+from dsap.extensions import ExtensionManager
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QAction, QActionGroup, QCloseEvent, QKeySequence
 from PySide6.QtWidgets import (
@@ -40,7 +41,7 @@ from ide.widgets.terminal_panel import TerminalWidget
 _WELCOME_HEADER = """\
 Welcome to {project} {version}
 
-This release adds the Phase 9 integrated terminal.
+This release adds the Phase 10 extension manager.
 
 Implemented:
   - code editing with syntax highlighting and line numbers
@@ -51,25 +52,27 @@ Implemented:
   - project diagnostics in the Build page
   - save/autosave settings, keyboard shortcuts, and theme switching
   - integrated terminal tabs for PowerShell and Command Prompt
-  - terminal working directory set to the project root
-  - dsap CLI commands launched from the terminal
+  - extension install, enable, disable, and removal from the sidebar
+  - API-level permission checks for extension file, process, network,
+    build, and status-message access
 
 Not implemented:
+  - operating-system sandboxing for extensions
   - GUI build execution and streaming build logs
-  - extension management
   - code signing, provisioning, notarization, App Store validation,
     and device installation
   - full-screen console programs in the line-oriented terminal
 
-Use the tested CLI for build, inspection, and hash workflows:
+Use the tested CLI for build, inspection, extension, and hash workflows:
   dsap build --analyze
   dsap inspect FILE.ipa
+  dsap extensions list
   dsap hash FILE.ipa
 """
 
 
 class MainWindow(QMainWindow):
-    """Top-level GUI window with the Phase 9 layout and terminal."""
+    """Top-level GUI window with the Phase 10 layout, terminal, and extensions."""
 
     def __init__(
         self,
@@ -77,6 +80,7 @@ class MainWindow(QMainWindow):
         parent: QWidget | None = None,
         *,
         settings_store: SettingsStore | None = None,
+        extension_manager: ExtensionManager | None = None,
     ) -> None:
         super().__init__(parent)
         self.setObjectName("MainWindow")
@@ -87,9 +91,14 @@ class MainWindow(QMainWindow):
         self.settings = self.settings_store.load()
         self.project: LoadedProject | None = None
         self.project_error: str | None = None
+        self.extension_manager = extension_manager or ExtensionManager(project_root=project_root)
 
         self.activity_bar = ActivityBar(self)
-        self.sidebar = Sidebar(self, settings=self.settings)
+        self.sidebar = Sidebar(
+            self,
+            settings=self.settings,
+            extension_manager=self.extension_manager,
+        )
         self.editor_area = EditorArea(self, theme=self.settings.theme)
         self.bottom_panel = BottomPanel(
             self,
@@ -109,6 +118,7 @@ class MainWindow(QMainWindow):
         self._connect_signals()
 
         self._load_project(project_root)
+        self._load_extensions()
         self._refresh_welcome()
         self._apply_theme()
         self._configure_autosave()
@@ -344,6 +354,7 @@ class MainWindow(QMainWindow):
         self.sidebar.search_panel.result_activated.connect(self.open_location)
         self.sidebar.search_panel.files_replaced.connect(self._on_files_replaced)
         self.sidebar.settings_page.settings_changed.connect(self._on_settings_changed)
+        self.sidebar.extensions_page.status_message.connect(self.status_bar.set_message)
 
         self.editor_area.cursor_position_changed.connect(self.status_bar.set_cursor_position)
         self.editor_area.current_file_changed.connect(self._on_current_file_changed)
@@ -354,6 +365,9 @@ class MainWindow(QMainWindow):
 
         self.bottom_panel.status_message.connect(self.status_bar.set_message)
         self.bottom_panel.tabs.currentChanged.connect(self._sync_panel_actions)
+        self._extension_unsubscribe = self.extension_manager.add_ui_listener(
+            self._on_extension_ui_message
+        )
 
     # -- project ----------------------------------------------------------
 
@@ -373,12 +387,25 @@ class MainWindow(QMainWindow):
         self.sidebar.set_project(self.project, self.project_error)
         self.status_bar.set_project(self.project, self.project_error)
         self.bottom_panel.set_project_root(self.project.root if self.project is not None else None)
+        self.extension_manager.set_project_root(
+            self.project.root if self.project is not None else None
+        )
         if self.project_error is not None:
             self.status_bar.set_message("Project configuration error")
         elif self.project is None:
             self.status_bar.set_message("Ready (no project)")
         else:
             self.status_bar.set_message("Ready")
+
+    def _load_extensions(self) -> None:
+        try:
+            self.extension_manager.load_enabled()
+        except DsapError as exc:
+            self.status_bar.set_message(f"Extensions: {exc.message}")
+        self.sidebar.extensions_page.refresh()
+
+    def _on_extension_ui_message(self, extension_id: str, message: str) -> None:
+        self.status_bar.set_message(f"{extension_id}: {message}")
 
     def _refresh_welcome(self) -> None:
         header = _WELCOME_HEADER.format(project=__project_name__, version=__version__)
@@ -763,6 +790,8 @@ class MainWindow(QMainWindow):
             event.ignore()
             return
         self.bottom_panel.close_all()
+        self._extension_unsubscribe()
+        self.extension_manager.unload_all()
         with contextlib.suppress(SettingsError):
             self.settings_store.save(self.settings)
         super().closeEvent(event)

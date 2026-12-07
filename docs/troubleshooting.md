@@ -195,13 +195,22 @@ $env:QT_QPA_PLATFORM = "offscreen"
 dsap gui --smoke-test
 ```
 
-The GUI implements the Phase 8 IDE features and the Phase 9 integrated terminal
-but is not a complete IDE. If the Build page does not compile, link, or package
-the project, that is expected: GUI build execution is not implemented.
-Diagnostics are project-level and do not jump to an exact source line. Project
-information is loaded only when `dsap.toml` is found from the current directory
-or a parent directory. An invalid `dsap.toml` is reported in the Sidebar and
-Status Bar rather than being hidden. See [GUI guide](gui-guide.md).
+The GUI implements the Phase 8 IDE features, the Phase 9 integrated terminal,
+and the Phase 10 Extensions page but is not a complete IDE. If the Build page
+does not compile, link, or package the project, that is expected: GUI build
+execution is not implemented. Diagnostics are project-level and do not jump to
+an exact source line. Project information is loaded only when `dsap.toml` is
+found from the current directory or a parent directory. An invalid `dsap.toml`
+is reported in the Sidebar and Status Bar rather than being hidden. See
+[GUI guide](gui-guide.md).
+
+If an extension fails to load, open the Extensions page or run
+`dsap extensions list` to see the recorded error. Import, activation, and
+deactivation failures are isolated per extension. A permission error from
+`context.files`, `context.process`, `context.network`, `context.ui`, or
+`context.build` means the manifest did not declare that permission. Extensions
+run in the same Python process and the permission API is not an OS sandbox; see
+[Extension Security](extension-security.md).
 
 If the terminal reports that no supported shell was found, check that
 PowerShell or Command Prompt is installed and on `PATH`, then restart the GUI.

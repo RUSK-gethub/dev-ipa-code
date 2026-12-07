@@ -1,0 +1,13 @@
+{
+  "id": "example.hello",
+  "name": "Example Hello",
+  "version": "1.0.0",
+  "author": "Dev ipa code contributors",
+  "description": "Minimal Phase 10 extension that sends a status-bar message.",
+  "main": "main.py",
+  "api_version": "1",
+  "license": "GPL-3.0-only",
+  "permissions": [
+    "ui"
+  ]
+}

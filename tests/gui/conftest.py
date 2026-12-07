@@ -9,6 +9,13 @@ import pytest
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 
+@pytest.fixture(autouse=True)
+def isolated_extensions_dir(tmp_path, monkeypatch):
+    """Keep every GUI test away from the developer's real extension directory."""
+
+    monkeypatch.setenv("DSAP_EXTENSIONS_DIR", str(tmp_path / "extensions"))
+
+
 @pytest.fixture(scope="session")
 def qapp():
     pytest.importorskip("PySide6")

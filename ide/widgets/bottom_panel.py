@@ -1,6 +1,6 @@
 """Bottom panel with terminal, output, and build-log tabs.
 
-Only the terminal is functional in v0.9.  The Output and Build Log tabs are
+Only the terminal is functional in v0.10.  The Output and Build Log tabs are
 read-only placeholders: the GUI does not run builds yet, and it does not pretend
 that a build happened.  Build execution remains a tested CLI workflow.
 """
@@ -21,7 +21,7 @@ from PySide6.QtWidgets import (
 from ide.widgets.terminal_panel import TerminalPanel
 
 _OUTPUT_PLACEHOLDER = """\
-GUI build execution is not implemented in v0.9.
+GUI build execution is not implemented in v0.10.
 
 Use the integrated terminal or the CLI for the tested workflows:
   dsap build --analyze

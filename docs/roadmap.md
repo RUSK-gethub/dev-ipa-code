@@ -1,6 +1,6 @@
 # Roadmap
 
-Status reflects the local v0.9 implementation. Public source release and release
+Status reflects the local v0.10 implementation. Public source release and release
 artifacts are still pending.
 
 | Phase | Scope | Status |
@@ -15,7 +15,7 @@ artifacts are still pending.
 | 7 | GUI foundation (PySide6) | main window, Activity Bar, Sidebar, Editor Area, and Status Bar implemented and headless-tested in v0.7 |
 | 8 | IDE features | code editing, tabs, file tree, search/replace, completion, project diagnostics, autosave, shortcuts, and theme switching implemented and tested in v0.8; file/line compiler diagnostics and GUI build execution pending |
 | 9 | Integrated terminal | PowerShell 7, Windows PowerShell, and `cmd.exe` tabs, project-root working directories, command history, and `dsap` CLI shortcuts implemented and tested in v0.9; GUI build execution pending |
-| 10 | Extension system | not started |
+| 10 | Extension system | manifest validation, loader, API permission guards, CLI commands, and GUI manager implemented and tested in v0.10; no OS sandbox, registry, signature verification, or auto-update |
 | 11 | Licensing system and `dsap licenses` | notices manual; command not implemented |
 | 12 | GitHub integration, CI, releases, docs | CI and docs added; no release published |
 | 13 | Windows installer and portable build | not started |
@@ -304,14 +304,62 @@ Deliberately not implemented:
 - code signing, provisioning, notarization, App Store validation, and device
   installation
 
+## v0.10.0 scope
+
+Implemented and tested:
+
+- strict `extension.json` validation for IDs, names, semantic versions, authors,
+  descriptions, entry points, API version `1`, licenses, and permissions
+- disabled-by-default installation and explicit enablement
+- shared `dsap/extensions/` core used by both the CLI and the GUI
+- detection, in-process loading, activation, deactivation, unload, removal, and
+  persisted enabled state
+- API-level permission guards for project files, processes, network access,
+  Status Bar messages, and the shared build core
+- path-traversal, absolute-path, alternate-data-stream, symlink, junction, and
+  Windows-reserved-name rejection
+- local directory and ZIP installation; ZIP extraction rejects traversal,
+  backslashes, symlink and encrypted entries, duplicates, and oversized content
+- failure isolation: one extension cannot prevent other extensions or the
+  CLI/GUI from continuing
+- `dsap extensions list|install|enable|disable|remove` with `--json` for `list`
+  and `--root` overrides
+- GUI Extensions page with install, ZIP install, enable, disable, remove, details,
+  permissions, startup loading, Status Bar messages, and close-time unload
+- sample `extensions/example-hello/` extension
+- unit, archive, context, manager, CLI, integration, and GUI tests for normal and
+  malicious cases
+
+Verified with:
+
+- the full CLI/build/hash/GUI test suite
+- offscreen GUI tests with `QT_QPA_PLATFORM=offscreen`
+- Ruff formatting/lint, mypy, package build, license ledger, and
+  `dsap gui --smoke-test`
+
+Deliberately not implemented:
+
+- operating-system sandboxing, separate-process execution, restricted Python
+  imports, extension signature verification, registry or URL installation,
+  automatic updates, and dependency isolation
+- arbitrary extension UI panels, commands, themes, language grammars, and debug
+  adapters
+- GUI build execution and streaming build logs
+- Source Control views and file/line compiler diagnostics
+- visual or accessibility certification on every Windows display configuration
+- code signing, provisioning, notarization, App Store validation, and device
+  installation
+
 ## Next milestones
 
-### v0.10+ candidates
+### v0.11+ candidates
 
-- extension API, manifest validation, loader, and permission model
+- licensing inventory commands and release checks
 - GUI build execution on the shared core API with streaming build logs
 - signing and provisioning research that does not bypass Apple controls
 - CI release pipeline and installer experiments
+- extension process isolation or a restricted API host, if demand justifies the
+  additional complexity
 - C# adapter only after a legally and technically validated AOT path exists
 
 ## Rules for status updates

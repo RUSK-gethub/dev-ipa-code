@@ -10,7 +10,6 @@ from dsap.core.errors import NotImplementedFeatureError
 
 _FEATURES: dict[str, tuple[str, str, str]] = {
     "licenses": ("License scanning and reporting", "Phase 11", "docs/licensing.md"),
-    "extensions": ("Extension system", "Phase 10", "docs/extension-development.md"),
 }
 
 
@@ -20,7 +19,7 @@ def run(args: argparse.Namespace, console: Console) -> int:
         ("Requested feature", "a future phase", "docs/roadmap.md"),
     )
 
-    action = getattr(args, "licenses_command", None) or getattr(args, "extensions_command", None)
+    action = getattr(args, "licenses_command", None)
     suffix = f" ({action})" if action else ""
     raise NotImplementedFeatureError(
         f"{feature}{suffix} is not implemented in v{__version__}.",
