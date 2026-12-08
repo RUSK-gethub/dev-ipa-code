@@ -395,6 +395,57 @@ def test_pipeline_rejects_project_below_ios17(project_factory) -> None:
         pipeline.run(analyze_only=True)
 
 
+def test_pipeline_emits_progress_events(
+    project_factory, adapter_factory, linker_factory, tmp_path
+) -> None:
+    project = project_factory(sources={"Sources/main.swift": "print(1)\n"})
+    events = []
+    pipeline = BuildPipeline(
+        project,
+        adapters=[adapter_factory("swift", "swift", "C:/fake/swiftc.exe")],
+        linker_adapters=[linker_factory()],
+        sdk_status=_sdk(tmp_path),
+        event_sink=events.append,
+    )
+
+    report = pipeline.run(analyze_only=False)
+
+    assert events[0].kind == "start"
+    assert "Starting build" in events[0].message
+    assert events[-1].kind == "finish"
+    assert report.outcome in events[-1].message
+    stage_events = [event.stage for event in events if event.kind == "stage"]
+    assert stage_events
+    assert [stage.name for stage in stage_events if stage is not None] == [
+        stage.name for stage in report.stages
+    ]
+    diagnostic_events = [event.diagnostic for event in events if event.kind == "diagnostic"]
+    assert diagnostic_events == list(report.diagnostics)
+    assert any(event.kind == "status" for event in events)
+
+
+def test_pipeline_emits_skipped_compile_event_in_analysis_mode(
+    project_factory, adapter_factory
+) -> None:
+    project = project_factory(sources={"Sources/main.swift": ""})
+    events = []
+    report = BuildPipeline(
+        project,
+        adapters=[adapter_factory("swift", "swift")],
+        sdk_status=MISSING_SDK,
+        event_sink=events.append,
+    ).run(analyze_only=True)
+
+    compile_events = [
+        event.stage
+        for event in events
+        if event.kind == "stage" and event.stage is not None and event.stage.name == "compile"
+    ]
+    assert len(compile_events) == 1
+    assert compile_events[0].status == "skipped"
+    assert report.mode == "analyze"
+
+
 def test_report_is_json_serializable(project_factory, adapter_factory) -> None:
     project = project_factory(sources={"Sources/main.swift": ""})
     report = BuildPipeline(

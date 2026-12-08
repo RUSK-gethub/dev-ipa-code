@@ -31,7 +31,15 @@ from dsap.build.models import (
     ResolvedDependencies,
     SourceFile,
 )
-from dsap.build.pipeline import BuildPipeline, BuildRun, StageResult
+from dsap.build.pipeline import (
+    BuildEvent,
+    BuildEventKind,
+    BuildEventSink,
+    BuildPipeline,
+    BuildRun,
+    StageResult,
+)
+from dsap.build.session import BuildRequest, BuildRunner, run_build
 from dsap.build.target import (
     MINIMUM_IOS_VERSION,
     BuildConfiguration,
@@ -50,8 +58,13 @@ __all__ = [
     "SOURCE_EXTENSIONS",
     "BuildConfiguration",
     "BuildDiagnostic",
+    "BuildEvent",
+    "BuildEventKind",
+    "BuildEventSink",
     "BuildPipeline",
+    "BuildRequest",
     "BuildRun",
+    "BuildRunner",
     "BuildTarget",
     "CompilationResult",
     "CompilerDispatcher",
@@ -72,6 +85,7 @@ __all__ = [
     "resolve_configuration",
     "resolve_dependencies",
     "resolve_target",
+    "run_build",
     "select_adapter",
     "version_tuple",
 ]

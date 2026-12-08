@@ -1,4 +1,4 @@
-"""Main window for the Phase 10 GUI."""
+"""Main window for the Phase 11 GUI."""
 
 from __future__ import annotations
 
@@ -7,6 +7,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from dsap import __project_name__, __version__
+from dsap.build import BuildRun, BuildRunner
 from dsap.config import LoadedProject, load_project
 from dsap.core.errors import DsapError, ProjectNotFoundError
 from dsap.extensions import ExtensionManager
@@ -41,7 +42,7 @@ from ide.widgets.terminal_panel import TerminalWidget
 _WELCOME_HEADER = """\
 Welcome to {project} {version}
 
-This release adds the Phase 10 extension manager.
+This release adds Phase 11 GUI build execution on the shared core API.
 
 Implemented:
   - code editing with syntax highlighting and line numbers
@@ -49,7 +50,8 @@ Implemented:
   - project-wide search and replace
   - multiple editor tabs with dirty tracking
   - word-based completion (Ctrl+Space)
-  - project diagnostics in the Build page
+  - project diagnostics and shared build execution in the Build page
+  - streaming Build Log output for analysis and builds
   - save/autosave settings, keyboard shortcuts, and theme switching
   - integrated terminal tabs for PowerShell and Command Prompt
   - extension install, enable, disable, and removal from the sidebar
@@ -58,21 +60,19 @@ Implemented:
 
 Not implemented:
   - operating-system sandboxing for extensions
-  - GUI build execution and streaming build logs
   - code signing, provisioning, notarization, App Store validation,
     and device installation
+  - file/line compiler diagnostics that jump to source positions
   - full-screen console programs in the line-oriented terminal
 
-Use the tested CLI for build, inspection, extension, and hash workflows:
-  dsap build --analyze
-  dsap inspect FILE.ipa
-  dsap extensions list
-  dsap hash FILE.ipa
+Builds still require the declared compiler, Apple-compatible linker driver,
+and iPhoneOS SDK. A successful build produces an unsigned IPA, not an
+installable app.
 """
 
 
 class MainWindow(QMainWindow):
-    """Top-level GUI window with the Phase 10 layout, terminal, and extensions."""
+    """Top-level GUI window with the Phase 11 layout, terminal, extensions, and builds."""
 
     def __init__(
         self,
@@ -81,6 +81,7 @@ class MainWindow(QMainWindow):
         *,
         settings_store: SettingsStore | None = None,
         extension_manager: ExtensionManager | None = None,
+        build_runner: BuildRunner | None = None,
     ) -> None:
         super().__init__(parent)
         self.setObjectName("MainWindow")
@@ -98,6 +99,7 @@ class MainWindow(QMainWindow):
             self,
             settings=self.settings,
             extension_manager=self.extension_manager,
+            build_runner=build_runner,
         )
         self.editor_area = EditorArea(self, theme=self.settings.theme)
         self.bottom_panel = BottomPanel(
@@ -329,6 +331,25 @@ class MainWindow(QMainWindow):
             self.close_all_terminals,
         )
 
+        build_menu = self.menuBar().addMenu("&Build")
+        self._add_action(
+            build_menu,
+            "&Analyze Project",
+            self.start_analysis,
+            QKeySequence("Ctrl+Shift+A"),
+        )
+        self._add_action(
+            build_menu,
+            "&Build Project",
+            self.start_build,
+            QKeySequence("Ctrl+Shift+B"),
+        )
+        self._add_action(
+            build_menu,
+            "Show Build &Log",
+            self.show_build_log,
+        )
+
         help_menu = self.menuBar().addMenu("&Help")
         about_action = QAction("&About", self)
         about_action.triggered.connect(self.show_about)
@@ -355,6 +376,11 @@ class MainWindow(QMainWindow):
         self.sidebar.search_panel.files_replaced.connect(self._on_files_replaced)
         self.sidebar.settings_page.settings_changed.connect(self._on_settings_changed)
         self.sidebar.extensions_page.status_message.connect(self.status_bar.set_message)
+        self.sidebar.problems.status_message.connect(self.status_bar.set_message)
+        self.sidebar.problems.build_started.connect(self._on_build_started)
+        self.sidebar.problems.build_log.connect(self._on_build_log)
+        self.sidebar.problems.build_finished.connect(self._on_build_finished)
+        self.sidebar.problems.show_log_requested.connect(self.show_build_log)
 
         self.editor_area.cursor_position_changed.connect(self.status_bar.set_cursor_position)
         self.editor_area.current_file_changed.connect(self._on_current_file_changed)
@@ -432,8 +458,50 @@ class MainWindow(QMainWindow):
             return
         self.sidebar.set_activity(activity_id)
         self.status_bar.set_activity(activity.label)
-        if activity_id == "build":
+        if activity_id == "build" and not self.sidebar.problems.is_running:
             self.sidebar.problems.refresh()
+
+    def start_analysis(self) -> bool:
+        """Run the shared build pipeline in analysis mode."""
+
+        if self.project is None:
+            self.status_bar.set_message("Open a project before analyzing")
+            return False
+        return self.sidebar.problems.start_analysis()
+
+    def start_build(self) -> bool:
+        """Run the shared build pipeline from the GUI."""
+
+        if self.project is None:
+            self.status_bar.set_message("Open a project before building")
+            return False
+        return self.sidebar.problems.start_build()
+
+    def show_build_log(self) -> None:
+        """Show the Bottom Panel with the Build Log tab selected."""
+
+        self.bottom_panel.show_build_log()
+        self._set_bottom_panel_visible(True)
+        self._sync_panel_actions()
+
+    def _on_build_started(self, mode: str) -> None:
+        self.show_build_log()
+        self.bottom_panel.clear_build_log()
+        self.bottom_panel.append_build_log(f"=== Build {mode} started ===\n")
+
+    def _on_build_log(self, text: str) -> None:
+        self.bottom_panel.append_build_log(text)
+
+    def _on_build_finished(self, result: object) -> None:
+        if not isinstance(result, BuildRun):
+            return
+        path = result.ipa_result.ipa_path if result.ipa_result is not None else None
+        if path is not None and result.ipa_result is not None and result.ipa_result.succeeded:
+            self.status_bar.set_message(f"Unsigned IPA packaged: {path}")
+        elif result.errors:
+            self.status_bar.set_message(f"Build blocked: {len(result.errors)} error(s)")
+        else:
+            self.status_bar.set_message(f"Build finished: {result.outcome}")
 
     # -- files ------------------------------------------------------------
 
@@ -786,6 +854,16 @@ class MainWindow(QMainWindow):
         QMessageBox.about(self, f"About {__project_name__}", about_text())
 
     def closeEvent(self, event: QCloseEvent) -> None:  # noqa: N802 - Qt API name
+        if self.sidebar.problems.is_running:
+            self.status_bar.set_message("A build is running")
+            QMessageBox.warning(
+                self,
+                "Build in progress",
+                "A build or analysis is still running. Wait for it to finish before "
+                "closing the window.",
+            )
+            event.ignore()
+            return
         if not self.editor_area.close_all(prompt=True):
             event.ignore()
             return

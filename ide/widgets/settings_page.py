@@ -73,7 +73,8 @@ class SettingsPage(QWidget):
         self.detail = QLabel(
             f"Dev ipa code {__version__}\n"
             "Built-in editor: UTF-8 text up to 2 MB.\n"
-            "GUI build execution and integrated terminal are not implemented.",
+            "Run analysis and builds from the Build page; progress is streamed to "
+            "the Build Log tab.",
             self,
         )
         self.detail.setObjectName("settingsDetail")

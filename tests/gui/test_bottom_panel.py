@@ -19,7 +19,7 @@ def test_bottom_panel_tabs_and_placeholders(qapp, tmp_path, monkeypatch) -> None
             "Output",
             "Build Log",
         ]
-        assert "GUI build execution is not implemented" in panel.output.toPlainText()
+        assert "does not host a separate artifact viewer" in panel.output.toPlainText()
         assert "No build has been run" in panel.build_log.toPlainText()
         assert panel.terminal.project_root == tmp_path.resolve()
         assert panel.theme == "dark"

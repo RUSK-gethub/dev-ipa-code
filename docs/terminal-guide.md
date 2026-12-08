@@ -1,6 +1,6 @@
 # Integrated Terminal Guide
 
-## Status: implemented in v0.10.0
+## Status: implemented in v0.9.0; unchanged in v0.11.0
 
 `dsap gui` includes a line-oriented integrated terminal with PowerShell and
 Command Prompt tabs. The terminal runs a real shell process in the project
@@ -92,7 +92,8 @@ the shell, and their output is shown in the terminal transcript.
   `vim`, `top`, and interactive installers are not supported.
 - No persistent history, profiles, split panes, output search, or shell
   integration that tracks directory changes.
-- No automatic command execution, task runner, or GUI build execution.
+- The terminal does not run GUI build actions or a task runner; it only sends
+  commands to the selected shell.
 - Terminal rendering and keyboard behaviour are tested on Qt's offscreen
   platform; they are not a visual or accessibility certification.
 - Code signing, provisioning, notarization, App Store validation, and device

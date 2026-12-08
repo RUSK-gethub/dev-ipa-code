@@ -68,9 +68,10 @@ ACTIVITIES: tuple[Activity, ...] = (
         short_label="BLD",
         tooltip="Build",
         description=(
-            "Project analysis and diagnostics are shown here. "
-            "GUI build execution is not implemented; use the integrated terminal "
-            "or the tested CLI commands such as 'dsap build --analyze'."
+            "Run project analysis or the shared build pipeline, review "
+            "diagnostics, and stream build progress to the Build Log. Builds "
+            "still require the configured Apple-compatible toolchain and never "
+            "perform code signing."
         ),
     ),
     Activity(

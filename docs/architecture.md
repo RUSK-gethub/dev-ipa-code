@@ -1,11 +1,12 @@
 # Architecture
 
-## Scope of v0.10
+## Scope of v0.11
 
-v0.10 is a Windows CLI with build analysis, compilation, link planning and
+v0.11 is a Windows CLI with build analysis, compilation, link planning and
 execution, app-bundle assembly, unsigned IPA packaging, and structural IPA
 validation, plus a PySide6 GUI with Phase 8 IDE features, a Phase 9 integrated
-terminal, and a Phase 10 extension manager. It implements:
+terminal, a Phase 10 extension manager, and Phase 11 GUI build execution. It
+implements:
 
 - project scaffolding (`init`)
 - validated `dsap.toml` loading
@@ -37,8 +38,10 @@ terminal, and a Phase 10 extension manager. It implements:
   tabs, project-root working directories, command history, and `dsap` CLI
   shortcuts; terminal processes are managed with `QProcess`
 - project diagnostics in the GUI reuse `dsap.build.analyzer.analyze_project`
-  and remain project-level because `BuildDiagnostic` has no file/line fields;
-  GUI build execution and streaming build logs are not implemented
+  and remain project-level because `BuildDiagnostic` has no file/line fields
+- GUI analysis and build execution call the shared `dsap.build.run_build` service
+  in a background `QThread`; `BuildPipeline` emits Qt-free progress events that
+  the GUI streams to the Build Log
 - extension manifest validation, detection, installation, enable/disable/remove,
   in-process loading, failure isolation, API-level permission guards, CLI
   commands, and a GUI Extensions page; extensions are disabled after installation
@@ -71,21 +74,36 @@ dsap.exe / python -m dsap                    dsap gui
 
 The CLI owns argument parsing and presentation. Core services do not print to
 the console and are reused by the GUI. This is the shared-Core-API rule from the
-master specification. The GUI currently calls `dsap.config` for project loading
-and `dsap.build.analyzer` for diagnostics; future GUI build and hash actions must
-call the same public services as the CLI. The integrated terminal does not wrap
+master specification. The GUI calls `dsap.config.load_project` for project
+loading and `dsap.build.run_build` for analysis and builds; the CLI build
+command calls the same `run_build` service. The integrated terminal does not wrap
 core services: it launches the tested `dsap` CLI in a real shell.
+
+### Build execution service
+
+`dsap/build/session.py` defines `BuildRequest` and `run_build`. The request
+carries the project root, analyze/build mode, optional target and configuration
+overrides, and optional test-only adapter/SDK overrides. `run_build` loads the
+project, constructs `BuildPipeline`, and returns the same `BuildRun` report the
+CLI renders. `BuildPipeline` accepts an `event_sink`; it emits `start`, `status`,
+`stage`, `diagnostic`, and `finish` `BuildEvent` objects without importing Qt.
+
+The GUI's `ide/build_worker.py` runs `run_build` on a `QThread`, forwards events,
+and reports `DsapError` messages as user-facing failures. `ProblemsPanel` owns
+the worker, renders diagnostics, and emits build-log text for `MainWindow` to
+append to the Bottom Panel. There is one active worker at a time, and the main
+window refuses to close while it runs.
 
 ## Package map
 
-| Path | Responsibility | v0.10 status |
+| Path | Responsibility | v0.11 status |
 |---|---|---|
 | `dsap/cli/main.py` | parser, dispatch, logging, error boundary | implemented |
 | `dsap/cli/commands/` | command handlers | init/doctor/clean/build/inspect/hash/languages/report/credits/gui/extensions implemented; licenses is an honest stub |
-| `ide/` | PySide6 editor, file tree, search, diagnostics, settings, themes, extensions page, application bootstrap | Phase 8 IDE features, Phase 9 terminal tabs, and Phase 10 extension manager implemented; GUI build execution planned |
+| `ide/` | PySide6 editor, file tree, search, diagnostics, settings, themes, extensions page, build worker, application bootstrap | Phase 8 IDE features, Phase 9 terminal tabs, Phase 10 extension manager, and Phase 11 GUI build execution implemented |
 | `ide/terminal/` | Qt-free shell discovery and `QProcess` terminal sessions | PowerShell and `cmd.exe` implemented; line-oriented, no ConPTY |
 | `ide/widgets/` | Activity Bar, Sidebar, Editor Area, Bottom Panel, terminal tabs, dialogs | implemented for the documented scope |
-| `dsap/build/` | analyzer, language detector, dependency resolver, dispatcher, pipeline, models | analysis, compilation, linking, bundling, and packaging orchestration implemented |
+| `dsap/build/` | analyzer, language detector, dependency resolver, dispatcher, pipeline, session, models | analysis, compilation, linking, bundling, and packaging orchestration implemented; shared CLI/GUI runner and progress events implemented |
 | `dsap/bundle/` | Info.plist generation/validation, resource planning, app-bundle assembly | implemented |
 | `dsap/packager/` | unsigned IPA planning and ZIP creation | implemented |
 | `dsap/validator/` | structural IPA validation | implemented; no signature or provisioning checks |
@@ -124,8 +142,8 @@ analyze -> detect -> resolve -> dispatch -> compile -> link -> bundle
 The pipeline stores immutable dataclasses for the analysis, dependency checks,
 dispatch plans, compilation results, link plans, link results, bundle plans,
 bundle results, IPA plans, IPA results, stages, diagnostics, and the final
-report. Both the human CLI and `--json` output are projections of the same
-`BuildRun`.
+report. Both the human CLI, `--json` output, and the GUI build log are projections
+of the same `BuildRun` and progress events.
 
 A build is blocked before execution when required dependencies are missing.
 After compilation, every expected object file is checked for existence and
@@ -172,17 +190,17 @@ import PySide6; the optional dependency is loaded only by
 logic testable without a display server.
 
 The GUI uses `dsap.config.load_project` for project information and
-`dsap.build.analyzer.analyze_project` for diagnostics; it does not duplicate
-build logic. Search and file handling are GUI concerns and live under `ide/`.
-`dsap gui --smoke-test` constructs and closes the window without entering the Qt
-event loop, which lets CI verify startup on a headless runner.
+`dsap.build.run_build` for analysis and builds; the diagnostics refresh reuses
+the shared analyzer. It does not duplicate build logic. Search and file handling
+are GUI concerns and live under `ide/`. `dsap gui --smoke-test` constructs and
+closes the window without entering the Qt event loop, which lets CI verify
+startup on a headless runner.
 
 The editor is built on `QPlainTextEdit` with a painted line-number gutter and a
 `QSyntaxHighlighter`. Completion is word-based and document-local, not an LSP
 client. Saves are atomic and preserve the original BOM and newline convention.
-The file tree, search results, diagnostics, settings, theme switching, and
-terminal tabs are real widgets with tests. GUI build execution remains a
-later-phase feature.
+The file tree, search results, diagnostics, settings, theme switching, terminal
+tabs, and background build execution are real widgets and services with tests.
 
 The terminal keeps shell metadata in the Qt-free `ide.terminal.shells` module
 and runs one `QProcess` per tab. Shells are started with an explicit executable
@@ -239,7 +257,7 @@ validation when the required tools and inputs are available.
 - resource processing extensions
 - incremental and parallel builds
 - C# adapter after a legally and technically validated AOT path exists
-- GUI build execution, streaming build logs, and artifact views
+- build-artifact views, build cancellation, and incremental/parallel GUI builds
 - file/line compiler diagnostics that can be displayed at exact editor positions
 - terminal profiles, persistent history, and ConPTY integration
 - extension process isolation, signature verification, and a trusted registry

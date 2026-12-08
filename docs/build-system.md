@@ -1,10 +1,11 @@
 # Build System
 
-## Status: unsigned IPA packaging and validation (v0.10.0)
+## Status: unsigned IPA packaging and GUI build execution (v0.11.0)
 
 `dsap build` implements the Phase 2 analysis pipeline, the Phase 3
 compile-only execution path, the Phase 4 linker and app-bundle stages, and the
-Phase 5 packaging and structural validation stages:
+Phase 5 packaging and structural validation stages. The GUI Build page calls the
+same `dsap.build.run_build` service and streams progress into the Build Log:
 
 1. read `dsap.toml`
 2. validate the iOS target and build configuration
@@ -394,6 +395,29 @@ not as `link-complete`.
 validation. It does not mean the IPA is signed, provisioned, notarized, or
 installable. `build-complete` remains reserved for a future phase that produces
 a packaged, signed artifact; it is never returned.
+
+## GUI build execution
+
+The GUI and CLI share `BuildRequest` and `run_build` in `dsap/build/session.py`.
+The CLI calls the service directly and renders the returned `BuildRun`. The GUI
+runs it in a `QThread`:
+
+- `BuildPipeline` accepts an event sink and emits Qt-free `BuildEvent` objects
+  with kinds `start`, `status`, `stage`, `diagnostic`, and `finish`.
+- `CompilerDispatcher.execute` reports each language plan before compiling it.
+- `ProblemsPanel` starts analysis or a full build, disables its controls while
+  the worker runs, updates the diagnostics tree from the finished report, and
+  streams formatted events to `MainWindow`.
+- The Build Log tab shows start, status, stage, diagnostic, and finish messages.
+  Failures from project loading or the pipeline are written with their hint.
+- Only one analysis or build runs at a time, and the window refuses to close
+  while it is active.
+- Target and configuration overrides are available through `BuildRequest`; the
+  GUI currently uses the project's configured target and configuration.
+
+The GUI does not sign, provision, notarize, install, or bypass Apple controls.
+It reports unsigned IPA creation only when the shared pipeline produced and
+structurally validated one.
 
 ## Non-negotiable boundaries
 

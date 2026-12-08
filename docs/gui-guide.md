@@ -1,12 +1,12 @@
 # GUI Guide
 
-## Status: Phase 10 extension manager implemented in v0.10.0
+## Status: Phase 11 GUI build execution implemented in v0.11.0
 
 `dsap gui` launches a PySide6 desktop editor for Dev ipa code projects. It is
-still **not a complete IDE** and does not replace the tested CLI for build,
-inspection, or hash workflows.
+still **not a complete IDE** and does not replace the tested CLI for inspection
+or hash workflows.
 
-Implemented in v0.10.0:
+Implemented in v0.11.0:
 
 - Menu Bar, Activity Bar, Sidebar, Editor Area, Bottom Panel, and Status Bar
 - project file tree with refresh and double-click to open
@@ -16,6 +16,9 @@ Implemented in v0.10.0:
 - in-editor find/replace (`Ctrl+F` / `Ctrl+H`)
 - project-wide literal search and replace
 - project diagnostics in the Build page
+- **Analyze** and **Build** actions that run the shared core build pipeline in a
+  background thread
+- streaming stage, status, diagnostic, and result messages in the Build Log tab
 - save, save all, close-tab prompts, and optional autosave
 - dark and light themes with persisted settings
 - keyboard shortcuts and cursor position indicators
@@ -30,7 +33,8 @@ Implemented in v0.10.0:
 
 Not implemented:
 
-- GUI build execution, build logs, and build output views
+- separate build-artifact and IPA output views; the Build Log is the build output
+  surface
 - Source Control views
 - operating-system extension sandboxing, extension process isolation, signature
   verification, registry/URL installation, and automatic updates
@@ -133,17 +137,37 @@ reports the conflict.
 The search excludes the same build/VCS/cache directories as the Explorer and
 skips binary or oversized files.
 
-## Diagnostics
+## Build page and build execution
 
-The Build activity shows project diagnostics produced by the shared
-`dsap.build.analyzer.analyze_project` API. **Run Analysis** refreshes the list.
-Errors, warnings, and informational diagnostics are shown with severity, code,
-message, hint, and stage.
+The Build activity shows project diagnostics and runs the same Qt-free build core
+as `dsap build`. It offers:
 
-These are project-level diagnostics. The shared `BuildDiagnostic` model has no
-file/line fields, so the GUI cannot jump to an exact source line. The GUI does
-not compile, link, package, sign, or claim that the project builds. Use the
-tested CLI commands for those workflows:
+- **Refresh Diagnostics** - re-run the shared Project Analyzer and refresh the
+  diagnostics tree.
+- **Analyze** - run the full analysis pipeline (`dsap build --analyze`
+  equivalent) without compiling.
+- **Build** - compile, link, assemble the app bundle, and package an unsigned IPA
+  when the configured toolchain is available.
+- **Build Log** - show the Bottom Panel with the Build Log tab selected.
+
+Analysis and builds run in a background thread, so the editor stays responsive.
+The Build Log streams start, status, stage, diagnostic, and finish messages while
+the run is in progress. Stage names match the CLI report: `analyze`, `detect`,
+`resolve`, `dispatch`, `compile`, `link`, `bundle`, `package`, and `validate`.
+
+Only one analysis or build run can be active at a time. The Analyze and Build
+buttons are disabled while it runs, and closing the window is refused until the
+run finishes. If project loading or the pipeline raises a user-facing error, the
+message and hint are written to the Build Log and the Status Bar reports the
+failure. A blocked build lists its diagnostics in the Build page.
+
+These are still project-level diagnostics. The shared `BuildDiagnostic` model has
+no file/line fields, so the GUI cannot jump to an exact source line.
+
+Builds require the declared compiler, an Apple-compatible linker driver, and an
+iPhoneOS SDK exactly as the CLI does. A successful run produces an unsigned IPA;
+the GUI never signs, provisions, notarizes, installs, or validates an app with
+Apple services. The tested CLI remains available for inspection and hashing:
 
 ```powershell
 dsap build --analyze
@@ -214,6 +238,8 @@ the application.
 | `Ctrl+H` | Replace in the active editor |
 | `Ctrl+G` | Go to line |
 | `Ctrl+Space` | Word completion |
+| `Ctrl+Shift+A` | Analyze the project |
+| `Ctrl+Shift+B` | Build the project |
 | `Ctrl+B` | Toggle the Sidebar |
 | `Ctrl+Backtick` | Toggle the Bottom Panel with the Terminal tab |
 | `Ctrl+J` | Toggle the Bottom Panel |
@@ -240,10 +266,11 @@ inspection or a claim that every desktop environment renders identically.
 
 The GUI does not reimplement build, configuration, hash, diagnostics, or
 extension-management logic. Project loading uses `dsap.config.load_project`; the
-Problems page uses `dsap.build.analyzer.analyze_project`; the Extensions page
-uses `dsap.extensions.ExtensionManager`; search and file helpers live in `ide/`
-only because they are GUI concerns. Future GUI build and hash actions must use
-the same public core services as the CLI.
+Build page calls `dsap.build.run_build` with `BuildRequest`, which constructs the
+same `BuildPipeline` used by the CLI. The GUI worker only forwards progress
+events and results. The Extensions page uses
+`dsap.extensions.ExtensionManager`; search and file helpers live in `ide/` only
+because they are GUI concerns.
 
 ## Layout
 
@@ -257,19 +284,18 @@ Dev ipa code
 |   +-- Search (project search/replace)
 |   +-- Source Control (placeholder)
 |   +-- Extensions (install, enable, disable, remove)
-|   +-- Build (project diagnostics)
+|   +-- Build (diagnostics, Analyze, Build, Build Log)
 |   +-- Settings (theme and autosave)
 +-- Editor Area (welcome tab, one tab per file)
 +-- Bottom Panel
 |   +-- Terminal (PowerShell and Command Prompt tabs)
 |   +-- Output (placeholder)
-|   +-- Build Log (placeholder)
+|   +-- Build Log (streaming build output)
 +-- Status Bar
 ```
 
-The Problems view remains in the Build sidebar page. The Output and Build Log
-tabs are read-only placeholders: the GUI does not execute builds or stream build
-logs in v0.10.
+The Build Log tab is functional in v0.11. The Output tab remains a read-only
+placeholder and does not host a separate artifact viewer.
 
 ## Extensions page
 
@@ -305,8 +331,11 @@ completion, settings persistence, diagnostics, editor behaviour, tabs,
 Explorer, Search, Problems, Settings, terminal shell discovery, terminal
 sessions, terminal tabs, the Bottom Panel, main-window integration, theme
 switching, autosave, the Extensions page, extension startup loading and
-close-time unload, and the missing-PySide6 error path. They do not prove that
-the GUI is visually complete or that it works on every Windows display setup.
+close-time unload, background analysis and build execution with a fake
+toolchain, build-log streaming, failure reporting, concurrent-run rejection, and
+the missing-PySide6 error path. They do not prove that the GUI is visually
+complete, that it works on every Windows display setup, or that a real iOS build
+succeeds.
 
 ## Design constraints
 
@@ -319,7 +348,7 @@ the GUI is visually complete or that it works on every Windows display setup.
 
 ## Not implemented
 
-- GUI build execution, build logs, and build output views
+- separate build-artifact and IPA output views
 - Source Control views
 - operating-system extension sandboxing, extension process isolation, signature
   verification, registry/URL installation, and automatic updates

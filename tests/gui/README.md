@@ -1,8 +1,8 @@
 # GUI Tests
 
 These tests cover the Phase 8 PySide6 GUI features, the Phase 9 integrated
-terminal, and the Phase 10 Extensions page. They run with Qt's offscreen
-platform so no interactive desktop is required:
+terminal, the Phase 10 Extensions page, and Phase 11 GUI build execution. They
+run with Qt's offscreen platform so no interactive desktop is required:
 
 ```powershell
 $env:QT_QPA_PLATFORM = "offscreen"
@@ -39,11 +39,14 @@ Coverage:
   incrementally, stop, and report missing executables.
 - Terminal tabs start in the project root, create unique titles, run commands,
   prefill `dsap`, close and stop their shells, and propagate theme changes.
-- The Bottom Panel exposes Terminal, Output, and Build Log tabs; Output and
-  Build Log remain explicit placeholders.
+- The Bottom Panel exposes Terminal, Output, and Build Log tabs; the Build Log
+  streams build events while Output remains an explicit placeholder.
 - Main-window integration covers open/edit/save, search result navigation,
   find/replace, autosave, theme persistence, terminal toggles, `dsap` actions,
-  and About text.
+  build-log streaming, close-during-build refusal, and About text.
+- The Build page runs shared analysis and build requests in a worker thread,
+  disables controls while running, rejects concurrent runs, refreshes
+  diagnostics from the finished report, and reports worker failures with hints.
 - The Extensions page lists installed extensions and permissions, enables and
   disables them, reports activation errors, installs ZIP archives, and removes
   extensions after confirmation.

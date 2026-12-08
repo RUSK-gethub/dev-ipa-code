@@ -1,11 +1,15 @@
 from __future__ import annotations
 
 import builtins
+import threading
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
 from dsap import __version__
+from dsap.build import BuildRequest, run_build
 from dsap.config import LoadedProject
+from dsap.sdk import AppleToolchainStatus
 from ide.app import application
 from ide.settings import GuiSettings, SettingsStore
 
@@ -13,8 +17,16 @@ pytest.importorskip("PySide6")
 
 from ide.app.activities import ACTIVITIES  # noqa: E402
 from ide.windows.main_window import MainWindow  # noqa: E402
-from PySide6.QtGui import QTextCursor  # noqa: E402
-from PySide6.QtWidgets import QApplication, QLabel  # noqa: E402
+from PySide6.QtGui import QCloseEvent, QTextCursor  # noqa: E402
+from PySide6.QtWidgets import QApplication, QLabel, QMessageBox  # noqa: E402
+
+MISSING_SDK = AppleToolchainStatus(
+    xcrun=None,
+    xcodebuild=None,
+    codesign=None,
+    sdkroot=None,
+    developer_dir=None,
+)
 
 
 def _store(tmp_path: Path) -> SettingsStore:
@@ -38,7 +50,7 @@ def test_main_window_composition_without_project(qapp, tmp_path, monkeypatch) ->
         assert window.sidebar.current_activity == "explorer"
         assert window.editor_area.count() == 1
         assert window.editor_area.tabText(0) == "Welcome"
-        assert "Phase 10 extension manager" in window.editor_area.welcome_text()
+        assert "Phase 11 GUI build execution" in window.editor_area.welcome_text()
         assert "No dsap.toml" in window.editor_area.welcome_text()
         assert window.status_bar.version_text == f"v{__version__}"
         assert window.status_bar.activity_text == "Explorer"
@@ -65,8 +77,8 @@ def test_activity_bar_switches_sidebar_and_status(qapp, tmp_path, monkeypatch) -
         assert window.status_bar.activity_text == "Build"
         build_description = window.sidebar.findChild(QLabel, "sidebarDescription_build")
         assert build_description is not None
-        assert "Project analysis" in build_description.text()
-        assert "not performed here" in build_description.text()
+        assert "shared build pipeline" in build_description.text()
+        assert "Signing is never performed" in build_description.text()
     finally:
         window.close()
 
@@ -259,12 +271,12 @@ def test_about_text_reports_implemented_scope_and_limits() -> None:
     text = application.about_text()
 
     assert __version__ in text
-    assert "Phase 10 extension manager" in text
+    assert "Phase 11 GUI build execution" in text
     assert "API-level permission checks" in text
     assert "syntax highlighting" in text
     assert "Not implemented" in text
     assert "operating-system extension sandboxing" in text
-    assert "GUI build execution" in text
+    assert "file/line compiler diagnostics" in text
     assert "code signing" in text
     assert "provisioning" in text
     assert "notarization" in text
@@ -442,3 +454,92 @@ def test_closing_the_window_stops_terminal_processes(qapp, tmp_path, monkeypatch
     window.close()
 
     assert stopped == [True]
+
+
+def _core_runner(adapter, requests: list[BuildRequest]):
+    def run(request: BuildRequest, *, on_event=None):
+        requests.append(request)
+        return run_build(
+            replace(request, adapters=(adapter,), sdk_status=MISSING_SDK),
+            on_event=on_event,
+        )
+
+    return run
+
+
+def test_build_menu_streams_analysis_into_the_build_log(
+    qapp, project_factory, adapter_factory, tmp_path
+) -> None:
+    project = project_factory(sources={"Sources/main.swift": "print(1)\n"})
+    requests: list[BuildRequest] = []
+    window = MainWindow(
+        project_root=project.root,
+        settings_store=_store(tmp_path),
+        build_runner=_core_runner(adapter_factory("swift", "swift"), requests),
+    )
+    try:
+        assert window.start_analysis() is True
+        worker = window.sidebar.problems._worker
+        assert worker is not None
+        assert worker.wait(10_000)
+        for _ in range(5):
+            qapp.processEvents()
+
+        assert len(requests) == 1
+        assert requests[0].project_root == project.root
+        assert requests[0].analyze_only is True
+        assert window.sidebar.problems.is_running is False
+        assert window.bottom_panel.isHidden() is False
+        assert window.bottom_panel.tabs.currentWidget() is window.bottom_panel.build_log
+        log = window.bottom_panel.build_log.toPlainText()
+        assert "=== Build analysis started ===" in log
+        assert "Starting build analysis" in log
+        assert "analysis-complete" in log
+    finally:
+        worker = window.sidebar.problems._worker
+        if worker is not None:
+            worker.wait(10_000)
+        for _ in range(5):
+            qapp.processEvents()
+        window.close()
+
+
+def test_close_event_is_refused_while_a_build_is_running(
+    qapp, project_factory, adapter_factory, tmp_path, monkeypatch
+) -> None:
+    project = project_factory(sources={"Sources/main.swift": "print(1)\n"})
+    adapter = adapter_factory("swift", "swift")
+    release = threading.Event()
+    started = threading.Event()
+
+    def blocking_runner(request: BuildRequest, *, on_event=None):
+        started.set()
+        assert release.wait(10)
+        return run_build(
+            replace(request, adapters=(adapter,), sdk_status=MISSING_SDK),
+            on_event=on_event,
+        )
+
+    window = MainWindow(
+        project_root=project.root,
+        settings_store=_store(tmp_path),
+        build_runner=blocking_runner,
+    )
+    monkeypatch.setattr(QMessageBox, "warning", lambda *args, **kwargs: None)
+    try:
+        assert window.start_build() is True
+        assert started.wait(10)
+
+        event = QCloseEvent()
+        window.closeEvent(event)
+
+        assert event.isAccepted() is False
+        assert window.status_bar.message_text == "A build is running"
+    finally:
+        release.set()
+        worker = window.sidebar.problems._worker
+        if worker is not None:
+            worker.wait(10_000)
+        for _ in range(5):
+            qapp.processEvents()
+        window.close()

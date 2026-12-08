@@ -130,11 +130,14 @@ and Status Bar pages. Outside a project, the window still opens and reports that
 no project was found. Double-click a file in the Explorer to edit it, use
 `Ctrl+F`/`Ctrl+H` for find/replace, and use the Search page for project-wide
 literal search. Press `Ctrl+Backtick` to open the integrated terminal, which
-starts PowerShell or Command Prompt in the project root. The Extensions page
-installs, enables, disables, and removes local extensions; extensions are
-disabled after installation and run in-process with explicit API permissions,
-not an OS sandbox. GUI build execution and Source Control views are not
-implemented. See [GUI guide](gui-guide.md),
+starts PowerShell or Command Prompt in the project root. Use the Build page (or
+`Ctrl+Shift+A` / `Ctrl+Shift+B`) to analyze or build through the same core API as
+the CLI; progress streams to the Build Log tab. The Extensions page installs,
+enables, disables, and removes local extensions; extensions are disabled after
+installation and run in-process with explicit API permissions, not an OS
+sandbox. Builds require the configured compiler, Apple-compatible linker driver,
+and iPhoneOS SDK, and produce an unsigned IPA without signing. Source Control
+views are not implemented. See [GUI guide](gui-guide.md),
 [Integrated Terminal Guide](terminal-guide.md), and
 [Extension Development](extension-development.md).
 
@@ -154,9 +157,9 @@ dsap gui --smoke-test
   implemented and returns exit code 3. `dsap extensions` is implemented for
   local directory and ZIP installation.
 - `dsap gui` provides the Phase 8 IDE features, the Phase 9 integrated terminal,
-  and the Phase 10 Extensions page. GUI build execution and Source Control views
-  are not implemented. Diagnostics are project-level and do not jump to source
-  lines.
+  the Phase 10 Extensions page, and Phase 11 GUI analysis and build execution.
+  Builds run on the shared core API and stream to the Build Log. Source Control
+  views and file/line diagnostics are not implemented.
 - Extension permission checks cover the `ExtensionContext` API only. An enabled
   extension runs in-process with the user's privileges; there is no OS sandbox,
   registry, signature verification, or automatic update.

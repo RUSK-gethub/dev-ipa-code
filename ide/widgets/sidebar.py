@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dsap.build import BuildRunner
 from dsap.config import LoadedProject
 from dsap.extensions import ExtensionManager
 from PySide6.QtWidgets import QLabel, QStackedWidget, QVBoxLayout, QWidget
@@ -27,6 +28,7 @@ class Sidebar(QWidget):
         *,
         settings: GuiSettings | None = None,
         extension_manager: ExtensionManager | None = None,
+        build_runner: BuildRunner | None = None,
     ) -> None:
         super().__init__(parent)
         self.setObjectName("sidebar")
@@ -42,7 +44,7 @@ class Sidebar(QWidget):
 
         self.explorer = ExplorerPage(self._stack)
         self.search_panel = SearchPanel(self._stack)
-        self.problems = ProblemsPanel(self._stack)
+        self.problems = ProblemsPanel(self._stack, build_runner=build_runner)
         self.settings_page = SettingsPage(settings, self._stack)
         self.extensions_page = ExtensionsPage(
             extension_manager or ExtensionManager(),

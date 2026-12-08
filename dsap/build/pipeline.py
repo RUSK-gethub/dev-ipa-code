@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any, Literal, TypeAlias
@@ -52,6 +52,22 @@ class StageResult:
 
     def to_dict(self) -> dict[str, str]:
         return {"name": self.name, "status": self.status, "message": self.message}
+
+
+BuildEventKind: TypeAlias = Literal["start", "status", "stage", "diagnostic", "finish"]
+
+
+@dataclass(frozen=True, slots=True)
+class BuildEvent:
+    """A Qt-free progress event emitted while a build is running."""
+
+    kind: BuildEventKind
+    message: str
+    stage: StageResult | None = None
+    diagnostic: BuildDiagnostic | None = None
+
+
+BuildEventSink: TypeAlias = Callable[[BuildEvent], None]
 
 
 @dataclass(frozen=True)
@@ -211,6 +227,7 @@ class BuildPipeline:
         adapters: Sequence[CompilerAdapter] | None = None,
         linker_adapters: Sequence[LinkerAdapter] | None = None,
         sdk_status: AppleToolchainStatus | None = None,
+        event_sink: BuildEventSink | None = None,
     ) -> None:
         self.project = project
         self.target_override = target_override
@@ -218,6 +235,19 @@ class BuildPipeline:
         self._adapters = tuple(adapters) if adapters is not None else get_adapters()
         self._linker_adapters = linker_adapters
         self._sdk_status = sdk_status
+        self._event_sink = event_sink
+
+    def _emit(
+        self,
+        kind: BuildEventKind,
+        message: str,
+        *,
+        stage: StageResult | None = None,
+        diagnostic: BuildDiagnostic | None = None,
+    ) -> None:
+        if self._event_sink is None:
+            return
+        self._event_sink(BuildEvent(kind=kind, message=message, stage=stage, diagnostic=diagnostic))
 
     def _compile_diagnostics(
         self,
@@ -253,6 +283,12 @@ class BuildPipeline:
         from dsap.linker import LinkerManager
         from dsap.packager import IpaPackager
 
+        mode_label = "build analysis" if analyze_only else "build"
+        self._emit(
+            "start",
+            f"Starting {mode_label} for {self.project.config.project.name} at {self.project.root}",
+        )
+        self._emit("status", "Analyzing project sources...")
         analysis = analyze_project(
             self.project,
             target_override=self.target_override,
@@ -265,28 +301,38 @@ class BuildPipeline:
         link_result: LinkResult | None = None
         ipa_plan: IpaPlan | None = None
         ipa_result: IpaResult | None = None
-        stages: list[StageResult] = [
-            StageResult(
-                name="analyze",
-                status=_status_for(analysis.diagnostics),
-                message=(
-                    f"{len(analysis.sources)} source file(s), "
-                    f"{len(analysis.headers)} header(s); "
-                    f"target iOS {analysis.target.version}, "
-                    f"{analysis.configuration}"
-                ),
-            )
-        ]
+        stages: list[StageResult] = []
 
-        detection = detect_languages(analysis, self._adapters)
-        stages.append(
-            StageResult(
-                name="detect",
-                status=_status_for(detection.diagnostics),
-                message=f"{len(detection.languages)} language(s) detected",
+        def record_stage(name: str, status: StageStatus, message: str) -> StageResult:
+            stage = StageResult(name=name, status=status, message=message)
+            stages.append(stage)
+            self._emit(
+                "stage",
+                f"{stage.name}: {stage.status} - {stage.message}",
+                stage=stage,
             )
+            return stage
+
+        record_stage(
+            "analyze",
+            _status_for(analysis.diagnostics),
+            (
+                f"{len(analysis.sources)} source file(s), "
+                f"{len(analysis.headers)} header(s); "
+                f"target iOS {analysis.target.version}, "
+                f"{analysis.configuration}"
+            ),
         )
 
+        self._emit("status", "Detecting source languages...")
+        detection = detect_languages(analysis, self._adapters)
+        record_stage(
+            "detect",
+            _status_for(detection.diagnostics),
+            f"{len(detection.languages)} language(s) detected",
+        )
+
+        self._emit("status", "Resolving compiler, SDK, and project dependencies...")
         sdk = self._sdk_status if self._sdk_status is not None else detect_apple_toolchain()
         dependencies = resolve_dependencies(
             analysis,
@@ -294,17 +340,16 @@ class BuildPipeline:
             self._adapters,
             sdk_status=sdk,
         )
-        stages.append(
-            StageResult(
-                name="resolve",
-                status=_status_for(dependencies.diagnostics),
-                message=(
-                    f"{len(dependencies.checks)} dependency check(s), "
-                    f"{len(dependencies.blockers)} blocker(s)"
-                ),
-            )
+        record_stage(
+            "resolve",
+            _status_for(dependencies.diagnostics),
+            (
+                f"{len(dependencies.checks)} dependency check(s), "
+                f"{len(dependencies.blockers)} blocker(s)"
+            ),
         )
 
+        self._emit("status", "Planning compiler dispatch...")
         dispatcher = CompilerDispatcher(
             analysis,
             detection,
@@ -314,12 +359,10 @@ class BuildPipeline:
         plans = dispatcher.plan()
         ready = sum(1 for plan in plans if plan.status == "ready")
         dispatch_status: StageStatus = "ok" if ready == len(plans) else "warning"
-        stages.append(
-            StageResult(
-                name="dispatch",
-                status=dispatch_status,
-                message=f"{len(plans)} dispatch plan(s), {ready} ready for compiler execution",
-            )
+        record_stage(
+            "dispatch",
+            dispatch_status,
+            f"{len(plans)} dispatch plan(s), {ready} ready for compiler execution",
         )
 
         diagnostics: list[BuildDiagnostic] = [
@@ -332,20 +375,16 @@ class BuildPipeline:
         compilations: tuple[CompilationResult, ...] = ()
 
         if analyze_only:
-            stages.append(
-                StageResult(
-                    name="compile",
-                    status="skipped",
-                    message="Analysis mode; compiler execution was not requested.",
-                )
+            record_stage(
+                "compile",
+                "skipped",
+                "Analysis mode; compiler execution was not requested.",
             )
         elif any(item.severity == "error" for item in diagnostics):
-            stages.append(
-                StageResult(
-                    name="compile",
-                    status="skipped",
-                    message="Blocked by analysis errors; compiler execution was not attempted.",
-                )
+            record_stage(
+                "compile",
+                "skipped",
+                "Blocked by analysis errors; compiler execution was not attempted.",
             )
         elif dependencies.blockers:
             labels = ", ".join(check.label for check in dependencies.blockers)
@@ -361,29 +400,40 @@ class BuildPipeline:
                     stage="compile",
                 )
             )
-            stages.append(
-                StageResult(
-                    name="compile",
-                    status="skipped",
-                    message="Blocked by missing compiler or SDK dependencies.",
-                )
+            record_stage(
+                "compile",
+                "skipped",
+                "Blocked by missing compiler or SDK dependencies.",
             )
         else:
-            compilations = dispatcher.execute(plans)
+            self._emit("status", f"Compiling {len(plans)} language plan(s)...")
+            compilations = dispatcher.execute(
+                plans,
+                on_plan=lambda plan: self._emit(
+                    "status",
+                    f"Compiling {plan.language}: {plan.source_count} source(s)"
+                    + ("" if plan.status == "ready" else f" ({plan.status})"),
+                ),
+            )
+            for compilation in compilations:
+                self._emit(
+                    "status",
+                    f"Compilation {compilation.language}: {compilation.status}"
+                    + (f" - {compilation.error}" if compilation.error else ""),
+                )
             compile_diagnostics = self._compile_diagnostics(compilations)
             diagnostics.extend(compile_diagnostics)
             if compilations and not compile_diagnostics:
-                stages.append(
-                    StageResult(
-                        name="compile",
-                        status="ok",
-                        message=(
-                            f"Compiled {sum(len(result.output_files) for result in compilations)} "
-                            f"object file(s) from {len(analysis.sources)} source file(s)."
-                        ),
-                    )
+                record_stage(
+                    "compile",
+                    "ok",
+                    (
+                        f"Compiled {sum(len(result.output_files) for result in compilations)} "
+                        f"object file(s) from {len(analysis.sources)} source file(s)."
+                    ),
                 )
 
+                self._emit("status", "Planning linker execution...")
                 link_manager = LinkerManager(
                     analysis,
                     adapters=self._linker_adapters,
@@ -393,75 +443,68 @@ class BuildPipeline:
                 diagnostics.extend(link_plan.diagnostics)
 
                 if link_plan.status == "ready":
+                    self._emit("status", "Linking executable...")
                     link_result = link_manager.execute(link_plan)
                     if link_result.succeeded:
-                        stages.append(
-                            StageResult(
-                                name="link",
-                                status="ok",
-                                message=(
-                                    f"Linked {link_plan.object_count} object file(s) into "
-                                    f"{link_result.output_path}."
-                                ),
-                            )
+                        record_stage(
+                            "link",
+                            "ok",
+                            (
+                                f"Linked {link_plan.object_count} object file(s) into "
+                                f"{link_result.output_path}."
+                            ),
                         )
                         bundle_plan = bundle_builder.plan(executable_path=link_result.output_path)
                         _extend_unique(diagnostics, bundle_plan.diagnostics)
                         if bundle_plan.status == "ready":
+                            self._emit("status", "Assembling app bundle...")
                             bundle_result = bundle_builder.assemble(bundle_plan)
                             diagnostics.extend(bundle_result.diagnostics)
                             if bundle_result.succeeded:
-                                stages.append(
-                                    StageResult(
-                                        name="bundle",
-                                        status="ok",
-                                        message=(
-                                            f"Assembled app bundle at "
-                                            f"{bundle_result.bundle_path} with "
-                                            f"{bundle_result.resource_count} resource(s)."
-                                        ),
-                                    )
+                                record_stage(
+                                    "bundle",
+                                    "ok",
+                                    (
+                                        f"Assembled app bundle at "
+                                        f"{bundle_result.bundle_path} with "
+                                        f"{bundle_result.resource_count} resource(s)."
+                                    ),
                                 )
                                 ipa_packager = IpaPackager(analysis)
                                 ipa_plan = ipa_packager.plan(bundle_result.bundle_path)
                                 _extend_unique(diagnostics, ipa_plan.diagnostics)
                                 if ipa_plan.status == "ready":
+                                    self._emit("status", "Packaging unsigned IPA...")
                                     ipa_result = ipa_packager.package(ipa_plan)
                                     _extend_unique(diagnostics, ipa_result.diagnostics)
                                     if ipa_result.succeeded:
-                                        stages.append(
-                                            StageResult(
-                                                name="package",
-                                                status="ok",
-                                                message=(
-                                                    f"Created unsigned IPA at "
-                                                    f"{ipa_result.ipa_path} with "
-                                                    f"{ipa_result.entry_count} entry(ies), "
-                                                    f"{ipa_result.size} B."
-                                                ),
-                                            )
+                                        record_stage(
+                                            "package",
+                                            "ok",
+                                            (
+                                                f"Created unsigned IPA at "
+                                                f"{ipa_result.ipa_path} with "
+                                                f"{ipa_result.entry_count} entry(ies), "
+                                                f"{ipa_result.size} B."
+                                            ),
                                         )
-                                        stages.append(
-                                            StageResult(
-                                                name="validate",
-                                                status="ok",
-                                                message=(
-                                                    "IPA structure validated. Code signing, "
-                                                    "provisioning, notarization, and device "
-                                                    "installation were not verified."
-                                                ),
-                                            )
+                                        record_stage(
+                                            "validate",
+                                            "ok",
+                                            (
+                                                "IPA structure validated. Code signing, "
+                                                "provisioning, notarization, and device "
+                                                "installation were not verified."
+                                            ),
                                         )
                                     else:
-                                        stages.append(
-                                            StageResult(
-                                                name="package",
-                                                status="error",
-                                                message=(
-                                                    "IPA packaging failed: "
-                                                    f"{ipa_result.error or 'unknown error'}"
-                                                ),
-                                            )
+                                        record_stage(
+                                            "package",
+                                            "error",
+                                            (
+                                                "IPA packaging failed: "
+                                                f"{ipa_result.error or 'unknown error'}"
+                                            ),
                                         )
                                         if (
                                             ipa_result.validation is not None
@@ -477,12 +520,10 @@ class BuildPipeline:
                                             validate_message = (
                                                 "No valid IPA was available for validation."
                                             )
-                                        stages.append(
-                                            StageResult(
-                                                name="validate",
-                                                status=validate_status,
-                                                message=validate_message,
-                                            )
+                                        record_stage(
+                                            "validate",
+                                            validate_status,
+                                            validate_message,
                                         )
                                         diagnostics.append(
                                             BuildDiagnostic(
@@ -501,33 +542,24 @@ class BuildPipeline:
                                             )
                                         )
                                 else:
-                                    stages.append(
-                                        StageResult(
-                                            name="package",
-                                            status="error",
-                                            message=(
-                                                "IPA packaging plan is blocked by validation "
-                                                "errors."
-                                            ),
-                                        )
+                                    record_stage(
+                                        "package",
+                                        "error",
+                                        ("IPA packaging plan is blocked by validation errors."),
                                     )
-                                    stages.append(
-                                        StageResult(
-                                            name="validate",
-                                            status="skipped",
-                                            message="No IPA was produced.",
-                                        )
+                                    record_stage(
+                                        "validate",
+                                        "skipped",
+                                        "No IPA was produced.",
                                     )
                             else:
-                                stages.append(
-                                    StageResult(
-                                        name="bundle",
-                                        status="error",
-                                        message=(
-                                            "App bundle assembly failed: "
-                                            f"{bundle_result.error or 'unknown error'}"
-                                        ),
-                                    )
+                                record_stage(
+                                    "bundle",
+                                    "error",
+                                    (
+                                        "App bundle assembly failed: "
+                                        f"{bundle_result.error or 'unknown error'}"
+                                    ),
                                 )
                                 diagnostics.append(
                                     BuildDiagnostic(
@@ -545,23 +577,16 @@ class BuildPipeline:
                                     )
                                 )
                         else:
-                            stages.append(
-                                StageResult(
-                                    name="bundle",
-                                    status="error",
-                                    message="App bundle plan is blocked by validation errors.",
-                                )
+                            record_stage(
+                                "bundle",
+                                "error",
+                                "App bundle plan is blocked by validation errors.",
                             )
                     else:
-                        stages.append(
-                            StageResult(
-                                name="link",
-                                status="error",
-                                message=(
-                                    "Linker execution failed: "
-                                    f"{link_result.error or 'unknown error'}"
-                                ),
-                            )
+                        record_stage(
+                            "link",
+                            "error",
+                            (f"Linker execution failed: {link_result.error or 'unknown error'}"),
                         )
                         detail = link_result.error or "Linker execution did not complete."
                         if link_result.stderr:
@@ -598,12 +623,10 @@ class BuildPipeline:
                             "Object compilation succeeded, but no linker process was "
                             "started. No executable or app bundle was produced."
                         )
-                    stages.append(
-                        StageResult(
-                            name="link",
-                            status=link_status,
-                            message=link_message,
-                        )
+                    record_stage(
+                        "link",
+                        link_status,
+                        link_message,
                     )
             else:
                 if not compilations:
@@ -616,15 +639,20 @@ class BuildPipeline:
                             stage="compile",
                         )
                     )
-                stages.append(
-                    StageResult(
-                        name="compile",
-                        status="error",
-                        message=f"{len(compile_diagnostics)} language compilation(s) failed.",
-                    )
+                record_stage(
+                    "compile",
+                    "error",
+                    f"{len(compile_diagnostics)} language compilation(s) failed.",
                 )
 
-        return BuildRun(
+        for diagnostic in diagnostics:
+            self._emit(
+                "diagnostic",
+                f"{diagnostic.severity.upper()} {diagnostic.code}: {diagnostic.message}",
+                diagnostic=diagnostic,
+            )
+
+        result = BuildRun(
             mode="analyze" if analyze_only else "build",
             analysis=analysis,
             detection=detection,
@@ -641,3 +669,11 @@ class BuildPipeline:
             ipa_plan=ipa_plan,
             ipa_result=ipa_result,
         )
+        self._emit(
+            "finish",
+            (
+                f"Build {result.mode} finished with outcome {result.outcome}: "
+                f"{len(result.errors)} error(s), {len(result.warnings)} warning(s)."
+            ),
+        )
+        return result

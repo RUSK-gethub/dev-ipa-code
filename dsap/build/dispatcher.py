@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -94,6 +94,8 @@ class CompilerDispatcher:
     def execute(
         self,
         plans: Sequence[DispatchPlan] | None = None,
+        *,
+        on_plan: Callable[[DispatchPlan], None] | None = None,
     ) -> tuple[CompilationResult, ...]:
         """Run each ready plan, capturing commands, output, and object files."""
 
@@ -106,6 +108,8 @@ class CompilerDispatcher:
         results: list[CompilationResult] = []
 
         for plan in selected:
+            if on_plan is not None:
+                on_plan(plan)
             sources = tuple(
                 source.path for source in self.analysis.sources if source.language == plan.language
             )

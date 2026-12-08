@@ -1,8 +1,9 @@
 # IDE
 
-The PySide6 GUI is implemented in v0.10.0 with the Phase 8 IDE features, the
-Phase 9 integrated terminal, and the Phase 10 Extensions page. It is a focused
-editor for Dev ipa code projects, not a complete IDE.
+The PySide6 GUI is implemented in v0.11.0 with the Phase 8 IDE features, the
+Phase 9 integrated terminal, the Phase 10 Extensions page, and Phase 11 GUI
+build execution. It is a focused editor for Dev ipa code projects, not a
+complete IDE.
 
 Implemented modules:
 
@@ -14,6 +15,7 @@ ide/
     search.py             # literal project search and replace
     settings.py           # theme/autosave settings persistence
     diagnostics.py        # shared-analyzer diagnostics for the Problems view
+    build_worker.py       # QThread wrapper around the shared build service
     app/
         activities.py      # Activity Bar definitions
         application.py     # Qt application bootstrap and smoke test
@@ -26,13 +28,13 @@ ide/
         shells.py          # Qt-free shell discovery and PATH setup
         session.py         # QProcess-backed shell session
     windows/
-        main_window.py     # MainWindow, menus, shortcuts, project loading
+        main_window.py     # MainWindow, menus, shortcuts, project loading, builds
     widgets/
         activity_bar.py
         sidebar.py
         explorer.py        # project file tree
         search_panel.py    # project-wide search/replace
-        problems_panel.py  # project diagnostics
+        problems_panel.py  # diagnostics, Analyze/Build, build-log events
         settings_page.py   # theme and autosave settings
         editor_area.py     # multi-tab editor
         terminal_panel.py  # tabbed PowerShell/cmd terminal
@@ -46,15 +48,16 @@ ide/
 The implemented scope is code editing with syntax highlighting and line numbers,
 multiple tabs, a project file tree, literal search/replace, word completion,
 project diagnostics, save/autosave settings, keyboard shortcuts, theme
-switching, an integrated terminal with PowerShell and Command Prompt tabs, and
-an Extensions page that installs, enables, disables, and removes local
-extensions. GUI build execution, signing, provisioning, notarization, App Store
-validation, and device installation are not implemented.
+switching, an integrated terminal with PowerShell and Command Prompt tabs, an
+Extensions page that installs, enables, disables, and removes local extensions,
+and analysis/build execution on the shared core API with streaming Build Log
+output. Code signing, provisioning, notarization, App Store validation, device
+installation, and a separate build-artifact view are not implemented.
 
 The GUI must reuse the shared core services in `dsap/` for configuration,
-hashing, diagnostics, extension management, and eventually build execution. Do
-not duplicate build or extension-management logic in the GUI. Diagnostics
-currently reuse `dsap.build.analyzer.analyze_project` and are project-level
+hashing, diagnostics, extension management, and build execution. Do not
+duplicate build or extension-management logic in the GUI. `ProblemsPanel` calls
+`dsap.build.run_build` through `BuildWorker`; diagnostics remain project-level
 because `BuildDiagnostic` has no file/line fields. The Extensions page uses
 `dsap.extensions.ExtensionManager`; the terminal launches the tested `dsap` CLI
 in a real shell rather than reimplementing CLI commands.

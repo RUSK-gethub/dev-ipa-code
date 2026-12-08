@@ -7,11 +7,11 @@ import argparse
 from dsap.build import (
     LANGUAGE_ORDER,
     BuildDiagnostic,
-    BuildPipeline,
+    BuildRequest,
     BuildRun,
     CompilationResult,
+    run_build,
 )
-from dsap.config import load_project
 from dsap.core.console import Console
 from dsap.core.exit_codes import ExitCode
 from dsap.core.fs import format_size
@@ -357,13 +357,13 @@ def _exit_code(run: BuildRun) -> int:
 
 
 def run(args: argparse.Namespace, console: Console) -> int:
-    project = load_project()
-    pipeline = BuildPipeline(
-        project,
-        target_override=args.target,
-        configuration_override=args.configuration,
+    report = run_build(
+        BuildRequest(
+            analyze_only=bool(args.analyze),
+            target=args.target,
+            configuration=args.configuration,
+        )
     )
-    report = pipeline.run(analyze_only=bool(args.analyze))
 
     if args.json:
         console.json(report.to_dict())

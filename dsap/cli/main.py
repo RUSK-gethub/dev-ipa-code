@@ -332,9 +332,10 @@ def build_parser() -> argparse.ArgumentParser:
         help="launch the PySide6 GUI (requires the gui extra)",
         description=(
             "Launch the PySide6 GUI. It provides a main window, Activity Bar, "
-            "Sidebar, Editor Area, Bottom Panel, integrated terminal, and extension "
-            "management. GUI build execution, signing, provisioning, notarization, "
-            "and device installation are not implemented."
+            "Sidebar, Editor Area, Bottom Panel, integrated terminal, extension "
+            "management, and shared analysis/build execution with streaming build "
+            "logs. Signing, provisioning, notarization, and device installation "
+            "are not implemented."
         ),
     )
     gui_parser.add_argument(

@@ -1,6 +1,6 @@
 # Roadmap
 
-Status reflects the local v0.10 implementation. Public source release and release
+Status reflects the local v0.11 implementation. Public source release and release
 artifacts are still pending.
 
 | Phase | Scope | Status |
@@ -13,10 +13,10 @@ artifacts are still pending.
 | 5 | IPA packaging, validation, build report | unsigned IPA packaging and structural validation implemented and tested with fake artifacts; no real Apple toolchain on this machine |
 | 6 | Hash system: SHA-1, SHA-256, file verification, release checksums | done locally in v0.6; release publishing and CI checksum generation pending |
 | 7 | GUI foundation (PySide6) | main window, Activity Bar, Sidebar, Editor Area, and Status Bar implemented and headless-tested in v0.7 |
-| 8 | IDE features | code editing, tabs, file tree, search/replace, completion, project diagnostics, autosave, shortcuts, and theme switching implemented and tested in v0.8; file/line compiler diagnostics and GUI build execution pending |
-| 9 | Integrated terminal | PowerShell 7, Windows PowerShell, and `cmd.exe` tabs, project-root working directories, command history, and `dsap` CLI shortcuts implemented and tested in v0.9; GUI build execution pending |
+| 8 | IDE features | code editing, tabs, file tree, search/replace, completion, project diagnostics, autosave, shortcuts, and theme switching implemented and tested in v0.8; file/line compiler diagnostics pending; GUI build execution added in v0.11 |
+| 9 | Integrated terminal | PowerShell 7, Windows PowerShell, and `cmd.exe` tabs, project-root working directories, command history, and `dsap` CLI shortcuts implemented and tested in v0.9; GUI build execution added in v0.11 |
 | 10 | Extension system | manifest validation, loader, API permission guards, CLI commands, and GUI manager implemented and tested in v0.10; no OS sandbox, registry, signature verification, or auto-update |
-| 11 | Licensing system and `dsap licenses` | notices manual; command not implemented |
+| 11 | GUI build execution (user-directed iteration; the master specification's licensing scope is deferred) | shared `run_build` service, background GUI worker, and streaming Build Log implemented and tested in v0.11 with fake toolchains; licensing command remains unimplemented |
 | 12 | GitHub integration, CI, releases, docs | CI and docs added; no release published |
 | 13 | Windows installer and portable build | not started |
 | 14 | Stable 1.0 | not started |
@@ -350,12 +350,50 @@ Deliberately not implemented:
 - code signing, provisioning, notarization, App Store validation, and device
   installation
 
+## v0.11.0 scope
+
+Implemented and tested:
+
+- Qt-free `BuildRequest` / `run_build` service in `dsap/build/session.py`, shared
+  by the CLI build command and the GUI
+- `BuildPipeline` progress events for start, status, stage, diagnostic, and finish
+  messages, including per-language compile starts
+- GUI Build page Analyze and Build actions that run the shared service in a
+  background `QThread`
+- streaming Build Log output with stage results, diagnostics and hints, and
+  final outcomes
+- diagnostics tree refresh from the finished `BuildRun`
+- failure reporting for project-loading and pipeline errors without crashing Qt
+- one active build at a time; controls disable while running and window close is
+  refused until the worker finishes
+- Build menu actions for Analyze, Build, and Show Build Log, with `Ctrl+Shift+A`
+  and `Ctrl+Shift+B`
+- unit, session, GUI worker, CLI regression, and failure-path tests
+- documentation for the shared build service and GUI build workflow
+
+Verified with:
+
+- the full CLI/build/hash/GUI test suite
+- offscreen GUI tests with `QT_QPA_PLATFORM=offscreen`
+- Ruff formatting/lint, mypy, package build, license ledger, and
+  `dsap gui --smoke-test`
+
+Deliberately not implemented:
+
+- code signing, provisioning, entitlements, notarization, App Store validation,
+  and device installation
+- a separate build-artifact or IPA output view
+- file/line compiler diagnostics and editor error markers
+- cancellation of an in-flight compiler or linker process from the GUI
+- real iOS compilation, signing, or installation verification on this machine
+- licensing inventory commands and release checks
+- Source Control views
+
 ## Next milestones
 
-### v0.11+ candidates
+### v0.12+ candidates
 
 - licensing inventory commands and release checks
-- GUI build execution on the shared core API with streaming build logs
 - signing and provisioning research that does not bypass Apple controls
 - CI release pipeline and installer experiments
 - extension process isolation or a restricted API host, if demand justifies the

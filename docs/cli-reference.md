@@ -191,8 +191,9 @@ Launches the PySide6 GUI. PySide6 is an optional dependency; install it with
 `pip install -e ".[gui]"`. The GUI provides a main window, Activity Bar, Sidebar,
 multi-tab code editor, project file tree, literal search/replace, word
 completion, project diagnostics, settings, dark/light themes, a Bottom Panel, an
-integrated terminal with PowerShell and Command Prompt tabs, and an Extensions
-page that shares the `dsap.extensions` core. GUI build execution and Source
+integrated terminal with PowerShell and Command Prompt tabs, an Extensions page
+that shares the `dsap.extensions` core, and analysis/build execution that shares
+`dsap.build.run_build` with the CLI and streams progress to the Build Log. Source
 Control views are not implemented.
 
 Options:
@@ -249,7 +250,7 @@ Extensions run in the same Python process. Permission checks cover the
 [Extension Development](extension-development.md) and
 [Extension Security](extension-security.md).
 
-## Not implemented in v0.10.0
+## Not implemented in v0.11.0
 
 The following commands parse arguments but return exit code 3 with a clear
 message:

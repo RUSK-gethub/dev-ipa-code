@@ -4,6 +4,57 @@ All notable changes to Dev ipa code are documented here.
 
 The project uses `MAJOR.MINOR.PATCH` semantic versioning.
 
+## [0.11.0] - 2026-12-09
+
+### Added
+
+- Phase 11 GUI build execution on the shared Qt-free build core:
+  - `dsap/build/session.py` with `BuildRequest`, `BuildRunner`, and `run_build`
+    for project loading and pipeline construction
+  - `BuildPipeline` progress events (`start`, `status`, `stage`, `diagnostic`,
+    `finish`) and per-language compile-start reporting in
+    `CompilerDispatcher.execute`
+  - `ide/build_worker.py`, a `QThread` wrapper that forwards events, successful
+    `BuildRun` reports, and user-facing `DsapError` failures
+  - Build page **Analyze** and **Build** actions, a diagnostics refresh, and a
+    Build Log shortcut
+  - streaming Build Log output for stages, diagnostics and hints, and final
+    outcomes
+  - Build menu actions with `Ctrl+Shift+A` for analysis and `Ctrl+Shift+B` for
+    builds
+  - one-active-run enforcement, disabled controls while running, and refusal to
+    close the window until the worker finishes
+- Unit tests for build events, the shared session service, and failure paths;
+  GUI tests for background analysis, blocked builds, worker failures, concurrent
+  runs, log streaming, and close-time refusal.
+
+### Changed
+
+- `dsap build` now calls `dsap.build.run_build` instead of constructing
+  `BuildPipeline` in the CLI command. CLI output and exit codes are unchanged.
+- GUI welcome, About, Settings, Activity, and Build-page text describe Phase 11
+  and no longer claim that GUI build execution or build logs are unimplemented.
+- Bottom Panel Build Log is functional; the Output tab remains a placeholder.
+- Version bumped to `0.11.0`.
+- Architecture, build-system, GUI, getting-started, roadmap, IDE, and test
+  documentation describe the shared build service and its limits.
+
+### Not implemented
+
+- code signing, provisioning, entitlements, notarization, App Store validation,
+  and device installation
+- a separate build-artifact or IPA output view
+- file/line compiler diagnostics and editor error markers
+- cancellation of an in-flight compiler or linker process from the GUI
+- real iOS compilation, signing, or installation verification on this machine
+- licensing inventory commands and release checks
+- Source Control views
+
+The GUI uses the same build core as the CLI, but builds still require the
+declared compiler, an Apple-compatible linker driver, and an iPhoneOS SDK. A
+successful run produces an unsigned IPA; it is not installable without Apple
+signing and provisioning.
+
 ## [0.10.0] - 2026-12-07
 
 ### Added
