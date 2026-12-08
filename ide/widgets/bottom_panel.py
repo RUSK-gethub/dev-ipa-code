@@ -21,7 +21,7 @@ from PySide6.QtWidgets import (
 from ide.widgets.terminal_panel import TerminalPanel
 
 _OUTPUT_PLACEHOLDER = """\
-The Output tab does not host a separate artifact viewer in v0.11.
+The Output tab does not host a separate artifact viewer in v0.12.
 
 Build progress and results are written to the Build Log tab. Use the integrated
 terminal or the CLI for inspection and hashing:

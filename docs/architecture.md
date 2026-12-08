@@ -1,12 +1,13 @@
 # Architecture
 
-## Scope of v0.11
+## Scope of v0.12
 
-v0.11 is a Windows CLI with build analysis, compilation, link planning and
+v0.12 is a Windows CLI with build analysis, compilation, link planning and
 execution, app-bundle assembly, unsigned IPA packaging, and structural IPA
 validation, plus a PySide6 GUI with Phase 8 IDE features, a Phase 9 integrated
-terminal, a Phase 10 extension manager, and Phase 11 GUI build execution. It
-implements:
+terminal, a Phase 10 extension manager, and Phase 11 GUI build execution. Phase
+12 adds GitHub link checks, release checksum automation, CI hardening, and
+release documentation. It implements:
 
 - project scaffolding (`init`)
 - validated `dsap.toml` loading
@@ -96,7 +97,7 @@ window refuses to close while it runs.
 
 ## Package map
 
-| Path | Responsibility | v0.11 status |
+| Path | Responsibility | v0.12 status |
 |---|---|---|
 | `dsap/cli/main.py` | parser, dispatch, logging, error boundary | implemented |
 | `dsap/cli/commands/` | command handlers | init/doctor/clean/build/inspect/hash/languages/report/credits/gui/extensions implemented; licenses is an honest stub |
@@ -117,6 +118,7 @@ window refuses to close while it runs.
 | `dsap/licenses/` | license inventory | placeholder |
 | `dsap/extensions/` | extension manifest, state, loader, manager, archive extraction, permission-guarded context API | implemented for API version 1; in-process, no OS sandbox |
 | `extensions/` | sample and documentation extensions | `example-hello` sample |
+| `scripts/` | CI and release helpers | license ledger, GitHub link check, and release checksum generation/verification |
 
 ## Build flow
 
@@ -179,6 +181,21 @@ The CLI, GUI, and future installer read this value instead of duplicating it.
 
 The hash engine reads files in 1 MiB chunks by default and never loads a whole
 IPA into memory. Tests exercise a tiny chunk size to prove the streaming path.
+
+### GitHub links and release checksums
+
+Canonical GitHub URLs live in `dsap/__init__.py` and are repeated only where
+package metadata requires them. `scripts/check_github_links.py` compares the
+metadata, `pyproject.toml`, key documentation files, and scanned docs for
+non-canonical project URLs. It is an offline consistency check, not a live
+availability probe.
+
+`scripts/generate_release_checksums.py` reuses the streaming `dsap.hash` core and
+the atomic manifest writer. CI generates and verifies a SHA-256
+`dist/checksums.txt` for the sdist and wheel. A tag-triggered workflow builds the
+same assets and creates a draft GitHub Release; a human must verify and publish
+it. Checksums prove integrity only, not publisher identity or code-signature
+validity.
 
 ### GUI and editor
 

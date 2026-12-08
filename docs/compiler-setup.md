@@ -1,6 +1,6 @@
 # Compiler Setup
 
-## What v0.11 can do
+## What v0.12 can do
 
 `dsap build` can invoke C, C++, Objective-C, Swift, and Rust compilers to
 produce iOS-target object files when both the compiler and an iPhoneOS SDK are
@@ -8,6 +8,9 @@ available. When an Apple-compatible linker driver is also available, it can
 link an executable, assemble an unsigned `.app` directory, and package a
 structurally validated unsigned IPA. It does not sign, provision, notarize, or
 install the IPA.
+
+Phase 12 adds no compiler or toolchain changes; it adds release checksum and
+GitHub documentation work around the same build path.
 
 Compilation requires:
 

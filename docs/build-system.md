@@ -1,6 +1,6 @@
 # Build System
 
-## Status: unsigned IPA packaging and GUI build execution (v0.11.0)
+## Status: unsigned IPA packaging and GUI build execution (v0.12.0)
 
 `dsap build` implements the Phase 2 analysis pipeline, the Phase 3
 compile-only execution path, the Phase 4 linker and app-bundle stages, and the
@@ -29,6 +29,9 @@ It does **not** sign the IPA, create a provisioning profile, add entitlements,
 notarize it, validate it for App Store submission, or install it on a device.
 A successful run produces an unsigned, structurally valid IPA, not an
 installable app.
+
+Phase 12 does not change the build pipeline. It adds GitHub link checks, release
+checksum generation, and release documentation around the existing build output.
 
 ```powershell
 dsap build --analyze

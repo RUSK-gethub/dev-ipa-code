@@ -9,7 +9,11 @@ from dsap.core.console import Console
 from dsap.core.errors import NotImplementedFeatureError
 
 _FEATURES: dict[str, tuple[str, str, str]] = {
-    "licenses": ("License scanning and reporting", "Phase 11", "docs/licensing.md"),
+    "licenses": (
+        "License scanning and reporting",
+        "a future phase (deferred from the Phase 11 iteration)",
+        "docs/licensing.md",
+    ),
 }
 
 

@@ -1,11 +1,12 @@
 # Supported Languages
 
-## v0.11 status
+## v0.12 status
 
-v0.11 keeps the unsigned IPA pipeline, Phase 8 IDE features, the Phase 9
-integrated terminal, the Phase 10 extension manager, and adds GUI analysis and
-build execution on the shared core API. If a compatible compiler and iPhoneOS
-SDK are configured, `dsap build` produces object files.
+v0.12 keeps the unsigned IPA pipeline, Phase 8 IDE features, the Phase 9
+integrated terminal, the Phase 10 extension manager, and Phase 11 GUI analysis
+and build execution on the shared core API. Phase 12 adds no language or
+toolchain changes. If a compatible compiler and iPhoneOS SDK are configured,
+`dsap build` produces object files.
 If an Apple-compatible linker driver is also available, it links an executable,
 assembles an unsigned `.app` directory, and packages a structurally validated
 unsigned IPA. It does not sign, provision, notarize, or install an app.

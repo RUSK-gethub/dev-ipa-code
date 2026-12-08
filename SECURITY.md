@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-The `0.1.x` development line is the only line currently receiving security
+The `0.12.x` development line is the only line currently receiving security
 attention. No release artifacts are published yet.
 
 ## Reporting a vulnerability
@@ -25,7 +25,7 @@ Relevant areas include:
 - external-process invocation and argument handling
 - extension loading, permission checks, and archive extraction
 - handling of untrusted IPA archives (planned)
-- release checksum generation and distribution (planned)
+- release checksum generation, draft release automation, and CI artifact handling
 
 ## Boundaries
 
@@ -39,6 +39,9 @@ Relevant areas include:
   claimed to make untrusted code safe.
 - The project does not promise that an IPA produced on Windows is installable or
   executable on a normal iPhone.
+- The draft release workflow runs in GitHub Actions with repository write
+  permission only to create the draft. A human must review and publish it. No
+  signing keys or Apple credentials belong in the repository or workflow logs.
 
 ## Handling secrets
 

@@ -10,6 +10,7 @@ permissions:
 jobs:
   test:
     runs-on: windows-latest
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -42,6 +43,9 @@ jobs:
       - name: Check license ledger
         run: python scripts/check_license_ledger.py
 
+      - name: Check GitHub links
+        run: python scripts/check_github_links.py
+
       - name: Run tests
         env:
           QT_QPA_PLATFORM: offscreen
@@ -49,6 +53,12 @@ jobs:
 
       - name: Build package
         run: python -m build
+
+      - name: Generate release checksums
+        run: python scripts/generate_release_checksums.py dist --output dist/checksums.txt
+
+      - name: Verify release checksums
+        run: python scripts/generate_release_checksums.py dist --output dist/checksums.txt --verify
 
       - name: Smoke-test CLI
         shell: pwsh
@@ -61,7 +71,7 @@ jobs:
           dsap doctor --json
           dsap gui --smoke-test
 
-      - name: Upload build artifacts
+      - name: Upload packages and checksums
         uses: actions/upload-artifact@v4
         with:
           name: dev-ipa-code-${{ matrix.python-version }}

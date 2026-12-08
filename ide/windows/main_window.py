@@ -1,4 +1,4 @@
-"""Main window for the Phase 11 GUI."""
+"""Main window for the Dev ipa code GUI."""
 
 from __future__ import annotations
 
@@ -42,7 +42,8 @@ from ide.widgets.terminal_panel import TerminalWidget
 _WELCOME_HEADER = """\
 Welcome to {project} {version}
 
-This release adds Phase 11 GUI build execution on the shared core API.
+This release adds GitHub integration, release checksum automation, and
+repository documentation. The Phase 11 GUI build workflow is unchanged.
 
 Implemented:
   - code editing with syntax highlighting and line numbers
@@ -52,6 +53,7 @@ Implemented:
   - word-based completion (Ctrl+Space)
   - project diagnostics and shared build execution in the Build page
   - streaming Build Log output for analysis and builds
+  - repository link checks and SHA-256 checksum generation for releases
   - save/autosave settings, keyboard shortcuts, and theme switching
   - integrated terminal tabs for PowerShell and Command Prompt
   - extension install, enable, disable, and removal from the sidebar
@@ -72,7 +74,7 @@ installable app.
 
 
 class MainWindow(QMainWindow):
-    """Top-level GUI window with the Phase 11 layout, terminal, extensions, and builds."""
+    """Top-level GUI window with the Phase 8-11 layout, terminal, extensions, and builds."""
 
     def __init__(
         self,

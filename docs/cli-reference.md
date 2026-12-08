@@ -156,6 +156,11 @@ dsap hash .\dist\MyApp.ipa --checksums .\dist\checksums.txt --base-dir .\dist
 The manifest is written atomically and is skipped if any requested file cannot
 be hashed. SHA-256 is used by default; SHA-1 requires `--algorithm sha1`.
 
+For release directories, `scripts/generate_release_checksums.py` wraps the same
+streaming hash core to discover `dist/`, write `dist/checksums.txt`, and verify
+an existing manifest with `--verify`. It is a repository script, not a `dsap`
+subcommand. See [GitHub integration](github-integration.md).
+
 `--json` emits an array with `file`, `size_bytes`, `hashes`,
 `duration_seconds`, and `status` for each file.
 
@@ -250,7 +255,7 @@ Extensions run in the same Python process. Permission checks cover the
 [Extension Development](extension-development.md) and
 [Extension Security](extension-security.md).
 
-## Not implemented in v0.11.0
+## Not implemented in v0.12.0
 
 The following commands parse arguments but return exit code 3 with a clear
 message:

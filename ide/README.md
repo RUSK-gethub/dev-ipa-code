@@ -1,9 +1,10 @@
 # IDE
 
-The PySide6 GUI is implemented in v0.11.0 with the Phase 8 IDE features, the
+The PySide6 GUI is implemented in v0.12.0 with the Phase 8 IDE features, the
 Phase 9 integrated terminal, the Phase 10 Extensions page, and Phase 11 GUI
-build execution. It is a focused editor for Dev ipa code projects, not a
-complete IDE.
+build execution. Phase 12 adds no GUI controls; it adds GitHub link checks,
+release checksum automation, and release documentation. It is a focused editor
+for Dev ipa code projects, not a complete IDE.
 
 Implemented modules:
 

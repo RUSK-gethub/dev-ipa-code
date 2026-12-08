@@ -8,15 +8,15 @@
 - Optional: C/C++/Objective-C/Swift/Rust compilers and an iPhoneOS SDK for
   object compilation and linking
 
-v0.10 can analyze projects without an Apple SDK. Compilation requires a
+v0.12 can analyze projects without an Apple SDK. Compilation requires a
 compatible compiler and iPhoneOS SDK. Linking additionally requires an
 Apple-compatible linker driver. Once an app bundle exists, unsigned IPA
 packaging and structural validation run on Windows. The PySide6 GUI can be
 launched with `dsap gui` and provides an editable multi-tab editor, file tree,
 search/replace, completion, project diagnostics, themes, an integrated terminal,
-and an extension manager. It is still not a complete IDE. Code signing,
-provisioning, notarization, and device installation still require
-Apple-compatible tooling and are not implemented.
+an extension manager, and background analysis/build execution. It is still not a
+complete IDE. Code signing, provisioning, notarization, and device installation
+still require Apple-compatible tooling and are not implemented.
 
 ## Install from source
 
@@ -29,7 +29,9 @@ py -3.11 -m venv .venv
 ```
 
 The `gui` extra installs PySide6. Omit it if you only need the CLI; the GUI then
-exits with an install hint. No installer or portable release is published yet.
+exits with an install hint. No installer, portable release, or public GitHub
+Release is published yet. The canonical repository and release policy are
+documented in [GitHub integration](github-integration.md).
 
 ## Create a project
 
@@ -158,12 +160,17 @@ dsap gui --smoke-test
   local directory and ZIP installation.
 - `dsap gui` provides the Phase 8 IDE features, the Phase 9 integrated terminal,
   the Phase 10 Extensions page, and Phase 11 GUI analysis and build execution.
-  Builds run on the shared core API and stream to the Build Log. Source Control
-  views and file/line diagnostics are not implemented.
+  Phase 12 adds GitHub link checks, release checksum automation, and release
+  documentation, not new GUI controls. Builds run on the shared core API and
+  stream to the Build Log. Source Control views and file/line diagnostics are not
+  implemented.
 - Extension permission checks cover the `ExtensionContext` API only. An enabled
   extension runs in-process with the user's privileges; there is no OS sandbox,
   registry, signature verification, or automatic update.
 - Code signing, provisioning profiles, entitlements, notarization, App Store
-  validation, device installation, and the installer are not implemented.
+  validation, device installation, and the Windows installer are not implemented.
+- No public GitHub Release, tag, package-registry entry, or signed release asset
+  is published. A tag-triggered workflow creates a draft release that a human
+  must review.
 - A structurally valid unsigned IPA is not installable on a normal iPhone with
   Windows alone. Apple tooling and signing requirements still apply.

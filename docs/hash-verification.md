@@ -161,16 +161,26 @@ when available.
 
 ## Release integration
 
-The repository now supports local `checksums.txt` generation for release
-artifacts. Publishing those artifacts, generating them automatically in CI, and
-signing the release remain separate, unimplemented steps:
+CI generates and verifies a SHA-256 `checksums.txt` for the built sdist and
+wheel. The tag-triggered workflow attaches those files to a **draft** GitHub
+Release; a human must review and publish it. The Windows installer and portable
+archive remain Phase 13 work.
 
-```text
-release/
-    Dev-ipa-code-Setup.exe
-    Dev-ipa-code-Portable.zip
-    checksums.txt
+The release helper uses the same streaming hash core and atomic writer as
+`dsap hash`:
+
+```powershell
+python -m build
+python scripts/generate_release_checksums.py dist
+python scripts/generate_release_checksums.py dist --verify
 ```
 
+The default output is `dist/checksums.txt`. Manifest names are relative to the
+common artifact directory, normally `dist/`. To hash explicit files outside that
+directory, pass `--base-dir DIR` or let the helper choose the common parent.
+Verification rejects absolute paths, `..` traversal, missing files, malformed
+manifests, and digest mismatches.
+
 `checksums.txt` records SHA-256 by default. SHA-1 can be written separately for
-compatibility where needed; it is not a substitute for SHA-256.
+compatibility where needed; it is not a substitute for SHA-256. A matching hash
+proves integrity only, not publisher identity or code-signature validity.

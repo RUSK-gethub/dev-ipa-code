@@ -4,6 +4,58 @@ All notable changes to Dev ipa code are documented here.
 
 The project uses `MAJOR.MINOR.PATCH` semantic versioning.
 
+## [0.12.0] - 2026-12-09
+
+### Added
+
+- Phase 12 GitHub integration and release checksum automation:
+  - `scripts/check_github_links.py`, an offline check for canonical repository
+    metadata, `pyproject.toml` URLs, key documentation links, and non-canonical
+    project URLs in the scanned documentation tree
+  - `scripts/generate_release_checksums.py`, which discovers release artifacts,
+    reuses the streaming `dsap.hash` core, writes an atomic SHA-256
+    `checksums.txt`, and verifies existing manifests with missing-file,
+    traversal, malformed-line, and digest-mismatch checks
+  - CI steps for GitHub link consistency and release checksum generation and
+    verification on Windows for Python 3.11, 3.12, and 3.13
+  - `.github/workflows/release.yml`, a tag-triggered workflow that verifies the
+    tag against `dsap.__version__`, builds the package, checksums it, smoke-tests
+    the built wheel, and creates a **draft** GitHub Release
+  - [GitHub integration](docs/github-integration.md) documentation with canonical
+    URLs, repository description, publication state, CI scope, release steps, and
+    limits
+- Unit tests for checksum generation, verification, traversal rejection, and
+  GitHub link consistency.
+
+### Changed
+
+- Version bumped to `0.12.0`.
+- The public repository state was verified on 2026-12-09: the repository is
+  public, its description matches the canonical text, and it listed only
+  `README.md` and `LICENSE` with no tags or releases. Local development commits
+  remain unpublished.
+- CI now runs the GitHub link check and uploads `dist/` with `checksums.txt`.
+- Documentation status, installation, roadmap, hash, GUI, language, compiler,
+  terminal, licensing, security, and contribution pages describe v0.12 and the
+  release automation.
+- GUI About and welcome text report the Phase 12 GitHub/release scope while the
+  Phase 11 build workflow remains unchanged.
+- The `dsap licenses` placeholder now says it is deferred to a future phase
+  instead of claiming Phase 11.
+
+### Not implemented
+
+- pushing a tag or publishing a GitHub Release; local commits remain unpushed
+- executing the draft release workflow on GitHub during this local phase
+- a GitHub API client inside `dsap` for issues, pull requests, tags, or releases
+- the Windows installer and portable archive (Phase 13)
+- signed release assets, notarization, and App Store validation
+- code signing, provisioning, device installation, and licensing inventory
+  commands
+
+The release workflow creates a draft only. A human must review the assets,
+verify `checksums.txt` through a trusted channel, and publish the release.
+
 ## [0.11.0] - 2026-12-09
 
 ### Added

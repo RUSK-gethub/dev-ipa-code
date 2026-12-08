@@ -1,8 +1,9 @@
 # Installation
 
-## v0.11: source installation
+## v0.12: source installation
 
-No Windows installer or portable release is published yet.
+No Windows installer, portable release, or public GitHub Release is published
+yet.
 
 ```powershell
 git clone https://github.com/RUSK-gethub/dev-ipa-code.git
@@ -59,4 +60,11 @@ Phase 13 plans:
 - `checksums.txt`
 - installer validation for clean install, upgrade, uninstall, PATH, CLI, and GUI
 
-None of these artifacts exist yet. Do not link to placeholder releases.
+None of these installer artifacts exist yet. Do not link to placeholder
+releases.
+
+For the Python package itself, v0.12 adds CI checksum generation and a
+tag-triggered draft release workflow. The draft contains the sdist, wheel, and
+`checksums.txt`; a human must review and publish it. See
+[GitHub integration](github-integration.md) and
+[Hash verification](hash-verification.md).

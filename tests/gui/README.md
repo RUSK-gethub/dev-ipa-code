@@ -1,8 +1,10 @@
 # GUI Tests
 
 These tests cover the Phase 8 PySide6 GUI features, the Phase 9 integrated
-terminal, the Phase 10 Extensions page, and Phase 11 GUI build execution. They
-run with Qt's offscreen platform so no interactive desktop is required:
+terminal, the Phase 10 Extensions page, and Phase 11 GUI build execution. Phase
+12 does not change GUI behavior; the About and welcome text now report the v0.12
+GitHub and release scope. They run with Qt's offscreen platform so no interactive
+desktop is required:
 
 ```powershell
 $env:QT_QPA_PLATFORM = "offscreen"

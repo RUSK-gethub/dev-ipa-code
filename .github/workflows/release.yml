@@ -1,0 +1,73 @@
+name: Draft release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  draft-release:
+    runs-on: windows-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install build tools
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]"
+
+      - name: Verify tag matches package version
+        shell: pwsh
+        env:
+          TAG_NAME: ${{ github.ref_name }}
+        run: |
+          $version = python -c "import dsap; print(dsap.__version__)"
+          if ("v$version" -ne $env:TAG_NAME) {
+            throw "Tag $env:TAG_NAME does not match package version v$version"
+          }
+
+      - name: Build package
+        run: python -m build
+
+      - name: Generate release checksums
+        run: python scripts/generate_release_checksums.py dist --output dist/checksums.txt
+
+      - name: Verify release checksums
+        run: python scripts/generate_release_checksums.py dist --output dist/checksums.txt --verify
+
+      - name: Smoke-test built wheel
+        shell: pwsh
+        env:
+          TAG_NAME: ${{ github.ref_name }}
+        run: |
+          $wheel = Get-ChildItem dist/*.whl | Select-Object -First 1
+          if (-not $wheel) {
+            throw "No wheel was built."
+          }
+          python -m pip install --force-reinstall $wheel.FullName
+          $expected = $env:TAG_NAME.TrimStart("v")
+          $reported = dsap --version | Select-Object -First 1
+          if ($reported -notmatch [regex]::Escape("Dev ipa code $expected")) {
+            throw "Installed wheel version does not match tag $env:TAG_NAME: $reported"
+          }
+
+      - name: Create draft GitHub Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG_NAME: ${{ github.ref_name }}
+        run: |
+          gh release create "$env:TAG_NAME" dist/* --draft --generate-notes `
+            --title "Dev ipa code $env:TAG_NAME"

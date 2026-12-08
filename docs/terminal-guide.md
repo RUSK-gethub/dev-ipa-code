@@ -1,6 +1,6 @@
 # Integrated Terminal Guide
 
-## Status: implemented in v0.9.0; unchanged in v0.11.0
+## Status: implemented in v0.9.0; unchanged in v0.12.0
 
 `dsap gui` includes a line-oriented integrated terminal with PowerShell and
 Command Prompt tabs. The terminal runs a real shell process in the project

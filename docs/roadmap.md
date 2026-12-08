@@ -1,6 +1,6 @@
 # Roadmap
 
-Status reflects the local v0.11 implementation. Public source release and release
+Status reflects the local v0.12 implementation. Public source release and release
 artifacts are still pending.
 
 | Phase | Scope | Status |
@@ -11,13 +11,13 @@ artifacts are still pending.
 | 3 | Compiler support: C, C++, Objective-C, Swift, Rust | compile-only implemented in v0.3 and tested with fake compiler processes; no real Apple toolchain on this machine |
 | 4 | Linker and app builder | link planning/execution, Mach-O verification, Info.plist, resources, and `.app` assembly implemented and tested with fake linker output; no real Apple toolchain on this machine |
 | 5 | IPA packaging, validation, build report | unsigned IPA packaging and structural validation implemented and tested with fake artifacts; no real Apple toolchain on this machine |
-| 6 | Hash system: SHA-1, SHA-256, file verification, release checksums | done locally in v0.6; release publishing and CI checksum generation pending |
+| 6 | Hash system: SHA-1, SHA-256, file verification, release checksums | done locally in v0.6; CI checksum generation and draft release automation added in v0.12; no release published |
 | 7 | GUI foundation (PySide6) | main window, Activity Bar, Sidebar, Editor Area, and Status Bar implemented and headless-tested in v0.7 |
 | 8 | IDE features | code editing, tabs, file tree, search/replace, completion, project diagnostics, autosave, shortcuts, and theme switching implemented and tested in v0.8; file/line compiler diagnostics pending; GUI build execution added in v0.11 |
 | 9 | Integrated terminal | PowerShell 7, Windows PowerShell, and `cmd.exe` tabs, project-root working directories, command history, and `dsap` CLI shortcuts implemented and tested in v0.9; GUI build execution added in v0.11 |
 | 10 | Extension system | manifest validation, loader, API permission guards, CLI commands, and GUI manager implemented and tested in v0.10; no OS sandbox, registry, signature verification, or auto-update |
 | 11 | GUI build execution (user-directed iteration; the master specification's licensing scope is deferred) | shared `run_build` service, background GUI worker, and streaming Build Log implemented and tested in v0.11 with fake toolchains; licensing command remains unimplemented |
-| 12 | GitHub integration, CI, releases, docs | CI and docs added; no release published |
+| 12 | GitHub integration, CI, releases, docs | public repository and exact description verified; link checks, CI checksum generation, and a tag-triggered draft release workflow added in v0.12; no release or tag published |
 | 13 | Windows installer and portable build | not started |
 | 14 | Stable 1.0 | not started |
 | 15 | Future expansion (LSP, debugging, themes, speed) | not started |
@@ -386,16 +386,54 @@ Deliberately not implemented:
 - file/line compiler diagnostics and editor error markers
 - cancellation of an in-flight compiler or linker process from the GUI
 - real iOS compilation, signing, or installation verification on this machine
-- licensing inventory commands and release checks
+- licensing inventory commands and licensing release checks
 - Source Control views
+
+## v0.12.0 scope
+
+Implemented and tested:
+
+- canonical GitHub repository metadata and an offline link checker for
+  `pyproject.toml`, key documentation, and the scanned documentation tree
+- release checksum helper that discovers `dist/` artifacts, reuses the streaming
+  hash core, writes an atomic SHA-256 `checksums.txt`, and verifies existing
+  manifests with traversal and mismatch checks
+- CI steps for GitHub link consistency and release checksum generation and
+  verification on Windows for Python 3.11, 3.12, and 3.13
+- tag-triggered draft release workflow that verifies the tag against
+  `dsap.__version__`, builds the package, checksums it, smoke-tests the wheel,
+  and creates a draft GitHub Release
+- GitHub integration documentation with canonical URLs, publication state, CI
+  scope, release steps, and explicit limits
+- unit tests for checksum generation, verification, traversal rejection, and the
+  link checker, plus the existing full suite
+
+Verified with:
+
+- the full CLI/build/hash/GUI test suite
+- offline link checking against the canonical metadata and repository files
+- local checksum generation and verification for built package artifacts
+- workflow YAML parsing; the release workflow was not executed on GitHub
+- Ruff formatting/lint, mypy, package build, license ledger, and
+  `dsap gui --smoke-test`
+
+Deliberately not implemented:
+
+- pushing a tag or publishing a GitHub Release; local commits remain unpushed
+- executing the draft release workflow on GitHub
+- a GitHub API client inside `dsap` for issues, pull requests, tags, or releases
+- installer and portable artifacts (Phase 13)
+- signed release assets, notarization, or App Store validation
+- licensing inventory commands and licensing release checks
 
 ## Next milestones
 
-### v0.12+ candidates
+### v0.13+ candidates
 
-- licensing inventory commands and release checks
+- licensing inventory commands and licensing release checks
 - signing and provisioning research that does not bypass Apple controls
-- CI release pipeline and installer experiments
+- installer and portable release experiments; execute and review the draft
+  release workflow after the first public tag
 - extension process isolation or a restricted API host, if demand justifies the
   additional complexity
 - C# adapter only after a legally and technically validated AOT path exists
