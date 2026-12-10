@@ -1,4 +1,4 @@
-; Inno Setup script for the per-user Windows installer.
+﻿; Inno Setup script for the per-user Windows installer.
 ;
 ; Build with scripts/build_windows_distribution.py, which passes SourceDir,
 ; OutputDir, and MyAppVersion. Do not compile this file against a source
@@ -39,6 +39,7 @@ OutputBaseFilename=Dev-ipa-code-Setup
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
+LanguageDetectionMethod=uilanguage
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=commandline
 ArchitecturesAllowed=x64compatible
@@ -61,21 +62,33 @@ VersionInfoCopyright=Copyright (C) 2026 RUSK
 Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "japanese"; MessagesFile: "compiler:Languages\Japanese.isl"
 
+[CustomMessages]
+english.AddToPath=Add dsap to the user PATH
+english.EnvironmentGroup=Environment:
+english.OpenEditorComment=Open the Dev ipa code editor
+english.CommandPromptComment=Open a command prompt with dsap available
+english.LaunchApp=Launch Dev ipa code
+japanese.AddToPath=dsap をユーザーの PATH に追加
+japanese.EnvironmentGroup=環境:
+japanese.OpenEditorComment=Dev ipa code エディタを開く
+japanese.CommandPromptComment=dsap を利用できるコマンドプロンプトを開く
+japanese.LaunchApp=Dev ipa code を起動
+
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
-Name: "addtopath"; Description: "Add dsap to the user PATH"; GroupDescription: "Environment:"; Flags: checkedonce
+Name: "addtopath"; Description: "{cm:AddToPath}"; GroupDescription: "{cm:EnvironmentGroup}"; Flags: checkedonce
 
 [Files]
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{group}\{#MyAppName}"; Filename: "{app}\{#GuiExeName}"; WorkingDir: "{app}"; Comment: "Open the Dev ipa code editor"
-Name: "{group}\dsap Command Prompt"; Filename: "{cmd}"; Parameters: "/k ""{app}\{#MyAppExeName}"""; WorkingDir: "{app}"; Comment: "Open a command prompt with dsap available"
+Name: "{group}\{#MyAppName}"; Filename: "{app}\{#GuiExeName}"; WorkingDir: "{app}"; Comment: "{cm:OpenEditorComment}"
+Name: "{group}\dsap Command Prompt"; Filename: "{cmd}"; Parameters: "/k ""{app}\{#MyAppExeName}"""; WorkingDir: "{app}"; Comment: "{cm:CommandPromptComment}"
 Name: "{group}\Uninstall {#MyAppName}"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#GuiExeName}"; WorkingDir: "{app}"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\{#GuiExeName}"; Description: "Launch {#MyAppName}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\{#GuiExeName}"; Description: "{cm:LaunchApp}"; Flags: nowait postinstall skipifsilent
 
 [Code]
 const

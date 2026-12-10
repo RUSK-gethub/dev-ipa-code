@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+import sys
 
 from ide.app.activities import ACTIVITIES, activities_for
 from ide.app.application import about_text
@@ -8,8 +9,10 @@ from ide.i18n import (
     DEFAULT_LANGUAGE,
     LANGUAGE_CODES,
     LANGUAGES,
+    _windows_language_from_id,
     catalogue,
     catalogue_keys,
+    detect_system_language,
     language_name,
     language_option,
     normalise_language,
@@ -37,6 +40,20 @@ def test_language_options_have_native_and_english_names() -> None:
     assert language_name("en") == "English"
     assert language_name("ja") == "日本語"
     assert language_option("unknown").code == "en"
+
+
+def test_windows_language_id_mapping() -> None:
+    assert _windows_language_from_id(0x0411) == "ja"
+    assert _windows_language_from_id(0x0409) == "en"
+
+
+def test_system_language_detection_uses_the_japanese_locale(monkeypatch) -> None:
+    monkeypatch.setattr(sys, "platform", "linux")
+    monkeypatch.setenv("LC_ALL", "ja_JP.UTF-8")
+    assert detect_system_language() == "ja"
+
+    monkeypatch.setenv("LC_ALL", "en_US.UTF-8")
+    assert detect_system_language() == "en"
 
 
 def test_catalogues_have_identical_keys() -> None:
@@ -132,11 +149,29 @@ def test_about_text_is_translated() -> None:
     japanese = about_text("ja")
 
     assert "About" not in english
-    assert "Phase 13" in english
+    assert "Phase" not in english
+    assert "Windows installer" in english
+    assert "portable ZIP" in english
     assert "日本語" in japanese
-    assert "Phase 13" in japanese
+    assert "Phase" not in japanese
     assert english != japanese
     assert about_text("unknown") == english
+
+
+def test_welcome_text_omits_internal_phase_numbers() -> None:
+    for language in LANGUAGE_CODES:
+        header = tr(
+            language,
+            "welcome.header",
+            project="Dev ipa code",
+            version="0.13.0",
+        )
+        assert "Phase" not in header
+
+    english = tr("en", "welcome.header", project="Dev ipa code", version="0.13.0")
+    japanese = tr("ja", "welcome.header", project="Dev ipa code", version="0.13.0")
+    assert "Windows installer and portable distribution" in english
+    assert "Windows インストーラーとポータブル配布" in japanese
 
 
 def test_catalogue_returns_a_copy() -> None:

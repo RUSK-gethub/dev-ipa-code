@@ -213,8 +213,10 @@ non-ASCII command input to `cmd.exe` is not guaranteed. See
 
 The Settings page provides:
 
-- **Language**: English (default) or Japanese; the choice is saved and applied
-  immediately to menus, pages, dialogs, status labels, and the welcome tab
+- **Language**: English or Japanese. When no settings file exists, the Windows
+  UI language selects Japanese on Japanese Windows and English otherwise. The
+  choice is saved and applied immediately to menus, pages, dialogs, status
+  labels, and the welcome tab
 - **Theme**: dark (default) or light
 - **Autosave**: optionally save modified files on a configurable interval
 - manual save remains available at all times
@@ -232,10 +234,11 @@ Settings are stored in a per-user JSON file:
 - other platforms: `$XDG_CONFIG_HOME/dev-ipa-code/gui-settings.json` or
   `~/.config/dev-ipa-code/gui-settings.json`
 
-Set `DSAP_GUI_SETTINGS` to override the path. A missing, unreadable, or
-malformed settings file falls back to defaults instead of preventing startup.
-Autosave writes only modified tabs; a failed save is reported and does not stop
-the application.
+Set `DSAP_GUI_SETTINGS` to override the path. A missing settings file uses the
+system UI language (Japanese on Japanese Windows, English otherwise). An
+unreadable or malformed file falls back to English defaults without preventing
+startup. Autosave writes only modified tabs; a failed save is reported and does
+not stop the application.
 
 ## Keyboard shortcuts
 

@@ -77,9 +77,24 @@ def test_store_round_trip(tmp_path: Path) -> None:
     assert payload["autosave_enabled"] is True
 
 
-def test_store_falls_back_on_missing_or_corrupt_file(tmp_path: Path) -> None:
+def test_store_uses_system_language_for_first_run(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setattr("ide.settings.detect_system_language", lambda: "ja")
     store = SettingsStore(tmp_path / "gui-settings.json")
-    assert store.load() == GuiSettings()
+
+    assert store.load() == GuiSettings(language="ja")
+
+
+def test_store_preserves_a_saved_language(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setattr("ide.settings.detect_system_language", lambda: "ja")
+    store = SettingsStore(tmp_path / "gui-settings.json")
+    store.save(GuiSettings(language="en"))
+
+    assert store.load().language == "en"
+
+
+def test_store_falls_back_to_english_on_corrupt_file(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setattr("ide.settings.detect_system_language", lambda: "ja")
+    store = SettingsStore(tmp_path / "gui-settings.json")
 
     store.path.write_text("{not json", encoding="utf-8")
     assert store.load() == GuiSettings()

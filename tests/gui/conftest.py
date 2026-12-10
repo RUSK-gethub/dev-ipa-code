@@ -16,6 +16,13 @@ def isolated_extensions_dir(tmp_path, monkeypatch):
     monkeypatch.setenv("DSAP_EXTENSIONS_DIR", str(tmp_path / "extensions"))
 
 
+@pytest.fixture(autouse=True)
+def deterministic_system_language(monkeypatch):
+    """Keep first-run GUI language deterministic on Japanese Windows."""
+
+    monkeypatch.setattr("ide.settings.detect_system_language", lambda: "en")
+
+
 @pytest.fixture(scope="session")
 def qapp():
     pytest.importorskip("PySide6")

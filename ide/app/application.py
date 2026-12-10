@@ -58,7 +58,10 @@ def create_application(argv: Sequence[str] | None = None) -> QApplication:
 
     application = application_class(list(argv) if argv is not None else ["dsap-gui"])
     application.setApplicationName(__project_name__)
-    application.setApplicationDisplayName(__project_name__)
+    # Qt appends a non-empty display name to native window titles on Windows.
+    # The main window already starts with the product name and version, so an
+    # empty display name avoids "Dev ipa code 0.13.0 - Dev ipa code".
+    application.setApplicationDisplayName("")
     application.setApplicationVersion(__version__)
     application.setOrganizationName("RUSK")
     application.setStyle("Fusion")

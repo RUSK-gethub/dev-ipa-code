@@ -1,12 +1,15 @@
 from __future__ import annotations
 
 import builtins
+import os
+import subprocess
+import sys
 import threading
 from dataclasses import replace
 from pathlib import Path
 
 import pytest
-from dsap import __version__
+from dsap import __project_name__, __version__
 from dsap.build import BuildRequest, run_build
 from dsap.config import LoadedProject
 from dsap.sdk import AppleToolchainStatus
@@ -45,7 +48,7 @@ def test_main_window_composition_without_project(qapp, tmp_path, monkeypatch) ->
     window = MainWindow(settings_store=_store(tmp_path))
     try:
         assert window.objectName() == "MainWindow"
-        assert __version__ in window.windowTitle()
+        assert window.windowTitle() == f"{__project_name__} {__version__}"
         assert window.activity_bar.current_activity == "explorer"
         assert window.sidebar.current_activity == "explorer"
         assert window.editor_area.count() == 1
@@ -327,7 +330,8 @@ def test_about_text_reports_implemented_scope_and_limits() -> None:
     text = application.about_text()
 
     assert __version__ in text
-    assert "Phase 13" in text
+    assert "Phase" not in text
+    assert "Windows installer" in text
     assert "portable ZIP" in text
     assert "release checksums" in text
     assert "API-level permission checks" in text
@@ -343,6 +347,24 @@ def test_about_text_reports_implemented_scope_and_limits() -> None:
 def test_create_application_reuses_the_existing_instance(qapp) -> None:
     assert application.create_application() is qapp
     assert QApplication.instance() is qapp
+
+
+def test_application_display_name_is_empty_to_avoid_duplicate_titles() -> None:
+    script = (
+        "from ide.app.application import create_application\n"
+        "app = create_application([])\n"
+        "print(repr(app.applicationDisplayName()))\n"
+    )
+    env = {**os.environ, "QT_QPA_PLATFORM": "offscreen"}
+    result = subprocess.run(
+        [sys.executable, "-c", script],
+        cwd=Path(__file__).resolve().parents[2],
+        env=env,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    assert result.stdout.strip() == "''"
 
 
 def test_launch_smoke_test_constructs_and_closes_window(qapp, tmp_path, monkeypatch) -> None:

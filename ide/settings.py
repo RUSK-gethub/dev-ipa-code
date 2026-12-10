@@ -17,7 +17,7 @@ from typing import Any
 
 from dsap.core.errors import DsapError
 
-from ide.i18n import DEFAULT_LANGUAGE, normalise_language
+from ide.i18n import DEFAULT_LANGUAGE, detect_system_language, normalise_language
 
 THEMES: tuple[str, ...] = ("dark", "light")
 DEFAULT_THEME = "dark"
@@ -115,6 +115,8 @@ class SettingsStore:
 
         try:
             raw = self.path.read_text(encoding="utf-8")
+        except FileNotFoundError:
+            return GuiSettings(language=detect_system_language())
         except (OSError, UnicodeDecodeError):
             return GuiSettings()
         try:

@@ -71,6 +71,26 @@ def test_distribution_paths_use_one_stage_directory(tmp_path: Path) -> None:
     assert paths.launcher_source == ROOT / "installer" / "gui_launcher.cs"
 
 
+def test_installer_localizes_user_facing_messages() -> None:
+    script = (ROOT / "installer" / "dev-ipa-code.iss").read_text(encoding="utf-8")
+
+    assert "[CustomMessages]" in script
+    assert "LanguageDetectionMethod=uilanguage" in script
+    for name in (
+        "AddToPath",
+        "EnvironmentGroup",
+        "OpenEditorComment",
+        "CommandPromptComment",
+        "LaunchApp",
+    ):
+        assert f"english.{name}=" in script
+        assert f"japanese.{name}=" in script
+
+    assert 'Description: "Add dsap to the user PATH"' not in script
+    assert 'GroupDescription: "Environment:"' not in script
+    assert 'Description: "Launch {#MyAppName}"' not in script
+
+
 def test_write_version_file_records_product_version(tmp_path: Path) -> None:
     version_file = tmp_path / "version.txt"
 

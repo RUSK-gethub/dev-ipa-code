@@ -33,6 +33,7 @@ Run `Dev-ipa-code-Setup.exe` and choose the install directory. The default is:
 The installer:
 
 - does not require administrator rights
+- shows setup text in English or Japanese according to the Windows UI language
 - creates Start Menu shortcuts by default
 - can create a desktop shortcut
 - can add the install directory to the current user's `PATH` (selected by

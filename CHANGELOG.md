@@ -4,6 +4,17 @@ All notable changes to Dev ipa code are documented here.
 
 The project uses `MAJOR.MINOR.PATCH` semantic versioning.
 
+## [Unreleased]
+
+### Fixed
+
+- The Windows installer now localizes task, shortcut, and post-install launch
+  text in English and Japanese and follows the Windows UI language.
+- The GUI follows the Windows UI language on first launch when no settings file
+  exists, while preserving a saved language choice.
+- The welcome screen and About text no longer expose internal phase numbers.
+- The main window title no longer repeats the product name on Windows.
+
 ## [0.13.0] - 2026-12-10
 
 ### Added

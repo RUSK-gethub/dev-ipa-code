@@ -164,7 +164,9 @@ dsap gui --smoke-test
   the Phase 10 Extensions page, Phase 11 GUI analysis and build execution, and
   the Phase 12 UI follow-up with English/Japanese interface text. Phase 12 adds
   GitHub link checks, release checksum automation, and release documentation.
-  The language selector in Settings applies immediately and is persisted.
+  The first launch follows the Windows UI language when no settings file
+  exists; the language selector in Settings applies immediately and is
+  persisted.
   Builds run on the shared core API and stream to the Build Log. Source Control
   views, file/line diagnostics, and translation of technical build, compiler,
   linker, extension, or terminal output are not implemented.

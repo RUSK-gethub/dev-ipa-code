@@ -13,6 +13,8 @@ original language.
 
 from __future__ import annotations
 
+import os
+import sys
 from dataclasses import dataclass
 
 
@@ -31,6 +33,38 @@ LANGUAGES: tuple[LanguageOption, ...] = (
 )
 LANGUAGE_CODES: tuple[str, ...] = tuple(language.code for language in LANGUAGES)
 DEFAULT_LANGUAGE = "en"
+
+
+def _windows_language_from_id(language_id: int) -> str:
+    """Map a Win32 LANGID to a supported GUI language."""
+
+    return "ja" if language_id & 0x3FF == 0x11 else DEFAULT_LANGUAGE
+
+
+def detect_system_language() -> str:
+    """Return the supported GUI language matching the operating system UI.
+
+    Windows uses the user's UI language rather than the system locale.  Other
+    platforms use the standard POSIX locale environment variables.  Unknown or
+    non-Japanese languages fall back to English.
+    """
+
+    if sys.platform == "win32":
+        try:
+            import ctypes
+
+            language_id = ctypes.windll.kernel32.GetUserDefaultUILanguage()
+        except (AttributeError, OSError):
+            return DEFAULT_LANGUAGE
+        return _windows_language_from_id(int(language_id))
+
+    for variable in ("LC_ALL", "LC_MESSAGES", "LANG"):
+        value = os.environ.get(variable, "")
+        if value:
+            locale_name = value.split(".", 1)[0].replace("-", "_").lower()
+            return "ja" if locale_name.startswith("ja") else DEFAULT_LANGUAGE
+    return DEFAULT_LANGUAGE
+
 
 _EN: dict[str, str] = {
     # -- menus ---------------------------------------------------------
@@ -177,9 +211,8 @@ _EN: dict[str, str] = {
         "  3. Run Analyze or Build from the Build activity.\n"
         "  4. Choose English or Japanese in Settings.\n"
         "\n"
-        "Phase 13 adds a Windows installer and portable distribution. The GUI,\n"
-        "English/Japanese interface, Phase 12 release checksum tooling, and the\n"
-        "Phase 11 build workflow are otherwise unchanged.\n"
+        "Windows installer and portable distribution support is included, along\n"
+        "with release checksums and the shared analysis/build workflow.\n"
         "\n"
         "Implemented:\n"
         "  - code editing with syntax highlighting and line numbers\n"
@@ -218,20 +251,19 @@ _EN: dict[str, str] = {
     ),
     "about.text": (
         "{project} {version}\n\n"
-        "Phase 13 adds a per-user Windows installer, a portable ZIP, a windowed\n"
-        "GUI launcher, and release checksums for the frozen distribution. The\n"
-        "English/Japanese interface and the Phase 12 GitHub and checksum tooling\n"
-        "remain available. The GUI still runs analysis or the full\n"
-        "shared build pipeline from the Build page or the Build menu, and\n"
-        "streams stage, diagnostic, and result messages in the Build Log tab.\n"
-        "The GUI calls the same Qt-free core API as 'dsap build'; it does not\n"
-        "duplicate build logic. Builds use the configured compiler,\n"
-        "Apple-compatible linker, and iPhoneOS SDK, and produce an unsigned IPA\n"
-        "without code signing. Earlier phases added the extension manager with\n"
+        "Dev ipa code provides a per-user Windows installer, a portable ZIP, a\n"
+        "windowed GUI launcher, and release checksums for the frozen distribution.\n"
+        "The English/Japanese interface and the GitHub and checksum tooling are\n"
+        "included. The GUI runs analysis or the full shared build pipeline from\n"
+        "the Build page or the Build menu, and streams stage, diagnostic, and\n"
+        "result messages in the Build Log tab. The GUI calls the same Qt-free core\n"
+        "API as 'dsap build'; it does not duplicate build logic. Builds use the\n"
+        "configured compiler, Apple-compatible linker, and iPhoneOS SDK, and\n"
+        "produce an unsigned IPA without code signing. The extension manager with\n"
         "API-level permission checks, code editing with syntax highlighting and\n"
         "line numbers, project search and replace, editor tabs, word completion,\n"
         "project diagnostics, autosave, keyboard shortcuts, theme switching, and\n"
-        "the integrated terminal.\n\n"
+        "the integrated terminal are also included.\n\n"
         "Not implemented: operating-system extension sandboxing,\n"
         "file/line compiler diagnostics that jump to source positions, code signing,\n"
         "provisioning, notarization, App Store validation, device installation, and\n"
@@ -638,9 +670,8 @@ _JA: dict[str, str] = {
         "  3. 「ビルド」アクティビティで解析またはビルドを実行します。\n"
         "  4. 「設定」で日本語または英語を選択できます。\n"
         "\n"
-        "Phase 13 では Windows インストーラーとポータブル配布を追加しました。\n"
-        "GUI、日本語/英語インターフェース、Phase 12 のリリースチェックサム\n"
-        "機能、Phase 11 のビルドワークフローは従来どおり利用できます。\n"
+        "Windows インストーラーとポータブル配布に対応しています。リリース\n"
+        "チェックサムと共有の解析/ビルドワークフローも利用できます。\n"
         "\n"
         "実装済み:\n"
         "  - 構文ハイライトと行番号付きのコード編集\n"
@@ -679,19 +710,18 @@ _JA: dict[str, str] = {
     ),
     "about.text": (
         "{project} {version}\n\n"
-        "Phase 13 ではユーザー単位の Windows インストーラー、ポータブル ZIP、\n"
+        "Dev ipa code は、ユーザー単位の Windows インストーラー、ポータブル ZIP、\n"
         "コンソールを表示しない GUI ランチャー、配布物のリリースチェックサムを\n"
-        "追加しました。日本語/英語インターフェースと Phase 12 の GitHub 連携、\n"
-        "チェックサム機能は引き続き利用できます。GUI はビルドページまたは\n"
-        "ビルドメニューから解析または共有ビルドパイプライン全体を実行し、\n"
-        "ステージ、診断、結果をビルドログタブに表示します。GUI は 'dsap build'\n"
-        "と同じ Qt 非依存のコア API を呼び出し、ビルドロジックを重複実装して\n"
-        "いません。ビルドには設定済みのコンパイラ、Apple 互換リンカ、iPhoneOS\n"
-        "SDK が必要で、コード署名なしの IPA を生成します。以前のフェーズでは、\n"
-        "拡張機能マネージャー（API レベルの権限チェック付き）、構文ハイライトと\n"
-        "行番号付きのコード編集、プロジェクト検索と置換、エディタタブ、単語補完、\n"
-        "プロジェクト診断、自動保存、キーボードショートカット、テーマ切り替え、\n"
-        "統合ターミナルを追加しました。\n\n"
+        "提供します。日本語/英語インターフェースと GitHub 連携、チェックサム\n"
+        "機能も利用できます。GUI はビルドページまたはビルドメニューから解析\n"
+        "または共有ビルドパイプライン全体を実行し、ステージ、診断、結果を\n"
+        "ビルドログタブに表示します。GUI は 'dsap build' と同じ Qt 非依存の\n"
+        "コア API を呼び出し、ビルドロジックを重複実装していません。ビルドには\n"
+        "設定済みのコンパイラ、Apple 互換リンカ、iPhoneOS SDK が必要で、\n"
+        "コード署名なしの IPA を生成します。拡張機能マネージャー（API レベルの\n"
+        "権限チェック付き）、構文ハイライトと行番号付きのコード編集、プロジェクト\n"
+        "検索と置換、エディタタブ、単語補完、プロジェクト診断、自動保存、\n"
+        "キーボードショートカット、テーマ切り替え、統合ターミナルも利用できます。\n\n"
         "未実装: 拡張機能の OS サンドボックス、ソース位置へ移動できるファイル/行\n"
         "単位のコンパイラ診断、コード署名、プロビジョニング、公証、App Store\n"
         "検証、実機へのインストール、行指向ターミナルでの全画面コンソール\n"
@@ -1023,6 +1053,7 @@ __all__ = [
     "LanguageOption",
     "catalogue",
     "catalogue_keys",
+    "detect_system_language",
     "language_name",
     "language_option",
     "normalise_language",
