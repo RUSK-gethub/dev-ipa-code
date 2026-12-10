@@ -255,7 +255,7 @@ Extensions run in the same Python process. Permission checks cover the
 [Extension Development](extension-development.md) and
 [Extension Security](extension-security.md).
 
-## Not implemented in v0.12.0
+## Not implemented in v0.12.1
 
 The following commands parse arguments but return exit code 3 with a clear
 message:

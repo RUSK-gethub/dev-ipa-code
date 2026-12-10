@@ -25,9 +25,9 @@ from PySide6.QtWidgets import (
 )
 
 from ide.build_worker import BuildWorker
-from ide.diagnostics import collect_diagnostics
+from ide.diagnostics import ProjectDiagnostics, collect_diagnostics
+from ide.i18n import DEFAULT_LANGUAGE, normalise_language, tr
 
-_SEVERITY_LABELS = {"error": "Error", "warning": "Warning", "info": "Info"}
 _SEVERITY_ICONS = {
     "error": QStyle.StandardPixmap.SP_MessageBoxCritical,
     "warning": QStyle.StandardPixmap.SP_MessageBoxWarning,
@@ -35,53 +35,85 @@ _SEVERITY_ICONS = {
 }
 
 
-def _run_status(run: BuildRun) -> str:
+def _mode_text(language: str, mode: str) -> str:
+    key = "mode.analysis" if mode == "analysis" else "mode.build"
+    return tr(language, key)
+
+
+def _run_status(run: BuildRun, language: str) -> str:
     """Return a short, factual status line for a finished run."""
 
     if run.outcome == "analysis-complete":
-        return (
-            f"Analysis complete: {len(run.analysis.sources)} source file(s), "
-            f"{len(run.blockers)} toolchain blocker(s)."
+        return tr(
+            language,
+            "problems.analysis_complete",
+            sources=len(run.analysis.sources),
+            blockers=len(run.blockers),
         )
     if run.outcome == "blocked":
-        return f"Build blocked: {len(run.errors)} error(s), {len(run.warnings)} warning(s)."
+        return tr(
+            language,
+            "problems.build_blocked",
+            errors=len(run.errors),
+            warnings=len(run.warnings),
+        )
     if run.outcome == "not-implemented":
-        return "Build stopped at an unimplemented stage."
+        return tr(language, "problems.not_implemented")
     if run.outcome == "compile-complete":
-        return (
-            f"Compilation complete: {run.object_count} object file(s). Linking was not attempted."
+        return tr(
+            language,
+            "problems.compile_complete",
+            objects=run.object_count,
         )
     if run.outcome == "link-complete":
-        return "Executable linked. App-bundle assembly did not complete."
+        return tr(language, "problems.link_complete")
     if run.outcome == "app-bundle-complete":
-        return "App bundle assembled. No IPA was produced."
+        return tr(language, "problems.app_bundle_complete")
     if run.outcome == "ipa-complete":
         path = run.ipa_result.ipa_path if run.ipa_result is not None else None
-        return f"Unsigned IPA packaged: {path}. Code signing was not performed."
+        return tr(language, "problems.ipa_complete", path=path)
     if run.outcome == "build-complete":
-        return "Build completed."
-    return f"Build finished with outcome {run.outcome}."
+        return tr(language, "problems.build_complete")
+    return tr(language, "problems.outcome", outcome=run.outcome)
 
 
-def _run_message(run: BuildRun) -> str:
+def _run_message(run: BuildRun, language: str) -> str:
     """Return the Status Bar message for a finished run."""
 
     if run.errors:
-        return f"Build finished with {len(run.errors)} error(s)"
+        return tr(language, "problems.message_errors", count=len(run.errors))
     if run.outcome == "ipa-complete":
-        return "Unsigned IPA packaged; signing was not performed"
+        return tr(language, "problems.message_ipa")
     if run.outcome == "analysis-complete":
-        return "Build analysis complete"
+        return tr(language, "problems.message_analysis_complete")
     if run.outcome == "compile-complete":
-        return f"Compiled {run.object_count} object file(s); linking was not attempted"
-    return f"Build finished: {run.outcome}"
+        return tr(
+            language,
+            "problems.message_compiled",
+            objects=run.object_count,
+        )
+    return tr(language, "problems.message_outcome", outcome=run.outcome)
 
 
-def _diagnostics_summary(run: BuildRun) -> str:
+def _diagnostics_summary(run: BuildRun) -> tuple[str, dict[str, object]]:
     return (
-        f"{len(run.errors)} error(s), {len(run.warnings)} warning(s) from the last "
-        f"{run.mode}; {run.object_count} object(s)."
+        "problems.diagnostics_summary",
+        {
+            "errors": len(run.errors),
+            "warnings": len(run.warnings),
+            "mode": _mode_key(run.mode),
+            "objects": run.object_count,
+        },
     )
+
+
+def _mode_key(mode: str) -> str:
+    return "mode.analysis" if mode == "analyze" else "mode.build"
+
+
+def _severity_label(severity: str, language: str) -> str:
+    key = f"problems.severity.{severity}"
+    return tr(language, key)
 
 
 class ProblemsPanel(QWidget):
@@ -103,37 +135,36 @@ class ProblemsPanel(QWidget):
         parent: QWidget | None = None,
         *,
         build_runner: BuildRunner | None = None,
+        language: str = DEFAULT_LANGUAGE,
     ) -> None:
         super().__init__(parent)
         self.setObjectName("problemsPage")
+        self._language = normalise_language(language)
         self._project: LoadedProject | None = None
         self._diagnostics: tuple[BuildDiagnostic, ...] = ()
         self._build_runner = build_runner or run_build
         self._worker: BuildWorker | None = None
+        self._last_run: BuildRun | None = None
+        self._mode: str | None = None
+        self._summary_key: str | None = None
+        self._summary_values: dict[str, object] = {}
+        self._analysis_error: str | None = None
 
-        self.description = QLabel(
-            "Analyze the project or run the shared build pipeline. Analyze "
-            "validates configuration, sources, languages, and dependencies "
-            "without compiling. Build compiles, links, assembles, and packages "
-            "an unsigned IPA when the required Apple-compatible toolchain is "
-            "available. Signing is never performed.",
-            self,
-        )
+        self.description = QLabel(self)
         self.description.setObjectName("sidebarDescription_build")
         self.description.setWordWrap(True)
 
-        self.build_status = QLabel("Open a project to analyze or build.", self)
+        self.build_status = QLabel(self)
         self.build_status.setObjectName("buildStatus")
         self.build_status.setWordWrap(True)
 
-        self.status_label = QLabel("Open a project to run project analysis.", self)
+        self.status_label = QLabel(self)
         self.status_label.setObjectName("problemsStatus")
         self.status_label.setWordWrap(True)
 
         self.tree = QTreeWidget(self)
         self.tree.setObjectName("problemsTree")
         self.tree.setColumnCount(3)
-        self.tree.setHeaderLabels(["Severity", "Code", "Message"])
         self.tree.setRootIsDecorated(False)
         self.tree.setAlternatingRowColors(True)
         self.tree.setUniformRowHeights(True)
@@ -146,19 +177,19 @@ class ProblemsPanel(QWidget):
         self.detail_label.setWordWrap(True)
         self.detail_label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
 
-        self.refresh_button = QPushButton("Refresh Diagnostics", self)
+        self.refresh_button = QPushButton(self)
         self.refresh_button.setObjectName("refreshProblems")
         self.refresh_button.clicked.connect(self.refresh)
 
-        self.analyze_button = QPushButton("Analyze", self)
+        self.analyze_button = QPushButton(self)
         self.analyze_button.setObjectName("analyzeProject")
         self.analyze_button.clicked.connect(self.start_analysis)
 
-        self.build_button = QPushButton("Build", self)
+        self.build_button = QPushButton(self)
         self.build_button.setObjectName("buildProject")
         self.build_button.clicked.connect(self.start_build)
 
-        self.show_log_button = QPushButton("Build Log", self)
+        self.show_log_button = QPushButton(self)
         self.show_log_button.setObjectName("showBuildLog")
         self.show_log_button.clicked.connect(self.show_log_requested)
 
@@ -180,7 +211,16 @@ class ProblemsPanel(QWidget):
         layout.addWidget(self.tree, 1)
         layout.addWidget(self.detail_label)
 
+        self.retranslate(self._language)
+        self._set_status_key("problems.open_project_analysis")
+        self._set_build_status_key("problems.open_project_status")
         self._update_controls()
+
+    @property
+    def language(self) -> str:
+        """Return the current interface language code."""
+
+        return self._language
 
     @property
     def diagnostics(self) -> tuple[BuildDiagnostic, ...]:
@@ -192,19 +232,73 @@ class ProblemsPanel(QWidget):
 
         return self._worker is not None
 
+    def retranslate(self, language: str) -> None:
+        """Update application-owned text for *language*."""
+
+        self._language = normalise_language(language)
+        self.description.setText(tr(self._language, "problems.description"))
+        self.refresh_button.setText(tr(self._language, "problems.refresh"))
+        self.analyze_button.setText(tr(self._language, "problems.analyze"))
+        self.build_button.setText(tr(self._language, "problems.build"))
+        self.show_log_button.setText(tr(self._language, "problems.show_log"))
+        self.tree.setHeaderLabels(
+            [
+                tr(self._language, "problems.header_severity"),
+                tr(self._language, "problems.header_code"),
+                tr(self._language, "problems.header_message"),
+            ]
+        )
+        for index in range(self.tree.topLevelItemCount()):
+            item = self.tree.topLevelItem(index)
+            if item is None:
+                continue
+            diagnostic = item.data(0, Qt.ItemDataRole.UserRole)
+            if isinstance(diagnostic, BuildDiagnostic):
+                item.setText(0, _severity_label(diagnostic.severity, self._language))
+
+        if self._worker is not None and self._mode is not None:
+            self.build_status.setText(
+                tr(
+                    self._language,
+                    "problems.running",
+                    mode=_mode_text(self._language, self._mode),
+                )
+            )
+        elif self._last_run is not None:
+            self.build_status.setText(_run_status(self._last_run, self._language))
+        elif self._analysis_error is not None:
+            self.build_status.setText(tr(self._language, "problems.build_failed_status"))
+        elif self._project is None:
+            self._set_build_status_key("problems.open_project_status")
+        else:
+            self._set_build_status_key("problems.ready")
+        if self._analysis_error is not None:
+            self.status_label.setText(
+                tr(
+                    self._language,
+                    "problems.build_failed",
+                    message=self._analysis_error,
+                )
+            )
+        else:
+            self._render_status()
+        self._refresh_detail()
+
     def set_project(self, project: LoadedProject | None) -> None:
         """Set the project and refresh its diagnostics."""
 
         self._project = project
+        self._last_run = None
+        self._analysis_error = None
         if project is None:
             self._diagnostics = ()
             self.tree.clear()
             self.detail_label.clear()
-            self.status_label.setText("Open a project to run project analysis.")
-            self._set_build_status("Open a project to analyze or build.")
+            self._set_status_key("problems.open_project_analysis")
+            self._set_build_status_key("problems.open_project_status")
             self._update_controls()
             return
-        self._set_build_status("Ready to analyze or build.")
+        self._set_build_status_key("problems.ready")
         self._update_controls()
         self.refresh()
 
@@ -216,8 +310,22 @@ class ProblemsPanel(QWidget):
         self.build_button.setEnabled(available and not running)
         self.tree.setEnabled(available)
 
-    def _set_build_status(self, text: str) -> None:
-        self.build_status.setText(text)
+    def _set_build_status_key(self, key: str, **values: object) -> None:
+        self.build_status.setText(tr(self._language, key, **values))
+
+    def _set_status_key(self, key: str, **values: object) -> None:
+        self._summary_key = key
+        self._summary_values = values
+        self._render_status()
+
+    def _render_status(self) -> None:
+        if self._summary_key is None:
+            return
+        summary = tr(self._language, self._summary_key, **self._summary_values)
+        if self._diagnostics:
+            self.status_label.setText(summary)
+        else:
+            self.status_label.setText(tr(self._language, "problems.no_problems", summary=summary))
 
     def start_analysis(self) -> bool:
         """Run the shared pipeline in analysis mode."""
@@ -233,11 +341,11 @@ class ProblemsPanel(QWidget):
         """Start one analysis or build run in a background thread."""
 
         if self._project is None:
-            self._set_build_status("Open a project before starting a build.")
-            self.status_message.emit("No project is loaded")
+            self._set_build_status_key("problems.no_project_before_build")
+            self.status_message.emit(tr(self._language, "problems.no_project_loaded"))
             return False
         if self._worker is not None:
-            self.status_message.emit("A build is already running")
+            self.status_message.emit(tr(self._language, "problems.already_running"))
             return False
 
         request = BuildRequest(project_root=self._project.root, analyze_only=analyze_only)
@@ -248,11 +356,13 @@ class ProblemsPanel(QWidget):
         worker.finished.connect(self._on_worker_finished)
         worker.finished.connect(worker.deleteLater)
         self._worker = worker
+        self._last_run = None
+        self._mode = "analysis" if analyze_only else "build"
 
-        label = "build analysis" if analyze_only else "build"
-        self._set_build_status(f"Running {label}...")
-        self.build_started.emit("analysis" if analyze_only else "build")
-        self.status_message.emit(f"Started {label}")
+        mode = _mode_text(self._language, self._mode)
+        self._set_build_status_key("problems.running", mode=mode)
+        self.build_started.emit(self._mode)
+        self.status_message.emit(tr(self._language, "problems.started", mode=mode))
         self._update_controls()
         worker.start()
         return True
@@ -264,27 +374,49 @@ class ProblemsPanel(QWidget):
         if text:
             self.build_log.emit(text)
         if event.kind == "stage" and event.stage is not None:
-            self._set_build_status(f"Stage {event.stage.name}: {event.stage.status}")
+            self.build_status.setText(
+                tr(
+                    self._language,
+                    "problems.stage",
+                    name=event.stage.name,
+                    status=event.stage.status,
+                )
+            )
 
     def _on_succeeded(self, result: object) -> None:
         if not isinstance(result, BuildRun):
             return
-        self.set_diagnostics(result.diagnostics, summary=_diagnostics_summary(result))
-        self._set_build_status(_run_status(result))
-        self.status_message.emit(_run_message(result))
+        self._last_run = result
+        self._analysis_error = None
+        summary_key, summary_values = _diagnostics_summary(result)
+        summary_values["mode"] = tr(
+            self._language,
+            str(summary_values["mode"]),
+        )
+        self._populate(
+            result.diagnostics,
+            summary_key=summary_key,
+            summary_values=summary_values,
+        )
+        self.build_status.setText(_run_status(result, self._language))
+        self.status_message.emit(_run_message(result, self._language))
         self.build_finished.emit(result)
 
     def _on_failed(self, message: str, hint: str) -> None:
-        text = f"ERROR: {message}\n"
+        text = tr(self._language, "problems.error_log", message=message)
         if hint:
-            text += f"Hint: {hint}\n"
+            text += tr(self._language, "problems.hint_log", hint=hint)
         self.build_log.emit(text)
         self._diagnostics = ()
+        self._last_run = None
+        self._analysis_error = message
+        self._summary_key = None
+        self._summary_values = {}
         self.tree.clear()
         self.detail_label.clear()
-        self.status_label.setText(f"Build failed: {message}")
-        self._set_build_status(f"Build failed: {message}")
-        self.status_message.emit("Build failed")
+        self.status_label.setText(tr(self._language, "problems.build_failed", message=message))
+        self.build_status.setText(tr(self._language, "problems.build_failed_status"))
+        self.status_message.emit(tr(self._language, "problems.build_failed_status"))
 
     def _on_worker_finished(self) -> None:
         self._worker = None
@@ -312,12 +444,28 @@ class ProblemsPanel(QWidget):
             result = collect_diagnostics(self._project)
         except DsapError as exc:
             self._diagnostics = ()
+            self._last_run = None
+            self._summary_key = None
+            self._summary_values = {}
             self.tree.clear()
+            self._analysis_error = exc.message
             self.detail_label.setText(exc.message)
-            self.status_label.setText(f"Project analysis failed: {exc.message}")
+            self.status_label.setText(
+                tr(
+                    self._language,
+                    "problems.analysis_failed",
+                    message=exc.message,
+                )
+            )
             return
 
-        self._populate(result.diagnostics, result.summary)
+        self._analysis_error = None
+        self._last_run = None
+        self._populate(
+            result.diagnostics,
+            summary_key="problems.diagnostics_project_summary",
+            summary_values=_project_summary_values(result),
+        )
 
     def set_diagnostics(
         self,
@@ -327,16 +475,23 @@ class ProblemsPanel(QWidget):
     ) -> None:
         """Replace the tree with diagnostics from a finished shared build run."""
 
-        self._populate(diagnostics, summary)
+        del summary
+        self._populate(diagnostics)
 
-    def _populate(self, diagnostics: tuple[BuildDiagnostic, ...], summary: str) -> None:
+    def _populate(
+        self,
+        diagnostics: tuple[BuildDiagnostic, ...],
+        *,
+        summary_key: str | None = None,
+        summary_values: dict[str, object] | None = None,
+    ) -> None:
         self._diagnostics = tuple(diagnostics)
         self.tree.clear()
         self.detail_label.clear()
         for diagnostic in diagnostics:
             item = QTreeWidgetItem(
                 [
-                    _SEVERITY_LABELS.get(diagnostic.severity, diagnostic.severity),
+                    _severity_label(diagnostic.severity, self._language),
                     diagnostic.code,
                     diagnostic.message,
                 ]
@@ -344,22 +499,28 @@ class ProblemsPanel(QWidget):
             icon = _SEVERITY_ICONS.get(diagnostic.severity)
             if icon is not None:
                 item.setIcon(0, self.style().standardIcon(icon))
-            details = diagnostic.message
-            if diagnostic.hint:
-                details = f"{details}\n\nHint: {diagnostic.hint}"
-            details = f"{details}\n\nStage: {diagnostic.stage}"
-            item.setToolTip(0, details)
-            item.setToolTip(2, details)
+            item.setToolTip(0, self._detail_text(diagnostic))
+            item.setToolTip(2, self._detail_text(diagnostic))
             item.setData(0, Qt.ItemDataRole.UserRole, diagnostic)
             self.tree.addTopLevelItem(item)
 
-        if diagnostics:
-            self.status_label.setText(summary)
-        else:
-            self.status_label.setText(f"No problems found. {summary}")
+        if summary_key is not None:
+            self._set_status_key(
+                summary_key,
+                **(summary_values or {}),
+            )
         self.tree.resizeColumnToContents(2)
         if self.tree.columnWidth(2) > 420:
             self.tree.setColumnWidth(2, 420)
+
+    def _detail_text(self, diagnostic: BuildDiagnostic) -> str:
+        details = diagnostic.message
+        if diagnostic.hint:
+            details = f"{details}\n\n" + tr(self._language, "problems.hint", hint=diagnostic.hint)
+        details = f"{details}\n\n" + tr(
+            self._language, "problems.stage_detail", stage=diagnostic.stage
+        )
+        return details
 
     def _on_current_item_changed(
         self,
@@ -367,6 +528,11 @@ class ProblemsPanel(QWidget):
         previous: QTreeWidgetItem | None,
     ) -> None:
         del previous
+        self._refresh_detail(current)
+
+    def _refresh_detail(self, current: QTreeWidgetItem | None = None) -> None:
+        if current is None:
+            current = self.tree.currentItem()
         if current is None:
             self.detail_label.clear()
             return
@@ -374,10 +540,16 @@ class ProblemsPanel(QWidget):
         if not isinstance(diagnostic, BuildDiagnostic):
             self.detail_label.clear()
             return
-        text = diagnostic.message
-        if diagnostic.hint:
-            text = f"{text}\n\nHint: {diagnostic.hint}"
-        self.detail_label.setText(f"{text}\n\nStage: {diagnostic.stage}")
+        self.detail_label.setText(self._detail_text(diagnostic))
+
+
+def _project_summary_values(result: ProjectDiagnostics) -> dict[str, object]:
+    return {
+        "errors": len(result.errors),
+        "warnings": len(result.warnings),
+        "sources": result.source_count,
+        "headers": result.header_count,
+    }
 
 
 __all__ = ["ProblemsPanel"]

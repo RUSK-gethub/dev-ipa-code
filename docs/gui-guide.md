@@ -1,12 +1,12 @@
 # GUI Guide
 
-## Status: Phase 11 GUI build execution implemented in v0.11.0; unchanged in v0.12.0
+## Status: Phase 11 GUI build execution implemented in v0.11.0; English/Japanese interface added in v0.12.1
 
 `dsap gui` launches a PySide6 desktop editor for Dev ipa code projects. It is
 still **not a complete IDE** and does not replace the tested CLI for inspection
 or hash workflows.
 
-Implemented in v0.12.0:
+Implemented in v0.12.1:
 
 - Menu Bar, Activity Bar, Sidebar, Editor Area, Bottom Panel, and Status Bar
 - project file tree with refresh and double-click to open
@@ -21,6 +21,8 @@ Implemented in v0.12.0:
 - streaming stage, status, diagnostic, and result messages in the Build Log tab
 - save, save all, close-tab prompts, and optional autosave
 - dark and light themes with persisted settings
+- English and Japanese interface text with a persisted language selector and
+  immediate switching
 - keyboard shortcuts and cursor position indicators
 - integrated terminal tabs for PowerShell, Windows PowerShell, and Command
   Prompt, with project-root working directories and command history
@@ -207,13 +209,22 @@ supported. PowerShell uses UTF-8 output; `cmd.exe` uses UTF-16LE output, but
 non-ASCII command input to `cmd.exe` is not guaranteed. See
 [Integrated Terminal Guide](terminal-guide.md) for details and troubleshooting.
 
-## Settings, autosave, and themes
+## Settings, autosave, themes, and language
 
 The Settings page provides:
 
+- **Language**: English (default) or Japanese; the choice is saved and applied
+  immediately to menus, pages, dialogs, status labels, and the welcome tab
 - **Theme**: dark (default) or light
 - **Autosave**: optionally save modified files on a configurable interval
 - manual save remains available at all times
+
+Application-owned GUI text is stored in `ide/i18n.py`. The catalogue is Qt-free,
+so language coverage and formatting can be tested without PySide6 or a display.
+English is the fallback for a missing key, an unknown language, or a malformed
+translation. Build pipeline, compiler, linker, extension-provided, and terminal
+output keeps its original language because it is produced outside the GUI text
+catalogue.
 
 Settings are stored in a per-user JSON file:
 
@@ -285,7 +296,7 @@ Dev ipa code
 |   +-- Source Control (placeholder)
 |   +-- Extensions (install, enable, disable, remove)
 |   +-- Build (diagnostics, Analyze, Build, Build Log)
-|   +-- Settings (theme and autosave)
+|   +-- Settings (language, theme, and autosave)
 +-- Editor Area (welcome tab, one tab per file)
 +-- Bottom Panel
 |   +-- Terminal (PowerShell and Command Prompt tabs)
@@ -296,8 +307,9 @@ Dev ipa code
 
 The Build Log tab is functional since v0.11. The Output tab remains a read-only
 placeholder and does not host a separate artifact viewer. Phase 12 adds GitHub
-link checks, CI release checksums, and release documentation; it does not add
-new GUI controls or artifact views.
+link checks, CI release checksums, and release documentation. The v0.12.1
+follow-up adds the English/Japanese interface; it does not add new build controls
+or artifact views.
 
 ## Extensions page
 
@@ -330,13 +342,15 @@ $env:QT_QPA_PLATFORM = "offscreen"
 
 They cover file discovery, safe text loading and saving, search/replace,
 completion, settings persistence, diagnostics, editor behaviour, tabs,
-Explorer, Search, Problems, Settings, terminal shell discovery, terminal
-sessions, terminal tabs, the Bottom Panel, main-window integration, theme
-switching, autosave, the Extensions page, extension startup loading and
-close-time unload, background analysis and build execution with a fake
-toolchain, build-log streaming, failure reporting, concurrent-run rejection, and
-the missing-PySide6 error path. They do not prove that the GUI is visually
-complete, that it works on every Windows display setup, or that a real iOS build
+Explorer, Search, Problems, Settings, translation catalogue coverage and
+fallback, English regression, Japanese rendering, live language switching,
+terminal shell discovery, terminal sessions, terminal tabs, the Bottom Panel,
+main-window integration, theme switching, autosave, the Extensions page,
+extension startup loading and close-time unload, background analysis and build
+execution with a fake toolchain, build-log streaming, failure reporting,
+concurrent-run rejection, and the missing-PySide6 error path. They do not prove
+that the GUI is visually complete, that Japanese text fits every widget at every
+font size, that it works on every Windows display setup, or that a real iOS build
 succeeds.
 
 ## Design constraints
@@ -359,6 +373,9 @@ succeeds.
 - semantic completion, LSP, debugging, and refactoring tools
 - file/line compiler diagnostics and error markers in the editor
 - theme editor and configurable layouts beyond dark/light
+- interface languages other than English and Japanese
+- translation of build pipeline, compiler, linker, extension-provided, or
+  terminal output
 - terminal profiles, split panes, persistent history, and full-screen console
   programs
 - code signing, provisioning, notarization, App Store validation, and device

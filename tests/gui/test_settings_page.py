@@ -38,3 +38,32 @@ def test_settings_page_programmatic_update_does_not_emit(qapp) -> None:
         )
     finally:
         page.deleteLater()
+
+
+def test_settings_page_offers_english_and_japanese(qapp) -> None:
+    page = SettingsPage()
+    try:
+        assert [page.language_combo.itemData(i) for i in range(page.language_combo.count())] == [
+            "en",
+            "ja",
+        ]
+        assert page.language_combo.currentData() == "en"
+        assert page.settings.language == "en"
+    finally:
+        page.deleteLater()
+
+
+def test_settings_page_emits_language_changes_and_retranslates(qapp) -> None:
+    page = SettingsPage()
+    emitted: list[GuiSettings] = []
+    page.settings_changed.connect(lambda settings: emitted.append(settings))
+    try:
+        page.language_combo.setCurrentIndex(page.language_combo.findData("ja"))
+
+        assert emitted[-1].language == "ja"
+        assert page.language == "ja"
+        assert page.language_label.text() == "言語:"
+        assert page.autosave_check.text() == "変更したファイルを自動保存"
+        assert page.theme_combo.currentText() == "ダーク"
+    finally:
+        page.deleteLater()

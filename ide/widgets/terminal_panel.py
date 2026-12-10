@@ -19,6 +19,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from ide.i18n import DEFAULT_LANGUAGE, normalise_language, tr
 from ide.terminal.session import TerminalSession
 from ide.terminal.shells import (
     TerminalShell,
@@ -63,13 +64,16 @@ class TerminalWidget(QWidget):
         *,
         theme: str = "dark",
         autostart: bool = True,
+        language: str = DEFAULT_LANGUAGE,
     ) -> None:
         super().__init__(parent)
         self.setObjectName("terminalWidget")
         self._shell = shell
         self._cwd = cwd
         self._theme = theme if theme in {"dark", "light"} else "dark"
+        self._language = normalise_language(language)
         self._session: TerminalSession | None = None
+        self._state = "stopped"
         self._history: list[str] = []
         self._history_index = 0
         self._draft = ""
@@ -77,7 +81,7 @@ class TerminalWidget(QWidget):
         self.shell_label = QLabel(shell.label, self)
         self.shell_label.setObjectName("terminalShellLabel")
 
-        self.status_label = QLabel("Stopped", self)
+        self.status_label = QLabel("", self)
         self.status_label.setObjectName("terminalStatus")
 
         self.output = QPlainTextEdit(self)
@@ -97,17 +101,16 @@ class TerminalWidget(QWidget):
 
         self.input = CommandLineEdit(self)
         self.input.setObjectName("terminalInput")
-        self.input.setPlaceholderText("Type a command and press Enter")
         self.input.history_previous.connect(self._history_previous)
         self.input.history_next.connect(self._history_next)
 
-        self.run_button = QPushButton("Run", self)
+        self.run_button = QPushButton(self)
         self.run_button.setObjectName("terminalRunButton")
-        self.clear_button = QPushButton("Clear", self)
+        self.clear_button = QPushButton(self)
         self.clear_button.setObjectName("terminalClearButton")
-        self.stop_button = QPushButton("Stop", self)
+        self.stop_button = QPushButton(self)
         self.stop_button.setObjectName("terminalStopButton")
-        self.restart_button = QPushButton("Restart", self)
+        self.restart_button = QPushButton(self)
         self.restart_button.setObjectName("terminalRestartButton")
 
         controls = QHBoxLayout()
@@ -140,8 +143,8 @@ class TerminalWidget(QWidget):
         self.restart_button.clicked.connect(self.restart)
         self.input.returnPressed.connect(self._submit)
 
+        self.retranslate(self._language)
         self._append_banner()
-        self._update_controls("stopped")
         if autostart:
             self.start()
 
@@ -169,10 +172,27 @@ class TerminalWidget(QWidget):
     def output_text(self) -> str:
         return self.output.toPlainText()
 
+    @property
+    def language(self) -> str:
+        """Return the current interface language code."""
+
+        return self._language
+
     def set_theme(self, theme: str) -> None:
         """Remember the theme; the application stylesheet repaints the widgets."""
 
         self._theme = theme if theme in {"dark", "light"} else "dark"
+
+    def retranslate(self, language: str) -> None:
+        """Update application-owned terminal labels for *language*."""
+
+        self._language = normalise_language(language)
+        self.input.setPlaceholderText(tr(self._language, "terminal.input_placeholder"))
+        self.run_button.setText(tr(self._language, "terminal.run"))
+        self.clear_button.setText(tr(self._language, "terminal.clear"))
+        self.stop_button.setText(tr(self._language, "terminal.stop"))
+        self.restart_button.setText(tr(self._language, "terminal.restart"))
+        self._update_controls(self._state)
 
     def start(self) -> None:
         """Start a fresh shell session for this tab."""
@@ -184,37 +204,49 @@ class TerminalWidget(QWidget):
         self._session.output_received.connect(self._on_output)
         self._session.state_changed.connect(self._on_state_changed)
         self._session.finished.connect(self._on_finished)
-        self._append(f"[terminal] Starting {self._shell.label}...\n")
+        self._append(
+            tr(
+                self._language,
+                "terminal.starting",
+                shell=self._shell.label,
+            )
+        )
         self._session.start()
-        self.status_message.emit(f"Starting {self._shell.label} terminal")
+        self.status_message.emit(
+            tr(
+                self._language,
+                "terminal.starting_message",
+                shell=self._shell.label,
+            )
+        )
 
     def stop(self) -> None:
         """Terminate the current shell process."""
 
         if self._session is None:
-            self.status_message.emit("Terminal is not running")
+            self.status_message.emit(tr(self._language, "terminal.not_running"))
             return
         self._session.stop()
-        self.status_message.emit("Terminal stopped")
+        self.status_message.emit(tr(self._language, "terminal.stopped_message"))
 
     def restart(self) -> None:
         """Replace the current session with a new shell process."""
 
         self._dispose_session()
-        self._append("\n[terminal] Restarting shell...\n")
+        self._append(tr(self._language, "terminal.restarting"))
         self.start()
 
     def run_command(self, command: str) -> bool:
         """Send *command* to the shell and echo it in the transcript."""
 
         if self._session is None or self._session.state not in {"starting", "running"}:
-            self._append("[terminal] The shell is not running. Press Restart.\n")
-            self.status_message.emit("Terminal is not running")
+            self._append(tr(self._language, "terminal.shell_not_running"))
+            self.status_message.emit(tr(self._language, "terminal.not_running"))
             return False
         self._remember(command)
         self._append(f"{self._shell.prompt} {command}\n")
         if not self._session.send_command(command):
-            self._append("[terminal] The command could not be sent.\n")
+            self._append(tr(self._language, "terminal.command_not_sent"))
             return False
         self.input.clear()
         self._history_index = len(self._history)
@@ -231,7 +263,7 @@ class TerminalWidget(QWidget):
         """Clear the transcript without stopping the shell."""
 
         self.output.clear()
-        self.status_message.emit("Terminal cleared")
+        self.status_message.emit(tr(self._language, "terminal.cleared"))
 
     def focus_input(self) -> None:
         self.input.setFocus()
@@ -254,12 +286,12 @@ class TerminalWidget(QWidget):
 
     def _append_banner(self) -> None:
         self._append(
-            f"[terminal] {self._shell.label}\n"
-            f"Working directory: {self._cwd}\n"
-            "Line-oriented terminal: commands are sent to the shell's input and "
-            "merged output is shown here.\n"
-            "Full-screen interactive programs that need a real console handle are "
-            "not supported.\n\n"
+            tr(
+                self._language,
+                "terminal.banner",
+                shell=self._shell.label,
+                cwd=self._cwd,
+            )
         )
 
     def _append(self, text: str) -> None:
@@ -312,31 +344,42 @@ class TerminalWidget(QWidget):
     def _on_state_changed(self, state: str) -> None:
         self._update_controls(state)
         if state == "running":
-            self.status_message.emit(f"{self._shell.label} terminal ready")
+            self.status_message.emit(
+                tr(
+                    self._language,
+                    "terminal.ready",
+                    shell=self._shell.label,
+                )
+            )
             self.input.setFocus()
 
     def _on_finished(self, exit_code: int) -> None:
-        self._append(f"\n[terminal] Process exited with code {exit_code}.\n")
-        self.status_message.emit(f"{self._shell.label} terminal exited")
+        self._append(
+            tr(
+                self._language,
+                "terminal.process_exited",
+                code=exit_code,
+            )
+        )
+        self.status_message.emit(
+            tr(
+                self._language,
+                "terminal.exited",
+                shell=self._shell.label,
+            )
+        )
 
     def _update_controls(self, state: str) -> None:
+        self._state = state
         running = state == "running"
         starting = state == "starting"
-        self.status_label.setText(
-            {
-                "idle": "Stopped",
-                "starting": "Starting...",
-                "running": "Running",
-                "stopped": "Stopped",
-                "error": "Failed to start",
-            }.get(state, state)
-        )
+        key = f"terminal.status.{state}"
+        text = tr(self._language, key)
+        self.status_label.setText(text if text != key else state)
         self.input.setEnabled(running)
         self.run_button.setEnabled(running)
         self.stop_button.setEnabled(running or starting)
         self.restart_button.setEnabled(not starting)
-        if state == "error":
-            self.status_label.setText("Failed to start")
 
 
 class TerminalPanel(QWidget):
@@ -350,14 +393,16 @@ class TerminalPanel(QWidget):
         *,
         project_root: Path | None = None,
         theme: str = "dark",
+        language: str = DEFAULT_LANGUAGE,
     ) -> None:
         super().__init__(parent)
         self.setObjectName("terminalPanel")
         self._shells = candidate_shells()
         self._project_root = default_terminal_cwd(project_root)
         self._theme = theme if theme in {"dark", "light"} else "dark"
+        self._language = normalise_language(language)
 
-        self.title_label = QLabel("TERMINAL", self)
+        self.title_label = QLabel(self)
         self.title_label.setObjectName("terminalTitle")
 
         self.shell_combo = QComboBox(self)
@@ -365,11 +410,10 @@ class TerminalPanel(QWidget):
         for shell in self._shells:
             self.shell_combo.addItem(shell.label, shell.id)
 
-        self.new_button = QPushButton("New Terminal", self)
+        self.new_button = QPushButton(self)
         self.new_button.setObjectName("newTerminalButton")
         self.dsap_button = QPushButton("dsap", self)
         self.dsap_button.setObjectName("terminalDsapButton")
-        self.dsap_button.setToolTip("Insert a dsap command into the active terminal")
 
         header = QHBoxLayout()
         header.setContentsMargins(0, 0, 0, 0)
@@ -387,10 +431,7 @@ class TerminalPanel(QWidget):
         self.tabs.setTabsClosable(True)
         self.tabs.tabCloseRequested.connect(self.close_terminal)
 
-        self.empty_label = QLabel(
-            "No terminals are open. Choose a shell and press New Terminal.",
-            self,
-        )
+        self.empty_label = QLabel(self)
         self.empty_label.setObjectName("terminalEmpty")
         self.empty_label.setWordWrap(True)
         self.empty_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -414,9 +455,32 @@ class TerminalPanel(QWidget):
             self.shell_combo.setEnabled(False)
             self.new_button.setEnabled(False)
             self.dsap_button.setEnabled(False)
-            self.empty_label.setText(
-                "No supported shell was found. Install PowerShell or cmd.exe and restart the GUI."
+
+        self.retranslate(self._language)
+
+    @property
+    def language(self) -> str:
+        """Return the current interface language code."""
+
+        return self._language
+
+    def retranslate(self, language: str) -> None:
+        """Update static labels, empty state, and open terminals."""
+
+        self._language = normalise_language(language)
+        self.title_label.setText(tr(self._language, "terminal.title"))
+        self.new_button.setText(tr(self._language, "terminal.new"))
+        self.dsap_button.setToolTip(tr(self._language, "terminal.dsap_tooltip"))
+        self.empty_label.setText(
+            tr(
+                self._language,
+                "terminal.no_shell" if not self._shells else "terminal.empty",
             )
+        )
+        for index in range(self.tabs.count()):
+            widget = self.tabs.widget(index)
+            if isinstance(widget, TerminalWidget):
+                widget.retranslate(self._language)
 
     @property
     def shells(self) -> tuple[TerminalShell, ...]:
@@ -439,7 +503,7 @@ class TerminalPanel(QWidget):
 
         shell = self._resolve_shell(shell_id)
         if shell is None:
-            self.status_message.emit("No supported shell was found")
+            self.status_message.emit(tr(self._language, "terminal.no_shell_message"))
             return None
 
         widget = TerminalWidget(
@@ -448,6 +512,7 @@ class TerminalPanel(QWidget):
             self.tabs,
             theme=self._theme,
             autostart=False,
+            language=self._language,
         )
         widget.status_message.connect(self.status_message)
         index = self.tabs.addTab(widget, self._unique_title(shell))
@@ -455,7 +520,13 @@ class TerminalPanel(QWidget):
         self.tabs.setCurrentIndex(index)
         self.stack.setCurrentWidget(self.tabs)
         widget.start()
-        self.status_message.emit(f"Started {shell.label} terminal")
+        self.status_message.emit(
+            tr(
+                self._language,
+                "terminal.started_message",
+                shell=shell.label,
+            )
+        )
         return widget
 
     def ensure_terminal(self) -> TerminalWidget | None:
@@ -480,7 +551,7 @@ class TerminalPanel(QWidget):
             widget.deleteLater()
         if self.tabs.count() == 0:
             self.stack.setCurrentWidget(self.empty_label)
-        self.status_message.emit("Terminal closed")
+        self.status_message.emit(tr(self._language, "terminal.closed"))
 
     def close_all(self) -> None:
         """Stop every shell and close all terminal tabs."""
@@ -510,7 +581,7 @@ class TerminalPanel(QWidget):
         if terminal is None:
             return
         terminal.prefill_input("dsap ")
-        self.status_message.emit("Inserted dsap command prefix")
+        self.status_message.emit(tr(self._language, "terminal.prefilled"))
 
     def set_project_root(self, project_root: Path | None) -> None:
         """Change the working directory used by newly created terminals."""

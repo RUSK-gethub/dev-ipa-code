@@ -16,6 +16,7 @@ from PySide6.QtWidgets import (
 
 from ide.editors.code_editor import CodeEditor
 from ide.files import FileAccessError, read_editable_file
+from ide.i18n import DEFAULT_LANGUAGE, normalise_language, tr
 
 
 class EditorArea(QTabWidget):
@@ -29,7 +30,13 @@ class EditorArea(QTabWidget):
     save_error = Signal(str, str)
     reload_conflict = Signal(str)
 
-    def __init__(self, parent: QWidget | None = None, *, theme: str = "dark") -> None:
+    def __init__(
+        self,
+        parent: QWidget | None = None,
+        *,
+        theme: str = "dark",
+        language: str = DEFAULT_LANGUAGE,
+    ) -> None:
         super().__init__(parent)
         self.setObjectName("editorArea")
         self.setDocumentMode(True)
@@ -37,6 +44,7 @@ class EditorArea(QTabWidget):
         self.setTabsClosable(False)
 
         self._theme = theme
+        self._language = normalise_language(language)
         self._editors: dict[Path, CodeEditor] = {}
         self._welcome = QPlainTextEdit(self)
         self._welcome.setObjectName("welcomeEditor")
@@ -53,7 +61,11 @@ class EditorArea(QTabWidget):
     def _show_welcome(self) -> None:
         if self._welcome_visible:
             return
-        self.insertTab(0, self._welcome, "Welcome")
+        self.insertTab(
+            0,
+            self._welcome,
+            tr(self._language, "editor.welcome_tab"),
+        )
         self.setTabsClosable(False)
         self._welcome_visible = True
         self.setCurrentWidget(self._welcome)
@@ -67,6 +79,18 @@ class EditorArea(QTabWidget):
 
     def welcome_text(self) -> str:
         return self._welcome.toPlainText()
+
+    def retranslate(self, language: str) -> None:
+        """Update the welcome tab title for *language*."""
+
+        self._language = normalise_language(language)
+        if self._welcome_visible:
+            index = self.indexOf(self._welcome)
+            if index >= 0:
+                self.setTabText(
+                    index,
+                    tr(self._language, "editor.welcome_tab"),
+                )
 
     # -- open and save ----------------------------------------------------
 
@@ -174,8 +198,12 @@ class EditorArea(QTabWidget):
         if prompt and widget.is_modified:
             answer = QMessageBox.question(
                 self,
-                "Unsaved changes",
-                f"Save changes to {widget.path.name} before closing?",
+                tr(self._language, "dialog.unsaved_changes.title"),
+                tr(
+                    self._language,
+                    "dialog.unsaved_changes.text",
+                    name=widget.path.name,
+                ),
                 QMessageBox.StandardButton.Save
                 | QMessageBox.StandardButton.Discard
                 | QMessageBox.StandardButton.Cancel,

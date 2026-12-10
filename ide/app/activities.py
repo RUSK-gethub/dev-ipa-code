@@ -2,12 +2,16 @@
 
 This module deliberately has no Qt imports.  It can be imported and tested
 without PySide6, and the labels stay in one place instead of being duplicated
-between the Activity Bar and the Sidebar.
+between the Activity Bar and the Sidebar.  The default English tuple is kept for
+existing callers; widgets that support live language switching use
+:func:`activities_for` or :func:`activity_for`.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
+
+from ide.i18n import DEFAULT_LANGUAGE, normalise_language, tr
 
 
 @dataclass(frozen=True, slots=True)
@@ -21,71 +25,51 @@ class Activity:
     description: str
 
 
-ACTIVITIES: tuple[Activity, ...] = (
-    Activity(
-        id="explorer",
-        label="Explorer",
-        short_label="EX",
-        tooltip="Explorer",
-        description=(
-            "Browse project files and double-click a text file to edit it. "
-            "Refresh after changing files outside the GUI."
-        ),
-    ),
-    Activity(
-        id="search",
-        label="Search",
-        short_label="SR",
-        tooltip="Search",
-        description=(
-            "Search literal text across project files and replace all matches. "
-            "Regular expressions are not supported."
-        ),
-    ),
-    Activity(
-        id="source_control",
-        label="Source Control",
-        short_label="SC",
-        tooltip="Source Control",
-        description=(
-            "Git status and diff views are planned for a later phase. "
-            "Use Git and the CLI directly for now."
-        ),
-    ),
-    Activity(
-        id="extensions",
-        label="Extensions",
-        short_label="XT",
-        tooltip="Extensions",
-        description=(
-            "Install, enable, disable, and remove local extensions. Extensions "
-            "run in-process with API-level permission checks, not an OS sandbox."
-        ),
-    ),
-    Activity(
-        id="build",
-        label="Build",
-        short_label="BLD",
-        tooltip="Build",
-        description=(
-            "Run project analysis or the shared build pipeline, review "
-            "diagnostics, and stream build progress to the Build Log. Builds "
-            "still require the configured Apple-compatible toolchain and never "
-            "perform code signing."
-        ),
-    ),
-    Activity(
-        id="settings",
-        label="Settings",
-        short_label="SET",
-        tooltip="Settings",
-        description=(
-            "Switch between the dark and light themes and configure autosave. "
-            "Changes are saved automatically."
-        ),
-    ),
+_ACTIVITY_SPECS: tuple[tuple[str, str], ...] = (
+    ("explorer", "EX"),
+    ("search", "SR"),
+    ("source_control", "SC"),
+    ("extensions", "XT"),
+    ("build", "BLD"),
+    ("settings", "SET"),
 )
 
+
+def activities_for(language: str = DEFAULT_LANGUAGE) -> tuple[Activity, ...]:
+    """Return Activity Bar entries translated for *language*."""
+
+    code = normalise_language(language)
+    return tuple(
+        Activity(
+            id=activity_id,
+            label=tr(code, f"activity.{activity_id}.label"),
+            short_label=short_label,
+            tooltip=tr(code, f"activity.{activity_id}.tooltip"),
+            description=tr(code, f"activity.{activity_id}.description"),
+        )
+        for activity_id, short_label in _ACTIVITY_SPECS
+    )
+
+
+def activity_for(
+    activity_id: str,
+    language: str = DEFAULT_LANGUAGE,
+) -> Activity | None:
+    """Return one translated activity or ``None`` for an unknown id."""
+
+    for activity in activities_for(language):
+        if activity.id == activity_id:
+            return activity
+    return None
+
+
+ACTIVITIES: tuple[Activity, ...] = activities_for(DEFAULT_LANGUAGE)
 ACTIVITY_BY_ID: dict[str, Activity] = {activity.id: activity for activity in ACTIVITIES}
 
-__all__ = ["ACTIVITIES", "ACTIVITY_BY_ID", "Activity"]
+__all__ = [
+    "ACTIVITIES",
+    "ACTIVITY_BY_ID",
+    "Activity",
+    "activities_for",
+    "activity_for",
+]

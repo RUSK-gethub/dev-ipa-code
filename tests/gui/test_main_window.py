@@ -208,6 +208,62 @@ def test_saved_settings_are_loaded_at_startup(qapp, tmp_path, monkeypatch) -> No
         window.close()
 
 
+def test_saved_language_is_loaded_at_startup(qapp, tmp_path, monkeypatch) -> None:
+    monkeypatch.chdir(tmp_path)
+    store = _store(tmp_path)
+    store.save(GuiSettings(language="ja"))
+
+    window = MainWindow(settings_store=store)
+    try:
+        assert window.settings.language == "ja"
+        assert window.sidebar.settings_page.language == "ja"
+        assert window.activity_bar.language == "ja"
+        assert window.status_bar.message_text == "準備完了（プロジェクトなし）"
+        assert window.sidebar.title_text == "エクスプローラー"
+        assert window.editor_area.tabText(0) == "ようこそ"
+    finally:
+        window.close()
+
+
+def test_language_can_be_switched_at_runtime_and_persists(qapp, tmp_path, monkeypatch) -> None:
+    monkeypatch.chdir(tmp_path)
+    store = _store(tmp_path)
+    window = MainWindow(settings_store=store)
+    try:
+        combo = window.sidebar.settings_page.language_combo
+        combo.setCurrentIndex(combo.findData("ja"))
+        qapp.processEvents()
+
+        assert window.settings.language == "ja"
+        assert store.load().language == "ja"
+        assert window.sidebar.language == "ja"
+        assert window.status_bar.message_text == "表示言語を日本語に変更しました"
+        assert window.status_bar.project_text == "プロジェクトなし"
+        assert window.status_bar.file_text == "ファイルなし"
+        assert window.sidebar.title_text == "エクスプローラー"
+        assert window.activity_bar.button("explorer").toolTip() == "エクスプローラー"
+        assert window.editor_area.tabText(0) == "ようこそ"
+        assert window.find_dialog.windowTitle() == "検索と置換"
+        assert window.bottom_panel.tabs.tabText(0) == "ターミナル"
+        assert window._menus["file"].title() == "ファイル(&F)"
+        assert window._actions["action.save"].text() == "保存(&S)"
+        assert "ようこそ" in window.editor_area.welcome_text()
+
+        combo.setCurrentIndex(combo.findData("en"))
+        qapp.processEvents()
+
+        assert window.settings.language == "en"
+        assert store.load().language == "en"
+        assert window.status_bar.message_text == "Language changed to English"
+        assert window.status_bar.project_text == "No project"
+        assert window.sidebar.title_text == "Explorer"
+        assert window.editor_area.tabText(0) == "Welcome"
+        assert window.find_dialog.windowTitle() == "Find and Replace"
+        assert window._menus["file"].title() == "&File"
+    finally:
+        window.close()
+
+
 def test_autosave_writes_modified_files(qapp, project_factory, tmp_path) -> None:
     project = project_factory(sources={"Sources/main.swift": "let value = 1\n"})
     window = MainWindow(project_root=project.root, settings_store=_store(tmp_path))

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from dsap import __version__
 from PySide6.QtCore import Signal
 from PySide6.QtGui import QTextCursor
 from PySide6.QtWidgets import (
@@ -18,23 +19,8 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from ide.i18n import DEFAULT_LANGUAGE, normalise_language, tr
 from ide.widgets.terminal_panel import TerminalPanel
-
-_OUTPUT_PLACEHOLDER = """\
-The Output tab does not host a separate artifact viewer in v0.12.
-
-Build progress and results are written to the Build Log tab. Use the integrated
-terminal or the CLI for inspection and hashing:
-  dsap inspect FILE.ipa
-  dsap hash FILE.ipa
-"""
-
-_BUILD_LOG_PLACEHOLDER = """\
-No build has been run from the GUI.
-
-Use Build > Analyze Project or Build > Build Project, or the buttons in the Build
-page. Progress events and results appear here. Code signing is never performed.
-"""
 
 
 class BottomPanel(QWidget):
@@ -48,10 +34,14 @@ class BottomPanel(QWidget):
         *,
         project_root: Path | None = None,
         theme: str = "dark",
+        language: str = DEFAULT_LANGUAGE,
     ) -> None:
         super().__init__(parent)
         self.setObjectName("bottomPanel")
         self.setMinimumHeight(120)
+        self._language = normalise_language(language)
+        self._output_shows_placeholder = True
+        self._build_log_shows_placeholder = True
 
         self.tabs = QTabWidget(self)
         self.tabs.setObjectName("bottomPanelTabs")
@@ -61,6 +51,7 @@ class BottomPanel(QWidget):
             self,
             project_root=project_root,
             theme=theme,
+            language=self._language,
         )
         self.terminal.status_message.connect(self.status_message)
 
@@ -68,26 +59,56 @@ class BottomPanel(QWidget):
         self.output.setObjectName("outputView")
         self.output.setReadOnly(True)
         self.output.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
-        self.output.setPlainText(_OUTPUT_PLACEHOLDER)
 
         self.build_log = QPlainTextEdit(self)
         self.build_log.setObjectName("buildLogView")
         self.build_log.setReadOnly(True)
         self.build_log.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
-        self.build_log.setPlainText(_BUILD_LOG_PLACEHOLDER)
 
-        self.tabs.addTab(self.terminal, "Terminal")
-        self.tabs.addTab(self.output, "Output")
-        self.tabs.addTab(self.build_log, "Build Log")
+        self.tabs.addTab(self.terminal, "")
+        self.tabs.addTab(self.output, "")
+        self.tabs.addTab(self.build_log, "")
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
         layout.addWidget(self.tabs)
 
+        self.retranslate(self._language)
+
+    @property
+    def language(self) -> str:
+        """Return the current interface language code."""
+
+        return self._language
+
     @property
     def theme(self) -> str:
         return self.terminal.theme
+
+    def retranslate(self, language: str) -> None:
+        """Update tab labels, placeholders, and terminal text."""
+
+        self._language = normalise_language(language)
+        self.tabs.setTabText(0, tr(self._language, "bottom_panel.terminal_tab"))
+        self.tabs.setTabText(1, tr(self._language, "bottom_panel.output_tab"))
+        self.tabs.setTabText(2, tr(self._language, "bottom_panel.build_log_tab"))
+        self.terminal.retranslate(self._language)
+        if self._output_shows_placeholder:
+            self.output.setPlainText(
+                tr(
+                    self._language,
+                    "bottom_panel.output_placeholder",
+                    version=__version__,
+                )
+            )
+        if self._build_log_shows_placeholder:
+            self.build_log.setPlainText(
+                tr(
+                    self._language,
+                    "bottom_panel.build_log_placeholder",
+                )
+            )
 
     def show_terminal(self) -> None:
         """Select the Terminal tab and create a shell when none is open."""
@@ -111,6 +132,9 @@ class BottomPanel(QWidget):
 
         if not text:
             return
+        if self._output_shows_placeholder:
+            self.output.clear()
+            self._output_shows_placeholder = False
         self.output.moveCursor(QTextCursor.MoveOperation.End)
         self.output.insertPlainText(text)
 
@@ -119,6 +143,9 @@ class BottomPanel(QWidget):
 
         if not text:
             return
+        if self._build_log_shows_placeholder:
+            self.build_log.clear()
+            self._build_log_shows_placeholder = False
         self.build_log.moveCursor(QTextCursor.MoveOperation.End)
         self.build_log.insertPlainText(text)
 
@@ -126,6 +153,7 @@ class BottomPanel(QWidget):
         """Clear the Build Log tab before a new run."""
 
         self.build_log.clear()
+        self._build_log_shows_placeholder = False
 
     def close_all(self) -> None:
         """Stop every shell process owned by the panel."""

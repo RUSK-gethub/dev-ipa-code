@@ -1,11 +1,12 @@
 # Integrated Terminal Guide
 
-## Status: implemented in v0.9.0; unchanged in v0.12.0
+## Status: implemented in v0.9.0; GUI labels localized in v0.12.1
 
 `dsap gui` includes a line-oriented integrated terminal with PowerShell and
 Command Prompt tabs. The terminal runs a real shell process in the project
 directory and is intended for CLI workflows, not for full-screen interactive
-programs.
+programs. Application-owned terminal labels follow the GUI language setting;
+commands, shell output, and CLI output are not translated.
 
 ## Requirements
 

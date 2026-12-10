@@ -8,7 +8,7 @@
 - Optional: C/C++/Objective-C/Swift/Rust compilers and an iPhoneOS SDK for
   object compilation and linking
 
-v0.12 can analyze projects without an Apple SDK. Compilation requires a
+v0.12.1 can analyze projects without an Apple SDK. Compilation requires a
 compatible compiler and iPhoneOS SDK. Linking additionally requires an
 Apple-compatible linker driver. Once an app bundle exists, unsigned IPA
 packaging and structural validation run on Windows. The PySide6 GUI can be
@@ -159,11 +159,13 @@ dsap gui --smoke-test
   implemented and returns exit code 3. `dsap extensions` is implemented for
   local directory and ZIP installation.
 - `dsap gui` provides the Phase 8 IDE features, the Phase 9 integrated terminal,
-  the Phase 10 Extensions page, and Phase 11 GUI analysis and build execution.
-  Phase 12 adds GitHub link checks, release checksum automation, and release
-  documentation, not new GUI controls. Builds run on the shared core API and
-  stream to the Build Log. Source Control views and file/line diagnostics are not
-  implemented.
+  the Phase 10 Extensions page, Phase 11 GUI analysis and build execution, and
+  the Phase 12 UI follow-up with English/Japanese interface text. Phase 12 adds
+  GitHub link checks, release checksum automation, and release documentation.
+  The language selector in Settings applies immediately and is persisted.
+  Builds run on the shared core API and stream to the Build Log. Source Control
+  views, file/line diagnostics, and translation of technical build, compiler,
+  linker, extension, or terminal output are not implemented.
 - Extension permission checks cover the `ExtensionContext` API only. An enabled
   extension runs in-process with the user's privileges; there is no OS sandbox,
   registry, signature verification, or automatic update.

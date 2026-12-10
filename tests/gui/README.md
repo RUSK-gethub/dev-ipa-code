@@ -1,10 +1,10 @@
 # GUI Tests
 
 These tests cover the Phase 8 PySide6 GUI features, the Phase 9 integrated
-terminal, the Phase 10 Extensions page, and Phase 11 GUI build execution. Phase
-12 does not change GUI behavior; the About and welcome text now report the v0.12
-GitHub and release scope. They run with Qt's offscreen platform so no interactive
-desktop is required:
+terminal, the Phase 10 Extensions page, Phase 11 GUI build execution, and the
+Phase 12 UI follow-up with English/Japanese interface text and live language
+switching. They run with Qt's offscreen platform so no interactive desktop is
+required:
 
 ```powershell
 $env:QT_QPA_PLATFORM = "offscreen"
@@ -26,8 +26,13 @@ Coverage:
 - Literal project search handles case, whole-word, truncation, and regex
   metacharacters safely; replacement preserves file conventions.
 - Completion offers keywords, types, and document identifiers.
-- Settings normalise and persist theme/autosave values and recover from corrupt
-  files.
+- Translation catalogues have identical keys and placeholders, unknown languages
+  and missing keys fall back to English, English wording stays stable, Japanese
+  text renders, and activities and About text are translated.
+- Settings normalise and persist theme, language, and autosave values and recover
+  from corrupt files.
+- Language selection persists, retranslates menus, pages, dialogs, the status
+  bar, and the welcome tab immediately, and switches back to English.
 - Diagnostics reuse the shared analyzer and distinguish clean analysis from
   missing-source errors.
 - The code editor tracks modification and cursor state, navigates lines, finds

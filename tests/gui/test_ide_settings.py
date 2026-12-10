@@ -18,15 +18,18 @@ from ide.settings import (
 def test_defaults_and_normalisation() -> None:
     defaults = GuiSettings()
     assert defaults.theme == DEFAULT_THEME
+    assert defaults.language == "en"
     assert defaults.autosave_enabled is False
     assert defaults.autosave_delay_ms == DEFAULT_AUTOSAVE_DELAY_MS
 
     normalised = GuiSettings(
         theme="unknown",
+        language="fr",
         autosave_enabled=True,
         autosave_delay_ms=1,
     ).normalised()
     assert normalised.theme == "dark"
+    assert normalised.language == "en"
     assert normalised.autosave_delay_ms == MIN_AUTOSAVE_DELAY_MS
 
     upper = GuiSettings(autosave_delay_ms=MAX_AUTOSAVE_DELAY_MS * 10).normalised()
@@ -37,30 +40,40 @@ def test_from_dict_ignores_invalid_fields() -> None:
     settings = GuiSettings.from_dict(
         {
             "theme": "light",
+            "language": "ja",
             "autosave_enabled": "yes",
             "autosave_delay_ms": "soon",
         }
     )
 
     assert settings.theme == "light"
+    assert settings.language == "ja"
     assert settings.autosave_enabled is False
     assert settings.autosave_delay_ms == DEFAULT_AUTOSAVE_DELAY_MS
     assert (
         GuiSettings.from_dict({"autosave_delay_ms": True}).autosave_delay_ms
         == DEFAULT_AUTOSAVE_DELAY_MS
     )
+    assert GuiSettings.from_dict({"language": "de"}).language == "en"
+    assert GuiSettings.from_dict({"language": 3}).language == "en"
     assert GuiSettings.from_dict("not a mapping") == GuiSettings()
 
 
 def test_store_round_trip(tmp_path: Path) -> None:
     store = SettingsStore(tmp_path / "config" / "gui-settings.json")
-    settings = GuiSettings(theme="light", autosave_enabled=True, autosave_delay_ms=5000)
+    settings = GuiSettings(
+        theme="light",
+        language="ja",
+        autosave_enabled=True,
+        autosave_delay_ms=5000,
+    )
 
     store.save(settings)
 
     assert store.load() == settings
     payload = json.loads(store.path.read_text(encoding="utf-8"))
     assert payload["theme"] == "light"
+    assert payload["language"] == "ja"
     assert payload["autosave_enabled"] is True
 
 

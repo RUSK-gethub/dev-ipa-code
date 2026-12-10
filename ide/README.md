@@ -1,10 +1,10 @@
 # IDE
 
-The PySide6 GUI is implemented in v0.12.0 with the Phase 8 IDE features, the
-Phase 9 integrated terminal, the Phase 10 Extensions page, and Phase 11 GUI
-build execution. Phase 12 adds no GUI controls; it adds GitHub link checks,
-release checksum automation, and release documentation. It is a focused editor
-for Dev ipa code projects, not a complete IDE.
+The PySide6 GUI is implemented in v0.12.1 with the Phase 8 IDE features, the
+Phase 9 integrated terminal, the Phase 10 Extensions page, Phase 11 GUI build
+execution, and the Phase 12 UI follow-up: English/Japanese interface text, a
+persisted language selector, and immediate language switching. It is a focused
+editor for Dev ipa code projects, not a complete IDE.
 
 Implemented modules:
 
@@ -14,7 +14,8 @@ ide/
     files.py              # safe text loading/saving and project tree
     languages.py          # language metadata and keyword tables
     search.py             # literal project search and replace
-    settings.py           # theme/autosave settings persistence
+    i18n.py               # Qt-free English/Japanese text catalogue
+    settings.py           # theme/language/autosave settings persistence
     diagnostics.py        # shared-analyzer diagnostics for the Problems view
     build_worker.py       # QThread wrapper around the shared build service
     app/
@@ -36,7 +37,7 @@ ide/
         explorer.py        # project file tree
         search_panel.py    # project-wide search/replace
         problems_panel.py  # diagnostics, Analyze/Build, build-log events
-        settings_page.py   # theme and autosave settings
+        settings_page.py   # language, theme, and autosave settings
         editor_area.py     # multi-tab editor
         terminal_panel.py  # tabbed PowerShell/cmd terminal
         bottom_panel.py    # Terminal, Output, and Build Log tabs
@@ -49,11 +50,13 @@ ide/
 The implemented scope is code editing with syntax highlighting and line numbers,
 multiple tabs, a project file tree, literal search/replace, word completion,
 project diagnostics, save/autosave settings, keyboard shortcuts, theme
-switching, an integrated terminal with PowerShell and Command Prompt tabs, an
-Extensions page that installs, enables, disables, and removes local extensions,
-and analysis/build execution on the shared core API with streaming Build Log
-output. Code signing, provisioning, notarization, App Store validation, device
-installation, and a separate build-artifact view are not implemented.
+switching, an English/Japanese interface with a persisted language selector, an
+integrated terminal with PowerShell and Command Prompt tabs, an Extensions page
+that installs, enables, disables, and removes local extensions, and
+analysis/build execution on the shared core API with streaming Build Log output.
+Code signing, provisioning, notarization, App Store validation, device
+installation, a separate build-artifact view, and translation of technical build,
+compiler, linker, extension, or terminal output are not implemented.
 
 The GUI must reuse the shared core services in `dsap/` for configuration,
 hashing, diagnostics, extension management, and build execution. Do not

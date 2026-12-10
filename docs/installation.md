@@ -1,6 +1,6 @@
 # Installation
 
-## v0.12: source installation
+## v0.12.1: source installation
 
 No Windows installer, portable release, or public GitHub Release is published
 yet.

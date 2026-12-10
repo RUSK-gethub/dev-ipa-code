@@ -25,11 +25,12 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ide.app.activities import ACTIVITY_BY_ID
+from ide.app.activities import activity_for
 from ide.app.application import about_text
 from ide.editors.code_editor import CodeEditor
 from ide.editors.find_replace import FindReplaceDialog
 from ide.files import FileAccessError
+from ide.i18n import language_name, normalise_language, tr
 from ide.settings import GuiSettings, SettingsError, SettingsStore
 from ide.themes import stylesheet_for
 from ide.widgets.activity_bar import ActivityBar
@@ -39,42 +40,9 @@ from ide.widgets.sidebar import Sidebar
 from ide.widgets.status_bar import StatusBar
 from ide.widgets.terminal_panel import TerminalWidget
 
-_WELCOME_HEADER = """\
-Welcome to {project} {version}
-
-This release adds GitHub integration, release checksum automation, and
-repository documentation. The Phase 11 GUI build workflow is unchanged.
-
-Implemented:
-  - code editing with syntax highlighting and line numbers
-  - project file tree
-  - project-wide search and replace
-  - multiple editor tabs with dirty tracking
-  - word-based completion (Ctrl+Space)
-  - project diagnostics and shared build execution in the Build page
-  - streaming Build Log output for analysis and builds
-  - repository link checks and SHA-256 checksum generation for releases
-  - save/autosave settings, keyboard shortcuts, and theme switching
-  - integrated terminal tabs for PowerShell and Command Prompt
-  - extension install, enable, disable, and removal from the sidebar
-  - API-level permission checks for extension file, process, network,
-    build, and status-message access
-
-Not implemented:
-  - operating-system sandboxing for extensions
-  - code signing, provisioning, notarization, App Store validation,
-    and device installation
-  - file/line compiler diagnostics that jump to source positions
-  - full-screen console programs in the line-oriented terminal
-
-Builds still require the declared compiler, Apple-compatible linker driver,
-and iPhoneOS SDK. A successful build produces an unsigned IPA, not an
-installable app.
-"""
-
 
 class MainWindow(QMainWindow):
-    """Top-level GUI window with the Phase 8-11 layout, terminal, extensions, and builds."""
+    """Top-level GUI window with editing, terminals, extensions, and builds."""
 
     def __init__(
         self,
@@ -92,25 +60,38 @@ class MainWindow(QMainWindow):
 
         self.settings_store = settings_store or SettingsStore()
         self.settings = self.settings_store.load()
+        self._language = normalise_language(self.settings.language)
+        self._message_key: str | None = None
+        self._message_values: dict[str, object] = {}
         self.project: LoadedProject | None = None
         self.project_error: str | None = None
         self.extension_manager = extension_manager or ExtensionManager(project_root=project_root)
 
-        self.activity_bar = ActivityBar(self)
+        self.activity_bar = ActivityBar(self, language=self._language)
         self.sidebar = Sidebar(
             self,
             settings=self.settings,
             extension_manager=self.extension_manager,
             build_runner=build_runner,
+            language=self._language,
         )
-        self.editor_area = EditorArea(self, theme=self.settings.theme)
+        self.editor_area = EditorArea(
+            self,
+            theme=self.settings.theme,
+            language=self._language,
+        )
         self.bottom_panel = BottomPanel(
             self,
             project_root=project_root,
             theme=self.settings.theme,
+            language=self._language,
         )
-        self.status_bar = StatusBar(self)
-        self.find_dialog = FindReplaceDialog(self.editor_area, self)
+        self.status_bar = StatusBar(self, language=self._language)
+        self.find_dialog = FindReplaceDialog(
+            self.editor_area,
+            self,
+            language=self._language,
+        )
         self.find_dialog.hide()
 
         self._autosave_timer = QTimer(self)
@@ -160,116 +141,132 @@ class MainWindow(QMainWindow):
         self.setCentralWidget(central)
 
     def _build_menus(self) -> None:
-        file_menu = self.menuBar().addMenu("&File")
+        self._menus: dict[str, QMenu] = {}
+        self._actions: dict[str, QAction] = {}
+
+        file_menu = self.menuBar().addMenu("")
+        self._menus["file"] = file_menu
         self._add_action(
             file_menu,
-            "&Open File...",
+            "action.open_file",
             self._choose_file,
             QKeySequence.StandardKey.Open,
         )
         self._add_action(
             file_menu,
-            "&Save",
+            "action.save",
             self._save_current_action,
             QKeySequence.StandardKey.Save,
         )
         self._add_action(
             file_menu,
-            "Save &All",
+            "action.save_all",
             self._save_all_action,
             QKeySequence("Ctrl+Shift+S"),
         )
         self._add_action(
             file_menu,
-            "&Close Tab",
+            "action.close_tab",
             self._close_tab_action,
             QKeySequence.StandardKey.Close,
         )
         file_menu.addSeparator()
-        exit_action = QAction("E&xit", self)
+        exit_action = QAction("", self)
         exit_action.setShortcut(QKeySequence.StandardKey.Quit)
         exit_action.triggered.connect(self.close)
         file_menu.addAction(exit_action)
+        self._actions["action.exit"] = exit_action
 
-        edit_menu = self.menuBar().addMenu("&Edit")
+        edit_menu = self.menuBar().addMenu("")
+        self._menus["edit"] = edit_menu
         self._add_action(
             edit_menu,
-            "&Undo",
+            "action.undo",
             lambda: self._editor_method("undo"),
             QKeySequence.StandardKey.Undo,
         )
         self._add_action(
             edit_menu,
-            "&Redo",
+            "action.redo",
             lambda: self._editor_method("redo"),
             QKeySequence.StandardKey.Redo,
         )
         edit_menu.addSeparator()
         self._add_action(
             edit_menu,
-            "Cu&t",
+            "action.cut",
             lambda: self._editor_method("cut"),
             QKeySequence.StandardKey.Cut,
         )
         self._add_action(
             edit_menu,
-            "&Copy",
+            "action.copy",
             lambda: self._editor_method("copy"),
             QKeySequence.StandardKey.Copy,
         )
         self._add_action(
             edit_menu,
-            "&Paste",
+            "action.paste",
             lambda: self._editor_method("paste"),
             QKeySequence.StandardKey.Paste,
         )
         edit_menu.addSeparator()
-        self._add_action(edit_menu, "&Find", self.show_find, QKeySequence.StandardKey.Find)
         self._add_action(
             edit_menu,
-            "&Replace",
+            "action.find",
+            self.show_find,
+            QKeySequence.StandardKey.Find,
+        )
+        self._add_action(
+            edit_menu,
+            "action.replace",
             self.show_replace,
             QKeySequence("Ctrl+H"),
         )
         self._add_action(
             edit_menu,
-            "&Go to Line...",
+            "action.goto_line",
             self._goto_line_action,
             QKeySequence("Ctrl+G"),
         )
         self._add_action(
             edit_menu,
-            "&Complete",
+            "action.complete",
             self.complete_current,
             QKeySequence("Ctrl+Space"),
         )
 
-        view_menu = self.menuBar().addMenu("&View")
-        self._toggle_sidebar_action = QAction("Toggle &Sidebar", self)
+        view_menu = self.menuBar().addMenu("")
+        self._menus["view"] = view_menu
+        self._toggle_sidebar_action = QAction("", self)
         self._toggle_sidebar_action.setCheckable(True)
         self._toggle_sidebar_action.setChecked(True)
         self._toggle_sidebar_action.setShortcut(QKeySequence("Ctrl+B"))
         self._toggle_sidebar_action.triggered.connect(self._set_sidebar_visible)
         view_menu.addAction(self._toggle_sidebar_action)
+        self._actions["action.toggle_sidebar"] = self._toggle_sidebar_action
 
-        self._toggle_terminal_action = QAction("Toggle &Terminal", self)
+        self._toggle_terminal_action = QAction("", self)
         self._toggle_terminal_action.setCheckable(True)
         self._toggle_terminal_action.setShortcut(QKeySequence("Ctrl+`"))
         self._toggle_terminal_action.triggered.connect(self.toggle_terminal)
         view_menu.addAction(self._toggle_terminal_action)
+        self._actions["action.toggle_terminal"] = self._toggle_terminal_action
 
-        self._toggle_bottom_panel_action = QAction("Toggle &Bottom Panel", self)
+        self._toggle_bottom_panel_action = QAction("", self)
         self._toggle_bottom_panel_action.setCheckable(True)
         self._toggle_bottom_panel_action.setShortcut(QKeySequence("Ctrl+J"))
         self._toggle_bottom_panel_action.triggered.connect(self.toggle_bottom_panel)
         view_menu.addAction(self._toggle_bottom_panel_action)
+        self._actions["action.toggle_bottom_panel"] = self._toggle_bottom_panel_action
 
-        theme_menu = view_menu.addMenu("&Theme")
+        theme_menu = view_menu.addMenu("")
+        self._menus["theme"] = theme_menu
         self._theme_group = QActionGroup(self)
         self._theme_group.setExclusive(True)
         self._theme_actions: dict[str, QAction] = {}
-        for theme, label in (("dark", "&Dark"), ("light", "&Light")):
-            action = QAction(label, self)
+        for theme in ("dark", "light"):
+            action = QAction("", self)
             action.setCheckable(True)
             action.setData(theme)
             action.triggered.connect(
@@ -282,94 +279,117 @@ class MainWindow(QMainWindow):
         view_menu.addSeparator()
         self._add_action(
             view_menu,
-            "&Next Tab",
+            "action.next_tab",
             self.next_tab,
             QKeySequence("Ctrl+Tab"),
         )
         self._add_action(
             view_menu,
-            "&Previous Tab",
+            "action.previous_tab",
             self.previous_tab,
             QKeySequence("Ctrl+Shift+Tab"),
         )
 
-        terminal_menu = self.menuBar().addMenu("&Terminal")
+        terminal_menu = self.menuBar().addMenu("")
+        self._menus["terminal"] = terminal_menu
         self._add_action(
             terminal_menu,
-            "&New Terminal",
+            "action.new_terminal",
             self.new_terminal_action,
             QKeySequence("Ctrl+Shift+`"),
         )
         self._add_action(
             terminal_menu,
-            "Run &dsap Command...",
+            "action.run_dsap_command",
             self.run_dsap_command_action,
             QKeySequence("Ctrl+Shift+D"),
         )
         self._add_action(
             terminal_menu,
-            "Run dsap --&version",
+            "action.run_version",
             self.run_dsap_version,
         )
         self._add_action(
             terminal_menu,
-            "Run dsap &doctor",
+            "action.run_doctor",
             self.run_dsap_doctor,
         )
         terminal_menu.addSeparator()
         self._add_action(
             terminal_menu,
-            "&Clear Active Terminal",
+            "action.clear_terminal",
             self.clear_terminal,
         )
         self._add_action(
             terminal_menu,
-            "&Stop Active Terminal",
+            "action.stop_terminal",
             self.stop_terminal,
         )
         self._add_action(
             terminal_menu,
-            "Close &All Terminals",
+            "action.close_all_terminals",
             self.close_all_terminals,
         )
 
-        build_menu = self.menuBar().addMenu("&Build")
+        build_menu = self.menuBar().addMenu("")
+        self._menus["build"] = build_menu
         self._add_action(
             build_menu,
-            "&Analyze Project",
+            "action.analyze",
             self.start_analysis,
             QKeySequence("Ctrl+Shift+A"),
         )
         self._add_action(
             build_menu,
-            "&Build Project",
+            "action.build",
             self.start_build,
             QKeySequence("Ctrl+Shift+B"),
         )
         self._add_action(
             build_menu,
-            "Show Build &Log",
+            "action.show_build_log",
             self.show_build_log,
         )
 
-        help_menu = self.menuBar().addMenu("&Help")
-        about_action = QAction("&About", self)
-        about_action.triggered.connect(self.show_about)
-        help_menu.addAction(about_action)
+        help_menu = self.menuBar().addMenu("")
+        self._menus["help"] = help_menu
+        self._about_action = QAction("", self)
+        self._about_action.triggered.connect(self.show_about)
+        help_menu.addAction(self._about_action)
+        self._actions["action.about"] = self._about_action
+
+        self._retranslate_menus()
 
     def _add_action(
         self,
         menu: QMenu,
-        text: str,
+        key: str,
         callback: Callable[..., object],
         shortcut: QKeySequence | QKeySequence.StandardKey | None = None,
     ) -> QAction:
-        action = QAction(text, self)
+        action = QAction("", self)
         if shortcut is not None:
             action.setShortcut(shortcut)
         action.triggered.connect(callback)
         menu.addAction(action)
+        self._actions[key] = action
         return action
+
+    def _retranslate_menus(self) -> None:
+        for name, key in (
+            ("file", "menu.file"),
+            ("edit", "menu.edit"),
+            ("view", "menu.view"),
+            ("theme", "menu.theme"),
+            ("terminal", "menu.terminal"),
+            ("build", "menu.build"),
+            ("help", "menu.help"),
+        ):
+            self._menus[name].setTitle(tr(self._language, key))
+        for key, action in self._actions.items():
+            action.setText(tr(self._language, key))
+        for theme, action in self._theme_actions.items():
+            action.setText(tr(self._language, f"action.theme_{theme}"))
 
     def _connect_signals(self) -> None:
         self.activity_bar.activity_changed.connect(self._on_activity_changed)
@@ -377,8 +397,8 @@ class MainWindow(QMainWindow):
         self.sidebar.search_panel.result_activated.connect(self.open_location)
         self.sidebar.search_panel.files_replaced.connect(self._on_files_replaced)
         self.sidebar.settings_page.settings_changed.connect(self._on_settings_changed)
-        self.sidebar.extensions_page.status_message.connect(self.status_bar.set_message)
-        self.sidebar.problems.status_message.connect(self.status_bar.set_message)
+        self.sidebar.extensions_page.status_message.connect(self._on_status_message)
+        self.sidebar.problems.status_message.connect(self._on_status_message)
         self.sidebar.problems.build_started.connect(self._on_build_started)
         self.sidebar.problems.build_log.connect(self._on_build_log)
         self.sidebar.problems.build_finished.connect(self._on_build_finished)
@@ -391,11 +411,36 @@ class MainWindow(QMainWindow):
         self.editor_area.save_error.connect(self._on_save_error)
         self.editor_area.reload_conflict.connect(self._on_reload_conflict)
 
-        self.bottom_panel.status_message.connect(self.status_bar.set_message)
+        self.bottom_panel.status_message.connect(self._on_status_message)
         self.bottom_panel.tabs.currentChanged.connect(self._sync_panel_actions)
         self._extension_unsubscribe = self.extension_manager.add_ui_listener(
             self._on_extension_ui_message
         )
+
+    # -- status messages --------------------------------------------------
+
+    def _set_status_message(self, key: str, **values: object) -> None:
+        """Show a translatable status message and remember it for retranslation."""
+
+        self._message_key = key
+        self._message_values = values
+        self.status_bar.set_message(tr(self._language, key, **values))
+
+    def _clear_status_message(self) -> None:
+        self._message_key = None
+        self._message_values = {}
+
+    def _on_status_message(self, text: str) -> None:
+        """Show a message that was already translated by its source widget."""
+
+        self._clear_status_message()
+        self.status_bar.set_message(text)
+
+    def _refresh_status_message(self) -> None:
+        if self._message_key is not None:
+            self.status_bar.set_message(
+                tr(self._language, self._message_key, **self._message_values)
+            )
 
     # -- project ----------------------------------------------------------
 
@@ -419,47 +464,56 @@ class MainWindow(QMainWindow):
             self.project.root if self.project is not None else None
         )
         if self.project_error is not None:
-            self.status_bar.set_message("Project configuration error")
+            self._set_status_message("status.project_error")
         elif self.project is None:
-            self.status_bar.set_message("Ready (no project)")
+            self._set_status_message("status.ready_no_project")
         else:
-            self.status_bar.set_message("Ready")
+            self._set_status_message("status.ready")
 
     def _load_extensions(self) -> None:
         try:
             self.extension_manager.load_enabled()
         except DsapError as exc:
-            self.status_bar.set_message(f"Extensions: {exc.message}")
+            self._set_status_message("status.extensions", message=exc.message)
         self.sidebar.extensions_page.refresh()
 
     def _on_extension_ui_message(self, extension_id: str, message: str) -> None:
+        self._clear_status_message()
         self.status_bar.set_message(f"{extension_id}: {message}")
 
     def _refresh_welcome(self) -> None:
-        header = _WELCOME_HEADER.format(project=__project_name__, version=__version__)
+        header = tr(
+            self._language,
+            "welcome.header",
+            project=__project_name__,
+            version=__version__,
+        )
         if self.project is not None:
             config = self.project.config
-            project_line = (
-                f"\nProject: {config.project.name}\n"
-                f"Bundle: {config.project.bundle_id}\n"
-                f"Target: iOS {config.target.minimum_version}\n"
-                f"Root: {self.project.root}\n"
+            project_line = tr(
+                self._language,
+                "welcome.project",
+                name=config.project.name,
+                bundle=config.project.bundle_id,
+                target=config.target.minimum_version,
+                root=self.project.root,
             )
         elif self.project_error is not None:
-            project_line = f"\nProject configuration error:\n{self.project_error}\n"
-        else:
-            project_line = (
-                "\nNo dsap.toml was found from the current directory.\n"
-                "Run 'dsap init NAME' or start the GUI inside a project.\n"
+            project_line = tr(
+                self._language,
+                "welcome.project_error",
+                error=self.project_error,
             )
+        else:
+            project_line = tr(self._language, "welcome.no_project")
         self.editor_area.set_welcome_text(header + project_line)
 
     def _on_activity_changed(self, activity_id: str) -> None:
-        activity = ACTIVITY_BY_ID.get(activity_id)
+        activity = activity_for(activity_id, self._language)
         if activity is None:
             return
         self.sidebar.set_activity(activity_id)
-        self.status_bar.set_activity(activity.label)
+        self.status_bar.set_activity(activity_id)
         if activity_id == "build" and not self.sidebar.problems.is_running:
             self.sidebar.problems.refresh()
 
@@ -467,7 +521,7 @@ class MainWindow(QMainWindow):
         """Run the shared build pipeline in analysis mode."""
 
         if self.project is None:
-            self.status_bar.set_message("Open a project before analyzing")
+            self._set_status_message("status.open_project_before_analyzing")
             return False
         return self.sidebar.problems.start_analysis()
 
@@ -475,7 +529,7 @@ class MainWindow(QMainWindow):
         """Run the shared build pipeline from the GUI."""
 
         if self.project is None:
-            self.status_bar.set_message("Open a project before building")
+            self._set_status_message("status.open_project_before_building")
             return False
         return self.sidebar.problems.start_build()
 
@@ -489,7 +543,13 @@ class MainWindow(QMainWindow):
     def _on_build_started(self, mode: str) -> None:
         self.show_build_log()
         self.bottom_panel.clear_build_log()
-        self.bottom_panel.append_build_log(f"=== Build {mode} started ===\n")
+        mode_text = tr(
+            self._language,
+            "mode.analysis" if mode == "analysis" else "mode.build",
+        )
+        self.bottom_panel.append_build_log(
+            tr(self._language, "status.build_started", mode=mode_text)
+        )
 
     def _on_build_log(self, text: str) -> None:
         self.bottom_panel.append_build_log(text)
@@ -499,11 +559,17 @@ class MainWindow(QMainWindow):
             return
         path = result.ipa_result.ipa_path if result.ipa_result is not None else None
         if path is not None and result.ipa_result is not None and result.ipa_result.succeeded:
-            self.status_bar.set_message(f"Unsigned IPA packaged: {path}")
+            self._set_status_message("status.unsigned_ipa_packaged", path=path)
         elif result.errors:
-            self.status_bar.set_message(f"Build blocked: {len(result.errors)} error(s)")
+            self._set_status_message(
+                "status.build_blocked",
+                count=len(result.errors),
+            )
         else:
-            self.status_bar.set_message(f"Build finished: {result.outcome}")
+            self._set_status_message(
+                "status.build_finished",
+                outcome=result.outcome,
+            )
 
     # -- files ------------------------------------------------------------
 
@@ -511,10 +577,9 @@ class MainWindow(QMainWindow):
         start = str(self.project.root) if self.project is not None else str(Path.cwd())
         path, _selected_filter = QFileDialog.getOpenFileName(
             self,
-            "Open File",
+            tr(self._language, "dialog.open_file.title"),
             start,
-            "Text files (*.swift *.c *.h *.cpp *.hpp *.m *.mm *.rs *.py *.toml *.json "
-            "*.md *.yaml *.yml *.sh *.ps1);;All files (*)",
+            tr(self._language, "dialog.open_file.filter"),
         )
         if path:
             self.open_path(Path(path))
@@ -531,12 +596,16 @@ class MainWindow(QMainWindow):
             detail = exc.message
             if exc.hint:
                 detail = f"{detail}\n\n{exc.hint}"
-            self.status_bar.set_message(f"Could not open {path.name}")
-            QMessageBox.warning(self, "Could not open file", detail)
+            self._set_status_message("status.could_not_open", name=path.name)
+            QMessageBox.warning(
+                self,
+                tr(self._language, "dialog.open_file.error_title"),
+                detail,
+            )
             return None
 
         self.sidebar.explorer.reveal_path(editor.path)
-        self.status_bar.set_message(f"Opened {editor.path.name}")
+        self._set_status_message("status.opened", name=editor.path.name)
         self._update_window_title()
         return editor
 
@@ -552,7 +621,7 @@ class MainWindow(QMainWindow):
         """Save the active editor tab."""
 
         if self.editor_area.current_editor() is None:
-            self.status_bar.set_message("No file is open")
+            self._set_status_message("status.no_file_open")
             return False
         return self.editor_area.save_current()
 
@@ -561,9 +630,9 @@ class MainWindow(QMainWindow):
 
         saved = self.editor_area.save_all()
         if saved:
-            self.status_bar.set_message(f"Saved {len(saved)} file(s)")
+            self._set_status_message("status.saved_count", count=len(saved))
         else:
-            self.status_bar.set_message("No unsaved changes")
+            self._set_status_message("status.no_unsaved_changes")
         return saved
 
     def close_current_tab(self) -> bool:
@@ -591,7 +660,7 @@ class MainWindow(QMainWindow):
     def _editor_method(self, name: str) -> None:
         editor = self.editor_area.current_editor()
         if editor is None:
-            self.status_bar.set_message("No file is open")
+            self._set_status_message("status.no_file_open")
             return
         getattr(editor, name)()
 
@@ -616,12 +685,12 @@ class MainWindow(QMainWindow):
 
         editor = self.editor_area.current_editor()
         if editor is None:
-            self.status_bar.set_message("No file is open")
+            self._set_status_message("status.no_file_open")
             return False
         line, accepted = QInputDialog.getInt(
             self,
-            "Go to Line",
-            "Line number:",
+            tr(self._language, "dialog.goto_line.title"),
+            tr(self._language, "dialog.goto_line.label"),
             editor.textCursor().blockNumber() + 1,
             1,
             max(1, editor.blockCount()),
@@ -635,7 +704,7 @@ class MainWindow(QMainWindow):
 
         editor = self.editor_area.current_editor()
         if editor is None:
-            self.status_bar.set_message("No file is open")
+            self._set_status_message("status.no_file_open")
             return
         editor.complete()
 
@@ -703,8 +772,8 @@ class MainWindow(QMainWindow):
 
         arguments, accepted = QInputDialog.getText(
             self,
-            "Run dsap Command",
-            "Arguments (for example: build --analyze):",
+            tr(self._language, "dialog.run_dsap.title"),
+            tr(self._language, "dialog.run_dsap.label"),
             text="--version",
         )
         if not accepted:
@@ -731,7 +800,7 @@ class MainWindow(QMainWindow):
 
         terminal = self.bottom_panel.terminal.active_terminal()
         if terminal is None:
-            self.status_bar.set_message("No terminal is open")
+            self._set_status_message("status.no_terminal_open")
             return
         terminal.clear_output()
 
@@ -740,7 +809,7 @@ class MainWindow(QMainWindow):
 
         terminal = self.bottom_panel.terminal.active_terminal()
         if terminal is None:
-            self.status_bar.set_message("No terminal is open")
+            self._set_status_message("status.no_terminal_open")
             return
         terminal.stop()
 
@@ -748,10 +817,10 @@ class MainWindow(QMainWindow):
         """Stop every shell and close all terminal tabs."""
 
         self.bottom_panel.terminal.close_all()
-        self.status_bar.set_message("All terminals closed")
+        self._set_status_message("status.all_terminals_closed")
         self._sync_panel_actions()
 
-    # -- settings and theme ----------------------------------------------
+    # -- settings, language, and theme -----------------------------------
 
     def set_theme(self, theme: str) -> None:
         """Switch the GUI theme and persist the choice."""
@@ -759,6 +828,7 @@ class MainWindow(QMainWindow):
         self._on_settings_changed(
             GuiSettings(
                 theme=theme,
+                language=self._language,
                 autosave_enabled=self.settings.autosave_enabled,
                 autosave_delay_ms=self.settings.autosave_delay_ms,
             )
@@ -767,16 +837,41 @@ class MainWindow(QMainWindow):
     def _on_settings_changed(self, settings: object) -> None:
         if not isinstance(settings, GuiSettings):
             return
+        previous_language = self._language
         self.settings = settings.normalised()
         self.sidebar.settings_page.set_settings(self.settings)
         self._apply_theme()
         self._configure_autosave()
+        language_changed = self.settings.language != previous_language
+        if language_changed:
+            self._apply_language(self.settings.language)
         try:
             self.settings_store.save(self.settings)
         except SettingsError as exc:
-            self.status_bar.set_message(f"Settings not saved: {exc.message}")
+            self._set_status_message("status.settings_not_saved", message=exc.message)
         else:
-            self.status_bar.set_message("Settings saved")
+            if language_changed:
+                self._set_status_message(
+                    "status.language_changed",
+                    language=language_name(self._language),
+                )
+            else:
+                self._set_status_message("status.settings_saved")
+
+    def _apply_language(self, language: str) -> None:
+        """Apply *language* to every GUI surface without restarting."""
+
+        self._language = normalise_language(language)
+        self.activity_bar.retranslate(self._language)
+        self.sidebar.retranslate(self._language)
+        self.editor_area.retranslate(self._language)
+        self.bottom_panel.retranslate(self._language)
+        self.status_bar.retranslate(self._language)
+        self.find_dialog.retranslate(self._language)
+        self._retranslate_menus()
+        self._refresh_welcome()
+        self._refresh_status_message()
+        self._update_window_title()
 
     def _apply_theme(self) -> None:
         application = QApplication.instance()
@@ -797,7 +892,7 @@ class MainWindow(QMainWindow):
             return
         saved = self.editor_area.save_all()
         if saved:
-            self.status_bar.set_message(f"Autosaved {len(saved)} file(s)")
+            self._set_status_message("status.autosaved_count", count=len(saved))
 
     # -- editor signals ---------------------------------------------------
 
@@ -810,24 +905,32 @@ class MainWindow(QMainWindow):
         self._update_window_title()
 
     def _on_file_saved(self, path: str) -> None:
-        name = Path(path).name
-        self.status_bar.set_message(f"Saved {name}")
+        self._set_status_message("status.saved_file", name=Path(path).name)
         self._update_window_title()
 
     def _on_save_error(self, path: str, detail: str) -> None:
-        self.status_bar.set_message(f"Could not save {Path(path).name}")
-        QMessageBox.warning(self, "Could not save file", detail)
+        self._set_status_message("status.could_not_save", name=Path(path).name)
+        QMessageBox.warning(
+            self,
+            tr(self._language, "dialog.save_file.error_title"),
+            detail,
+        )
 
     def _on_reload_conflict(self, path: str) -> None:
-        self.status_bar.set_message(f"Not reloaded {Path(path).name}: the tab has unsaved changes")
+        self._set_status_message(
+            "status.reload_conflict",
+            name=Path(path).name,
+        )
 
     def _on_files_replaced(self, paths: object) -> None:
         if not isinstance(paths, tuple):
             return
         reloaded = self.editor_area.reload_paths(paths)
         self.sidebar.explorer.refresh()
-        self.status_bar.set_message(
-            f"Replaced text in {len(paths)} file(s); reloaded {len(reloaded)} open tab(s)"
+        self._set_status_message(
+            "status.replaced_summary",
+            count=len(paths),
+            tabs=len(reloaded),
         )
 
     def _update_window_title(self) -> None:
@@ -853,16 +956,23 @@ class MainWindow(QMainWindow):
     def show_about(self) -> None:
         """Show the About dialog with the tested scope and limitations."""
 
-        QMessageBox.about(self, f"About {__project_name__}", about_text())
+        QMessageBox.about(
+            self,
+            tr(
+                self._language,
+                "dialog.about.title",
+                project=__project_name__,
+            ),
+            about_text(self._language),
+        )
 
     def closeEvent(self, event: QCloseEvent) -> None:  # noqa: N802 - Qt API name
         if self.sidebar.problems.is_running:
-            self.status_bar.set_message("A build is running")
+            self._set_status_message("status.build_running")
             QMessageBox.warning(
                 self,
-                "Build in progress",
-                "A build or analysis is still running. Wait for it to finish before "
-                "closing the window.",
+                tr(self._language, "dialog.build_in_progress.title"),
+                tr(self._language, "dialog.build_in_progress.text"),
             )
             event.ignore()
             return

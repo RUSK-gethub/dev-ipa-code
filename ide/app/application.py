@@ -20,6 +20,7 @@ from dsap import (
 )
 from dsap.core.errors import DsapError
 
+from ide.i18n import DEFAULT_LANGUAGE, tr
 from ide.themes import stylesheet_for
 
 if TYPE_CHECKING:
@@ -85,30 +86,17 @@ def launch(*, smoke_test: bool = False, project_root: Path | None = None) -> int
     return int(application.exec())
 
 
-def about_text() -> str:
+def about_text(language: str = DEFAULT_LANGUAGE) -> str:
     """Return the About dialog text shared with the main window."""
 
-    return (
-        f"{__project_name__} {__version__}\n\n"
-        "Phase 12 adds GitHub link checks, release checksum automation, and "
-        "repository documentation. The GUI still runs analysis or the full "
-        "shared build pipeline from the Build page or the Build menu, and "
-        "streams stage, diagnostic, and result messages in the Build Log tab. "
-        "The GUI calls the same Qt-free core API as 'dsap build'; it does not "
-        "duplicate build logic.  Builds use the configured compiler, "
-        "Apple-compatible linker, and iPhoneOS SDK, and produce an unsigned IPA "
-        "without code signing.  "
-        "Earlier phases added the extension manager with API-level permission "
-        "checks, code editing with syntax highlighting and line numbers, project "
-        "search and replace, editor tabs, word completion, project diagnostics, "
-        "autosave, keyboard shortcuts, theme switching, and the integrated "
-        "terminal.\n\n"
-        "Not implemented: operating-system extension sandboxing, file/line "
-        "compiler diagnostics that jump to source positions, code signing, "
-        "provisioning, notarization, App Store validation, device installation, "
-        "and full-screen console programs in the line-oriented terminal.\n\n"
-        f"License: {__license_name__} ({__license_id__})\n"
-        f"Repository: {__repository_url__}"
+    return tr(
+        language,
+        "about.text",
+        project=__project_name__,
+        version=__version__,
+        license_name=__license_name__,
+        license_id=__license_id__,
+        repository=__repository_url__,
     )
 
 

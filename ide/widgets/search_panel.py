@@ -19,6 +19,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from ide.i18n import DEFAULT_LANGUAGE, normalise_language, tr
 from ide.search import (
     ReplaceOutcome,
     SearchOptions,
@@ -35,31 +36,37 @@ class SearchPanel(QWidget):
     files_replaced = Signal(object)
     status_message = Signal(str)
 
-    def __init__(self, parent: QWidget | None = None) -> None:
+    def __init__(
+        self,
+        parent: QWidget | None = None,
+        *,
+        language: str = DEFAULT_LANGUAGE,
+    ) -> None:
         super().__init__(parent)
         self.setObjectName("searchPage")
+        self._language = normalise_language(language)
         self._project: LoadedProject | None = None
         self._excluded_paths: tuple[Path, ...] = ()
         self._last_results: SearchResults | None = None
+        self._status_key: str | None = None
+        self._status_values: dict[str, object] = {}
 
         self.query_input = QLineEdit(self)
         self.query_input.setObjectName("searchQuery")
-        self.query_input.setPlaceholderText("Search in project files")
         self.replace_input = QLineEdit(self)
         self.replace_input.setObjectName("searchReplace")
-        self.replace_input.setPlaceholderText("Replace with")
 
-        self.case_checkbox = QCheckBox("Match case", self)
+        self.case_checkbox = QCheckBox(self)
         self.case_checkbox.setObjectName("searchCaseSensitive")
-        self.whole_word_checkbox = QCheckBox("Whole word", self)
+        self.whole_word_checkbox = QCheckBox(self)
         self.whole_word_checkbox.setObjectName("searchWholeWord")
 
-        self.search_button = QPushButton("Search", self)
+        self.search_button = QPushButton(self)
         self.search_button.setObjectName("searchButton")
-        self.replace_button = QPushButton("Replace All", self)
+        self.replace_button = QPushButton(self)
         self.replace_button.setObjectName("replaceAllInFilesButton")
 
-        self.status_label = QLabel("Open a project to search.", self)
+        self.status_label = QLabel(self)
         self.status_label.setObjectName("searchStatus")
         self.status_label.setWordWrap(True)
 
@@ -100,7 +107,14 @@ class SearchPanel(QWidget):
         self.search_button.clicked.connect(self.search)
         self.replace_button.clicked.connect(self.replace_all)
         self.query_input.returnPressed.connect(self.search)
+        self.retranslate(self._language)
         self._set_enabled(False)
+
+    @property
+    def language(self) -> str:
+        """Return the current interface language code."""
+
+        return self._language
 
     @property
     def status_text(self) -> str:
@@ -116,7 +130,7 @@ class SearchPanel(QWidget):
         self.results.clear()
         if project is None:
             self._excluded_paths = ()
-            self.status_label.setText("Open a project to search.")
+            self._set_status("search.open_project")
             self._set_enabled(False)
             return
 
@@ -124,8 +138,27 @@ class SearchPanel(QWidget):
             project.root / project.config.build.output,
             project.root / "build",
         )
-        self.status_label.setText("Enter a query and press Search.")
+        self._set_status("search.enter_query_and_press")
         self._set_enabled(True)
+
+    def retranslate(self, language: str) -> None:
+        """Update labels, results, and the latest status for *language*."""
+
+        self._language = normalise_language(language)
+        self.query_input.setPlaceholderText(tr(self._language, "search.query_placeholder"))
+        self.replace_input.setPlaceholderText(tr(self._language, "search.replace_placeholder"))
+        self.case_checkbox.setText(tr(self._language, "search.match_case"))
+        self.whole_word_checkbox.setText(tr(self._language, "search.whole_word"))
+        self.search_button.setText(tr(self._language, "search.search"))
+        self.replace_button.setText(tr(self._language, "search.replace_all"))
+        if self._last_results is not None and self._project is not None:
+            self._populate(self._last_results)
+        if self._status_key is not None:
+            self._render_status()
+        elif self._project is None:
+            self._set_status("search.open_project")
+        else:
+            self._set_status("search.enter_query_and_press")
 
     def _set_enabled(self, enabled: bool) -> None:
         for widget in (
@@ -151,10 +184,10 @@ class SearchPanel(QWidget):
         if not query:
             self._last_results = None
             self.results.clear()
-            self._set_status("Enter a search query.")
+            self._set_status("search.enter_query")
             return None
         if self._project is None:
-            self._set_status("Open a project to search.")
+            self._set_status("search.open_project")
             return None
 
         results = search_project(
@@ -166,14 +199,19 @@ class SearchPanel(QWidget):
         self._last_results = results
         self._populate(results)
         if results.match_count == 0:
-            self._set_status("No matches.")
+            self._set_status("search.no_matches")
         elif results.truncated:
             self._set_status(
-                f"Showing the first {results.match_count} match(es) in "
-                f"{results.file_count} file(s); narrow the query to see more."
+                "search.truncated",
+                count=results.match_count,
+                files=results.file_count,
             )
         else:
-            self._set_status(f"{results.match_count} match(es) in {results.file_count} file(s).")
+            self._set_status(
+                "search.summary",
+                count=results.match_count,
+                files=results.file_count,
+            )
         return results
 
     def _populate(self, results: SearchResults) -> None:
@@ -188,7 +226,17 @@ class SearchPanel(QWidget):
             file_item = QTreeWidgetItem([relative])
             file_item.setToolTip(0, str(file_result.path))
             for match in file_result.matches:
-                child = QTreeWidgetItem([f"Ln {match.line}, Col {match.column}: {match.preview}"])
+                child = QTreeWidgetItem(
+                    [
+                        tr(
+                            self._language,
+                            "search.result_location",
+                            line=match.line,
+                            column=match.column,
+                            preview=match.preview,
+                        )
+                    ]
+                )
                 child.setData(
                     0,
                     Qt.ItemDataRole.UserRole,
@@ -211,9 +259,8 @@ class SearchPanel(QWidget):
 
         answer = QMessageBox.question(
             self,
-            "Replace in project",
-            f'Replace all occurrences of "{query}" in project files?\n\n'
-            "This cannot be undone from the GUI.",
+            tr(self._language, "search.confirm_title"),
+            tr(self._language, "search.confirm_text", query=query),
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
             QMessageBox.StandardButton.No,
         )
@@ -224,10 +271,10 @@ class SearchPanel(QWidget):
 
         query = self.query_input.text()
         if not query:
-            self._set_status("Enter a search query.")
+            self._set_status("search.enter_query")
             return None
         if self._project is None:
-            self._set_status("Open a project to search.")
+            self._set_status("search.open_project")
             return None
         if not self.confirm_replace(query):
             return None
@@ -241,21 +288,34 @@ class SearchPanel(QWidget):
         )
         self.files_replaced.emit(outcome.changed_paths)
         if outcome.errors:
-            summary = (
-                f"Replaced {outcome.replacements} occurrence(s) in "
-                f"{outcome.files_changed} file(s); {len(outcome.errors)} file(s) failed."
-            )
+            summary_key = "search.replaced_with_errors"
+            summary_values: dict[str, object] = {
+                "count": outcome.replacements,
+                "files": outcome.files_changed,
+                "errors": len(outcome.errors),
+            }
         elif outcome.replacements == 0:
-            summary = "No matches."
+            summary_key = "search.no_matches"
+            summary_values = {}
         else:
-            summary = (
-                f"Replaced {outcome.replacements} occurrence(s) in {outcome.files_changed} file(s)."
-            )
+            summary_key = "search.replaced"
+            summary_values = {
+                "count": outcome.replacements,
+                "files": outcome.files_changed,
+            }
         self.search()
-        self._set_status(summary)
+        self._set_status(summary_key, **summary_values)
         return outcome
 
-    def _set_status(self, text: str) -> None:
+    def _set_status(self, key: str, **values: object) -> None:
+        self._status_key = key
+        self._status_values = values
+        self._render_status()
+
+    def _render_status(self) -> None:
+        if self._status_key is None:
+            return
+        text = tr(self._language, self._status_key, **self._status_values)
         self.status_label.setText(text)
         self.status_message.emit(text)
 

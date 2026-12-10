@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from dsap.core.errors import DsapError
-from dsap.extensions import ExtensionManager, ExtensionRecord, describe_permissions
+from dsap.extensions import ExtensionManager, ExtensionRecord, Permission
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
     QFileDialog,
@@ -19,6 +19,8 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from ide.i18n import DEFAULT_LANGUAGE, normalise_language, tr
+
 
 class ExtensionsPage(QWidget):
     """List installed extensions and expose install/enable/disable/remove."""
@@ -29,16 +31,15 @@ class ExtensionsPage(QWidget):
         self,
         manager: ExtensionManager,
         parent: QWidget | None = None,
+        *,
+        language: str = DEFAULT_LANGUAGE,
     ) -> None:
         super().__init__(parent)
         self.setObjectName("extensionsPage")
         self.manager = manager
+        self._language = normalise_language(language)
 
-        self.description = QLabel(
-            "Extensions are disabled by default. Enabling one loads Python code "
-            "in-process with API-level permission checks; it is not an OS sandbox.",
-            self,
-        )
+        self.description = QLabel(self)
         self.description.setObjectName("sidebarDescription_extensions")
         self.description.setWordWrap(True)
 
@@ -46,30 +47,30 @@ class ExtensionsPage(QWidget):
         self.list.setObjectName("extensionsList")
         self.list.setSelectionMode(QListWidget.SelectionMode.SingleSelection)
 
-        self.details = QLabel("Select an extension to see its details.", self)
+        self.details = QLabel(self)
         self.details.setObjectName("extensionsDetails")
         self.details.setWordWrap(True)
         self.details.setTextFormat(Qt.TextFormat.PlainText)
         self.details.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
 
-        self.status = QLabel("No extensions are installed.", self)
+        self.status = QLabel(self)
         self.status.setObjectName("extensionsStatus")
         self.status.setWordWrap(True)
 
         top_buttons = QHBoxLayout()
         top_buttons.setSpacing(6)
-        self.refresh_button = QPushButton("Refresh", self)
-        self.install_button = QPushButton("Install...", self)
-        self.install_zip_button = QPushButton("Install ZIP...", self)
+        self.refresh_button = QPushButton(self)
+        self.install_button = QPushButton(self)
+        self.install_zip_button = QPushButton(self)
         top_buttons.addWidget(self.refresh_button)
         top_buttons.addWidget(self.install_button)
         top_buttons.addWidget(self.install_zip_button)
 
         action_buttons = QHBoxLayout()
         action_buttons.setSpacing(6)
-        self.enable_button = QPushButton("Enable", self)
-        self.disable_button = QPushButton("Disable", self)
-        self.remove_button = QPushButton("Remove", self)
+        self.enable_button = QPushButton(self)
+        self.disable_button = QPushButton(self)
+        self.remove_button = QPushButton(self)
         action_buttons.addWidget(self.enable_button)
         action_buttons.addWidget(self.disable_button)
         action_buttons.addWidget(self.remove_button)
@@ -92,7 +93,34 @@ class ExtensionsPage(QWidget):
         self.remove_button.clicked.connect(self._remove)
         self.list.itemSelectionChanged.connect(self._update_details)
 
+        self.retranslate(self._language)
+
+    @property
+    def language(self) -> str:
+        """Return the current interface language code."""
+
+        return self._language
+
+    def retranslate(self, language: str) -> None:
+        """Update application-owned text and refresh the local list."""
+
+        self._language = normalise_language(language)
+        selected = self._selected_record()
+        selected_id = selected.id if selected is not None else None
+        self.description.setText(tr(self._language, "extensions.description"))
+        self.refresh_button.setText(tr(self._language, "extensions.refresh"))
+        self.install_button.setText(tr(self._language, "extensions.install"))
+        self.install_zip_button.setText(tr(self._language, "extensions.install_zip"))
+        self.enable_button.setText(tr(self._language, "extensions.enable"))
+        self.disable_button.setText(tr(self._language, "extensions.disable"))
+        self.remove_button.setText(tr(self._language, "extensions.remove"))
         self.refresh()
+        if selected_id is not None:
+            for index in range(self.list.count()):
+                item = self.list.item(index)
+                if item.data(Qt.ItemDataRole.UserRole) == selected_id:
+                    self.list.setCurrentRow(index)
+                    break
 
     def refresh(self) -> None:
         """Reload the extension list without importing extension code."""
@@ -108,14 +136,20 @@ class ExtensionsPage(QWidget):
             self.list.addItem(item)
 
         if self.manager.discovery_error:
-            self.details.setText("The extensions directory could not be read.")
+            self.details.setText(tr(self._language, "extensions.directory_error"))
             self.status.setText(self.manager.discovery_error)
         elif records:
             self.list.setCurrentRow(0)
-            self.status.setText(f"{len(records)} extension(s) installed.")
+            self.status.setText(
+                tr(
+                    self._language,
+                    "extensions.installed_count",
+                    count=len(records),
+                )
+            )
         else:
-            self.details.setText("No extensions are installed.")
-            self.status.setText("Install a local directory containing extension.json.")
+            self.details.setText(tr(self._language, "extensions.none_installed"))
+            self.status.setText(tr(self._language, "extensions.install_hint"))
         self._update_details()
 
     def _selected_record(self) -> ExtensionRecord | None:
@@ -133,7 +167,7 @@ class ExtensionsPage(QWidget):
     def _update_details(self) -> None:
         record = self._selected_record()
         if record is None:
-            self.details.setText("Select an extension to see its details.")
+            self.details.setText(tr(self._language, "extensions.select"))
             self.enable_button.setEnabled(False)
             self.disable_button.setEnabled(False)
             self.remove_button.setEnabled(False)
@@ -141,31 +175,89 @@ class ExtensionsPage(QWidget):
 
         manifest = record.manifest
         lines = [
-            f"Name: {record.name}",
-            f"ID: {record.id}",
-            f"Version: {manifest.version if manifest is not None else '-'}",
-            f"Author: {manifest.author if manifest is not None else '-'}",
-            f"License: {manifest.license if manifest is not None else '-'}",
-            f"API version: {manifest.api_version if manifest is not None else '-'}",
-            f"Permissions: {describe_permissions(record.permissions)}",
-            f"Status: {record.status}{' (loaded)' if record.loaded else ''}",
-            f"Directory: {record.directory}",
+            tr(self._language, "extensions.details_name", value=record.name),
+            tr(self._language, "extensions.details_id", value=record.id),
+            tr(
+                self._language,
+                "extensions.details_version",
+                value=manifest.version if manifest is not None else "-",
+            ),
+            tr(
+                self._language,
+                "extensions.details_author",
+                value=manifest.author if manifest is not None else "-",
+            ),
+            tr(
+                self._language,
+                "extensions.details_license",
+                value=manifest.license if manifest is not None else "-",
+            ),
+            tr(
+                self._language,
+                "extensions.details_api",
+                value=manifest.api_version if manifest is not None else "-",
+            ),
+            tr(
+                self._language,
+                "extensions.details_permissions",
+                value=self._permissions_text(record),
+            ),
+            tr(
+                self._language,
+                "extensions.details_status",
+                value=self._status_text(record),
+            ),
+            tr(
+                self._language,
+                "extensions.details_directory",
+                value=record.directory,
+            ),
         ]
         if manifest is not None:
-            lines.append(f"Description: {manifest.description}")
+            lines.append(
+                tr(
+                    self._language,
+                    "extensions.details_description",
+                    value=manifest.description,
+                )
+            )
         if record.error:
-            lines.append(f"Error: {record.error}")
+            lines.append(
+                tr(
+                    self._language,
+                    "extensions.details_error",
+                    value=record.error,
+                )
+            )
         self.details.setText("\n".join(lines))
 
         self.enable_button.setEnabled(manifest is not None and not record.loaded)
         self.disable_button.setEnabled(record.loaded or record.status == "enabled")
         self.remove_button.setEnabled(True)
 
+    def _permissions_text(self, record: ExtensionRecord) -> str:
+        if not record.permissions:
+            return tr(self._language, "extensions.permission.none")
+        names = [
+            tr(self._language, f"extensions.permission.{permission.value}")
+            for permission in Permission
+            if permission in record.permissions
+        ]
+        return ", ".join(names)
+
+    def _status_text(self, record: ExtensionRecord) -> str:
+        key = f"extensions.status.{record.status}"
+        translated = tr(self._language, key)
+        status = record.status if translated == key else translated
+        if record.loaded:
+            status += tr(self._language, "extensions.details_loaded")
+        return status
+
     def _install(self) -> None:
         start = self.manager.project_root or Path.cwd()
         directory = QFileDialog.getExistingDirectory(
             self,
-            "Install Extension Directory",
+            tr(self._language, "extensions.install_title"),
             str(start),
         )
         if directory:
@@ -175,9 +267,9 @@ class ExtensionsPage(QWidget):
         start = self.manager.project_root or Path.cwd()
         archive, _selected_filter = QFileDialog.getOpenFileName(
             self,
-            "Install Extension ZIP",
+            tr(self._language, "extensions.install_zip_title"),
             str(start),
-            "Extension archives (*.zip);;All files (*)",
+            tr(self._language, "extensions.install_filter"),
         )
         if archive:
             self._install_source(Path(archive))
@@ -186,9 +278,18 @@ class ExtensionsPage(QWidget):
         try:
             record = self.manager.install(source)
         except DsapError as exc:
-            self._show_error("Install failed", exc)
+            self._show_error(
+                tr(self._language, "extensions.install_failed"),
+                exc,
+            )
             return
-        self.status_message.emit(f"Installed {record.id} (disabled)")
+        self.status_message.emit(
+            tr(
+                self._language,
+                "extensions.installed_message",
+                id=record.id,
+            )
+        )
         self.refresh()
 
     def _enable(self) -> None:
@@ -198,14 +299,26 @@ class ExtensionsPage(QWidget):
         try:
             updated = self.manager.enable(record.id)
         except DsapError as exc:
-            self._show_error("Enable failed", exc)
+            self._show_error(
+                tr(self._language, "extensions.enable_failed"),
+                exc,
+            )
             return
         if updated.error:
             self._update_details()
-            self._show_error("Enable failed", DsapError(updated.error))
+            self._show_error(
+                tr(self._language, "extensions.enable_failed"),
+                DsapError(updated.error),
+            )
         else:
             self.refresh()
-            self.status_message.emit(f"Enabled {updated.id}")
+            self.status_message.emit(
+                tr(
+                    self._language,
+                    "extensions.enabled_message",
+                    id=updated.id,
+                )
+            )
 
     def _disable(self) -> None:
         record = self._selected_record()
@@ -214,12 +327,24 @@ class ExtensionsPage(QWidget):
         try:
             updated = self.manager.disable(record.id)
         except DsapError as exc:
-            self._show_error("Disable failed", exc)
+            self._show_error(
+                tr(self._language, "extensions.disable_failed"),
+                exc,
+            )
             return
         self.refresh()
         if updated.error:
-            self._show_error("Disable warning", DsapError(updated.error))
-        self.status_message.emit(f"Disabled {updated.id}")
+            self._show_error(
+                tr(self._language, "extensions.disable_warning"),
+                DsapError(updated.error),
+            )
+        self.status_message.emit(
+            tr(
+                self._language,
+                "extensions.disabled_message",
+                id=updated.id,
+            )
+        )
 
     def _remove(self) -> None:
         record = self._selected_record()
@@ -227,8 +352,13 @@ class ExtensionsPage(QWidget):
             return
         answer = QMessageBox.question(
             self,
-            "Remove Extension",
-            f"Delete the installed extension {record.id}?\n\n{record.directory}",
+            tr(self._language, "extensions.remove_title"),
+            tr(
+                self._language,
+                "extensions.remove_text",
+                id=record.id,
+                directory=record.directory,
+            ),
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
             QMessageBox.StandardButton.No,
         )
@@ -237,9 +367,18 @@ class ExtensionsPage(QWidget):
         try:
             self.manager.remove(record.id)
         except DsapError as exc:
-            self._show_error("Remove failed", exc)
+            self._show_error(
+                tr(self._language, "extensions.remove_failed"),
+                exc,
+            )
             return
-        self.status_message.emit(f"Removed {record.id}")
+        self.status_message.emit(
+            tr(
+                self._language,
+                "extensions.removed_message",
+                id=record.id,
+            )
+        )
         self.refresh()
 
     def _show_error(self, title: str, error: DsapError) -> None:

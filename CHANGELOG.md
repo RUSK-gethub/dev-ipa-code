@@ -4,6 +4,45 @@ All notable changes to Dev ipa code are documented here.
 
 The project uses `MAJOR.MINOR.PATCH` semantic versioning.
 
+## [0.12.1] - 2026-12-10
+
+### Added
+
+- Phase 12 UI follow-up: an English/Japanese GUI interface.
+  - `ide/i18n.py`, a Qt-free catalogue with English and Japanese text,
+    formatting helpers, unknown-language fallback to English, and per-key
+    fallback for missing translations
+  - a persisted **Language** setting in the Settings page, applied immediately
+    without restarting the GUI
+  - translated menus, actions, Activity Bar tooltips and accessible names,
+    Explorer, Search, Build, Extensions, Settings, Status Bar, Find/Replace,
+    editor welcome tab, About dialog, file prompts, terminal labels, and Bottom
+    Panel tabs
+  - English remains the default; saved settings without a language, unknown
+    language codes, and malformed translations fall back safely
+- Catalogue coverage tests, English regression tests, Japanese rendering tests,
+  language persistence tests, and live language-switching tests.
+- [v0.12.1 implementation report](docs/implementation-report-v0.12.1.md).
+
+### Changed
+
+- Version bumped to `0.12.1`.
+- `GuiSettings` now stores `language` alongside theme and autosave settings.
+- The Settings page description and layout were reworded to explain the
+  language selector, immediate application, autosave behaviour, and manual save.
+- GUI documentation, the GUI guide status, roadmap, test notes, and About/welcome
+  text describe the localization scope and the remaining untranslated output.
+
+### Limits
+
+- Build pipeline, compiler, linker, extension-provided, and terminal output is
+  not translated.
+- `dsap licenses` remains unimplemented.
+- Code signing, provisioning, notarization, App Store validation, and device
+  installation remain unimplemented.
+- No tag, public release, installer, or release artifact has been published.
+  Phase 13 installer work has not started.
+
 ## [0.12.0] - 2026-12-09
 
 ### Added

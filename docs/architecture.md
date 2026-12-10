@@ -1,13 +1,14 @@
 # Architecture
 
-## Scope of v0.12
+## Scope of v0.12.1
 
-v0.12 is a Windows CLI with build analysis, compilation, link planning and
+v0.12.1 is a Windows CLI with build analysis, compilation, link planning and
 execution, app-bundle assembly, unsigned IPA packaging, and structural IPA
 validation, plus a PySide6 GUI with Phase 8 IDE features, a Phase 9 integrated
-terminal, a Phase 10 extension manager, and Phase 11 GUI build execution. Phase
-12 adds GitHub link checks, release checksum automation, CI hardening, and
-release documentation. It implements:
+terminal, a Phase 10 extension manager, Phase 11 GUI build execution, and the
+Phase 12 UI follow-up with English/Japanese interface text. Phase 12 adds GitHub
+link checks, release checksum automation, CI hardening, and release
+documentation. It implements:
 
 - project scaffolding (`init`)
 - validated `dsap.toml` loading
@@ -97,11 +98,11 @@ window refuses to close while it runs.
 
 ## Package map
 
-| Path | Responsibility | v0.12 status |
+| Path | Responsibility | v0.12.1 status |
 |---|---|---|
 | `dsap/cli/main.py` | parser, dispatch, logging, error boundary | implemented |
 | `dsap/cli/commands/` | command handlers | init/doctor/clean/build/inspect/hash/languages/report/credits/gui/extensions implemented; licenses is an honest stub |
-| `ide/` | PySide6 editor, file tree, search, diagnostics, settings, themes, extensions page, build worker, application bootstrap | Phase 8 IDE features, Phase 9 terminal tabs, Phase 10 extension manager, and Phase 11 GUI build execution implemented |
+| `ide/` | PySide6 editor, file tree, search, diagnostics, English/Japanese catalogue, settings, themes, extensions page, build worker, application bootstrap | Phase 8 IDE features, Phase 9 terminal tabs, Phase 10 extension manager, Phase 11 GUI build execution, and Phase 12 UI localization implemented |
 | `ide/terminal/` | Qt-free shell discovery and `QProcess` terminal sessions | PowerShell and `cmd.exe` implemented; line-oriented, no ConPTY |
 | `ide/widgets/` | Activity Bar, Sidebar, Editor Area, Bottom Panel, terminal tabs, dialogs | implemented for the documented scope |
 | `dsap/build/` | analyzer, language detector, dependency resolver, dispatcher, pipeline, session, models | analysis, compilation, linking, bundling, and packaging orchestration implemented; shared CLI/GUI runner and progress events implemented |
@@ -202,15 +203,17 @@ validity.
 `ide/` is a top-level package included in the wheel. Importing `ide` does not
 import PySide6; the optional dependency is loaded only by
 `ide.app.application.launch`. Qt-free helpers (`ide.files`, `ide.languages`,
-`ide.search`, `ide.settings`, `ide.diagnostics`, and
-`ide.editors.completion`) keep filesystem, search, settings, and completion
-logic testable without a display server.
+`ide.search`, `ide.i18n`, `ide.settings`, `ide.diagnostics`, and
+`ide.editors.completion`) keep filesystem, search, translation, settings, and
+completion logic testable without a display server.
 
 The GUI uses `dsap.config.load_project` for project information and
 `dsap.build.run_build` for analysis and builds; the diagnostics refresh reuses
-the shared analyzer. It does not duplicate build logic. Search and file handling
-are GUI concerns and live under `ide/`. `dsap gui --smoke-test` constructs and
-closes the window without entering the Qt event loop, which lets CI verify
+the shared analyzer. It does not duplicate build logic. Search, file handling,
+and interface translation are GUI concerns and live under `ide/`. Application
+text is looked up in a Qt-free catalogue; build, compiler, linker, extension, and
+terminal output is passed through unchanged. `dsap gui --smoke-test` constructs
+and closes the window without entering the Qt event loop, which lets CI verify
 startup on a headless runner.
 
 The editor is built on `QPlainTextEdit` with a painted line-number gutter and a

@@ -1,6 +1,6 @@
 # Roadmap
 
-Status reflects the local v0.12 implementation. Public source release and release
+Status reflects the local v0.12.1 implementation. Public source release and release
 artifacts are still pending.
 
 | Phase | Scope | Status |
@@ -18,6 +18,7 @@ artifacts are still pending.
 | 10 | Extension system | manifest validation, loader, API permission guards, CLI commands, and GUI manager implemented and tested in v0.10; no OS sandbox, registry, signature verification, or auto-update |
 | 11 | GUI build execution (user-directed iteration; the master specification's licensing scope is deferred) | shared `run_build` service, background GUI worker, and streaming Build Log implemented and tested in v0.11 with fake toolchains; licensing command remains unimplemented |
 | 12 | GitHub integration, CI, releases, docs | public repository and exact description verified; link checks, CI checksum generation, and a tag-triggered draft release workflow added in v0.12; no release or tag published |
+| 12.1 | GUI usability and English/Japanese interface (user-directed follow-up to Phase 12) | translated application-owned GUI text, persisted language setting, immediate switching, and catalogue/regression tests added in v0.12.1; build, compiler, linker, extension, and terminal output remains untranslated |
 | 13 | Windows installer and portable build | not started |
 | 14 | Stable 1.0 | not started |
 | 15 | Future expansion (LSP, debugging, themes, speed) | not started |
@@ -426,10 +427,46 @@ Deliberately not implemented:
 - signed release assets, notarization, or App Store validation
 - licensing inventory commands and licensing release checks
 
+## v0.12.1 scope
+
+Phase 12 UI follow-up, implemented and tested:
+
+- Qt-free English and Japanese text catalogue in `ide/i18n.py` with formatting,
+  unknown-language fallback, and per-key fallback
+- persisted `language` setting with invalid-value normalisation and corrupt-file
+  recovery
+- language selector in the Settings page that applies immediately without a
+  restart and keeps English as the default
+- translated menus and actions, Activity Bar tooltips and accessible names,
+  Explorer, Search, Build, Extensions, Settings, Status Bar, Find/Replace,
+  editor welcome tab, About dialog, file prompts, terminal labels, and Bottom
+  Panel tabs
+- clearer Settings, welcome, About, and Build descriptions
+- catalogue coverage, placeholder parity, English regression, Japanese
+  rendering, persistence, and live language-switching tests
+
+Verified with:
+
+- targeted GUI tests and the full CLI/build/hash/GUI test suite
+- Ruff formatting/lint, mypy, package build, license ledger, and
+  `dsap gui --smoke-test`
+- documentation review that distinguishes translated GUI text from untranslated
+  technical output
+
+Deliberately not implemented:
+
+- interface languages other than English and Japanese
+- translation of build pipeline, compiler, linker, extension-provided, or
+  terminal output
+- a public release, tag, installer, or portable artifact
+- licensing inventory commands and licensing release checks
+
 ## Next milestones
 
 ### v0.13+ candidates
 
+- additional interface languages on top of the English/Japanese catalogue, once
+  native review is available
 - licensing inventory commands and licensing release checks
 - signing and provisioning research that does not bypass Apple controls
 - installer and portable release experiments; execute and review the draft

@@ -1,4 +1,4 @@
-"""GUI settings persistence for theme and autosave.
+"""GUI settings persistence for theme, language, and autosave.
 
 The settings model is Qt-free so it can be tested without PySide6.  The GUI
 stores a small JSON document in the user's configuration directory; a missing,
@@ -17,6 +17,8 @@ from typing import Any
 
 from dsap.core.errors import DsapError
 
+from ide.i18n import DEFAULT_LANGUAGE, normalise_language
+
 THEMES: tuple[str, ...] = ("dark", "light")
 DEFAULT_THEME = "dark"
 DEFAULT_AUTOSAVE_DELAY_MS = 30_000
@@ -33,6 +35,7 @@ class GuiSettings:
     """User-adjustable GUI preferences."""
 
     theme: str = DEFAULT_THEME
+    language: str = DEFAULT_LANGUAGE
     autosave_enabled: bool = False
     autosave_delay_ms: int = DEFAULT_AUTOSAVE_DELAY_MS
 
@@ -40,15 +43,22 @@ class GuiSettings:
         """Return a copy with out-of-range or unknown values corrected."""
 
         theme = self.theme if self.theme in THEMES else DEFAULT_THEME
+        language = normalise_language(self.language)
         delay = max(
             MIN_AUTOSAVE_DELAY_MS,
             min(MAX_AUTOSAVE_DELAY_MS, int(self.autosave_delay_ms)),
         )
-        return replace(self, theme=theme, autosave_delay_ms=delay)
+        return replace(
+            self,
+            theme=theme,
+            language=language,
+            autosave_delay_ms=delay,
+        )
 
     def to_dict(self) -> dict[str, Any]:
         return {
             "theme": self.theme,
+            "language": self.language,
             "autosave_enabled": self.autosave_enabled,
             "autosave_delay_ms": self.autosave_delay_ms,
         }
@@ -60,10 +70,12 @@ class GuiSettings:
         if not isinstance(payload, dict):
             return cls()
         theme = payload.get("theme")
+        language = payload.get("language")
         enabled = payload.get("autosave_enabled")
         delay = payload.get("autosave_delay_ms")
         settings = cls(
             theme=theme if isinstance(theme, str) else DEFAULT_THEME,
+            language=language if isinstance(language, str) else DEFAULT_LANGUAGE,
             autosave_enabled=enabled if isinstance(enabled, bool) else False,
             autosave_delay_ms=(
                 delay
