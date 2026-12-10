@@ -50,9 +50,7 @@ def test_main_window_composition_without_project(qapp, tmp_path, monkeypatch) ->
         assert window.sidebar.current_activity == "explorer"
         assert window.editor_area.count() == 1
         assert window.editor_area.tabText(0) == "Welcome"
-        assert "GitHub integration, release checksum automation" in (
-            window.editor_area.welcome_text()
-        )
+        assert "Windows installer and portable distribution" in (window.editor_area.welcome_text())
         assert "No dsap.toml" in window.editor_area.welcome_text()
         assert window.status_bar.version_text == f"v{__version__}"
         assert window.status_bar.activity_text == "Explorer"
@@ -329,8 +327,9 @@ def test_about_text_reports_implemented_scope_and_limits() -> None:
     text = application.about_text()
 
     assert __version__ in text
-    assert "Phase 12" in text
-    assert "release checksum automation" in text
+    assert "Phase 13" in text
+    assert "portable ZIP" in text
+    assert "release checksums" in text
     assert "API-level permission checks" in text
     assert "syntax highlighting" in text
     assert "Not implemented" in text

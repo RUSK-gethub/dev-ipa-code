@@ -12,7 +12,7 @@ recursive-include scripts *.py
 recursive-include .github *.yml *.md
 recursive-include ide *.md
 recursive-include extensions *.md
-recursive-include installer *.md
+recursive-include installer *.md *.py *.cs *.iss *.txt
 recursive-include templates *.md
 recursive-include tests *.py *.md
 

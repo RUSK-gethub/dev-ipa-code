@@ -1,14 +1,16 @@
 # Architecture
 
-## Scope of v0.12.1
+## Scope of v0.13.0
 
-v0.12.1 is a Windows CLI with build analysis, compilation, link planning and
+v0.13.0 is a Windows CLI with build analysis, compilation, link planning and
 execution, app-bundle assembly, unsigned IPA packaging, and structural IPA
 validation, plus a PySide6 GUI with Phase 8 IDE features, a Phase 9 integrated
 terminal, a Phase 10 extension manager, Phase 11 GUI build execution, and the
 Phase 12 UI follow-up with English/Japanese interface text. Phase 12 adds GitHub
 link checks, release checksum automation, CI hardening, and release
-documentation. It implements:
+documentation. Phase 13 adds a frozen one-folder Windows build, a console-free
+GUI launcher, a per-user Inno Setup installer, a portable archive, and local
+release verification. It implements:
 
 - project scaffolding (`init`)
 - validated `dsap.toml` loading
@@ -48,6 +50,13 @@ documentation. It implements:
   in-process loading, failure isolation, API-level permission guards, CLI
   commands, and a GUI Extensions page; extensions are disabled after installation
   and run in the same Python process without an OS sandbox
+- a Phase 13 PyInstaller one-folder Windows build of the existing CLI and GUI,
+  a console-free launcher, a per-user Inno Setup installer with optional
+  current-user `PATH` changes, a portable ZIP, and combined SHA-256 release
+  checksums
+- local build and verification scripts that exercise checksums, portable layout,
+  frozen CLI/GUI startup, clean install, upgrade, `PATH`, user-data retention,
+  Start Menu and registry registration, and uninstall
 
 It does **not** implement code signing, provisioning profiles, entitlements,
 notarization, App Store validation, or device installation. A successful
@@ -98,7 +107,7 @@ window refuses to close while it runs.
 
 ## Package map
 
-| Path | Responsibility | v0.12.1 status |
+| Path | Responsibility | v0.13.0 status |
 |---|---|---|
 | `dsap/cli/main.py` | parser, dispatch, logging, error boundary | implemented |
 | `dsap/cli/commands/` | command handlers | init/doctor/clean/build/inspect/hash/languages/report/credits/gui/extensions implemented; licenses is an honest stub |
@@ -113,6 +122,8 @@ window refuses to close while it runs.
 | `dsap/hash/` | streaming hashing and verification | implemented |
 | `dsap/diagnostics/` | environment checks and reports | implemented, including linker checks |
 | `dsap/compilers/` | adapters, target triples, process execution | implemented for five languages |
+| `installer/` | PyInstaller entry point, GUI launcher, Inno Setup script, portable/release readmes | Phase 13 local distribution implemented; unsigned and unpublished |
+| `scripts/` | link checker, release checksum helper, Windows build and verification | implemented; no signing or upload |
 | `dsap/linker/` | object collection, dependency validation, adapters, planning, execution | implemented for Apple clang and Swift drivers |
 | `dsap/sdk/` | Apple toolchain and iPhoneOS SDK discovery | presence + SDK path/version |
 | `dsap/utils/process.py` | shell-free subprocess execution | implemented |
@@ -176,7 +187,9 @@ a shell. Compiler output is captured and bounded before it enters a report.
 ### Single version source
 
 `dsap/__init__.py` defines `__version__`; `pyproject.toml` reads it dynamically.
-The CLI, GUI, and future installer read this value instead of duplicating it.
+The CLI and GUI read this value directly, and the Windows build script passes it
+to the PyInstaller version resource, portable readme, and Inno Setup defines.
+No component keeps a separate application version.
 
 ### Streaming hashes
 
@@ -281,4 +294,4 @@ validation when the required tools and inputs are available.
 - file/line compiler diagnostics that can be displayed at exact editor positions
 - terminal profiles, persistent history, and ConPTY integration
 - extension process isolation, signature verification, and a trusted registry
-- installer and portable distribution
+- code signing and an automatic update channel for the installed Windows build

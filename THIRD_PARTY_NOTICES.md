@@ -25,6 +25,24 @@ with distributing this project under GPL-3.0-only, provided copyright and
 license notices are preserved. `THIRD_PARTY_LICENSES/` contains the license texts
 shipped with the installed distributions.
 
+## Frozen Windows distribution (Phase 13)
+
+The Windows installer and portable archive bundle a Python runtime and the
+PyInstaller bootloader. These components are not included in the Python wheel.
+
+| Name | Version | License (SPDX) | Source | Usage | Distribution |
+|---|---|---|---|---|---|
+| Python | 3.11.0 | PSF-2.0 | https://www.python.org | interpreter and standard library | bundled in frozen executables |
+| PyInstaller | 6.22.3 | GPL-2.0-or-later WITH Bootloader-exception | https://github.com/pyinstaller/pyinstaller | freezes the CLI and its dependencies | bootloader embedded in frozen executables |
+| Microsoft Visual C++ Runtime | 14.x | Microsoft Visual Studio redistributable terms | https://visualstudio.microsoft.com/license-terms/ | C/C++ runtime DLLs used by Python and Qt | runtime DLLs bundled next to the frozen executables |
+
+The PyInstaller bootloader exception permits distributing bundled applications,
+including proprietary ones; it does not change this project's GPL-3.0-only
+license. The Python and PyInstaller license texts are reproduced under
+`THIRD_PARTY_LICENSES/python/` and `THIRD_PARTY_LICENSES/pyinstaller/`. Verify
+the Microsoft runtime redistribution terms and the final DLL set before
+publishing a release artifact. This inventory is not legal advice.
+
 ## Development-only tooling
 
 The following tools are used to build and test the project and are not declared
@@ -47,7 +65,8 @@ PySide6 is the optional GUI dependency. It is **not vendored and not included
 in the `dev-ipa-code` wheel**; it is installed only when the `gui` extra is
 requested. The Phase 7 foundation imports QtCore, QtGui, and QtWidgets. The
 installed `PySide6` meta-package also pulls in Addons, WebEngine, and Pdf, but
-the GUI foundation does not use those modules.
+the GUI foundation does not use those modules. The Phase 13 frozen installer and
+portable archive intentionally bundle the Qt libraries required by the GUI.
 
 | Name | Version | License (SPDX) | Source | Usage | Distribution |
 |---|---|---|---|---|---|

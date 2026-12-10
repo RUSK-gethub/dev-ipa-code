@@ -1,6 +1,6 @@
 # Build System
 
-## Status: unsigned IPA packaging and GUI build execution (v0.12.1; build behavior unchanged since v0.11.0)
+## Status: unsigned IPA packaging and GUI build execution (v0.13.0; build behavior unchanged since v0.11.0)
 
 `dsap build` implements the Phase 2 analysis pipeline, the Phase 3
 compile-only execution path, the Phase 4 linker and app-bundle stages, and the

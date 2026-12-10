@@ -1,7 +1,8 @@
 # Roadmap
 
-Status reflects the local v0.12.1 implementation. Public source release and release
-artifacts are still pending.
+Status reflects the local v0.13.0 implementation. Public source release and release
+artifacts are still pending; the Phase 13 installer and portable archive were
+built and verified locally but not uploaded or published.
 
 | Phase | Scope | Status |
 |---|---|---|
@@ -19,7 +20,7 @@ artifacts are still pending.
 | 11 | GUI build execution (user-directed iteration; the master specification's licensing scope is deferred) | shared `run_build` service, background GUI worker, and streaming Build Log implemented and tested in v0.11 with fake toolchains; licensing command remains unimplemented |
 | 12 | GitHub integration, CI, releases, docs | public repository and exact description verified; link checks, CI checksum generation, and a tag-triggered draft release workflow added in v0.12; no release or tag published |
 | 12.1 | GUI usability and English/Japanese interface (user-directed follow-up to Phase 12) | translated application-owned GUI text, persisted language setting, immediate switching, and catalogue/regression tests added in v0.12.1; build, compiler, linker, extension, and terminal output remains untranslated |
-| 13 | Windows installer and portable build | not started |
+| 13 | Windows installer and portable build | per-user Inno Setup installer, one-folder PyInstaller build, console-free GUI launcher, portable ZIP, combined checksums, build/verification scripts, CI job, and local validation implemented in v0.13.0; artifacts are unsigned and not published |
 | 14 | Stable 1.0 | not started |
 | 15 | Future expansion (LSP, debugging, themes, speed) | not started |
 
@@ -461,6 +462,46 @@ Deliberately not implemented:
 - a public release, tag, installer, or portable artifact
 - licensing inventory commands and licensing release checks
 
+## v0.13.0 scope
+
+Windows installer and portable distribution, implemented and tested locally:
+
+- one-folder PyInstaller build of the tested `dsap` CLI, including PySide6 and
+  pydantic
+- console-free .NET Framework launcher for the GUI
+- Inno Setup 6 per-user installer with a fixed application ID, Start Menu and
+  optional desktop shortcuts, optional current-user `PATH` modification,
+  standard uninstall registration, and data-preserving upgrade/uninstall
+- portable ZIP with one top-level directory and no registry or `PATH` changes
+- version resources for the frozen CLI and installer
+- combined SHA-256 `checksums.txt` for the installer, portable archive, wheel,
+  sdist, and release documents
+- `scripts/build_windows_distribution.py` and
+  `scripts/verify_windows_release.py`, the PyInstaller packaging extra, and a
+  Windows distribution CI job
+- Python and PyInstaller license texts in the third-party ledger
+
+Verified with:
+
+- a local build of `Dev-ipa-code-Setup.exe`, `Dev-ipa-code-Portable.zip`, wheel,
+  sdist, release documents, and `checksums.txt`
+- checksum verification, portable archive inspection, frozen `dsap --version`,
+  `--help`, `doctor --json`, and `gui --smoke-test`
+- silent clean install, in-place reinstall, optional `PATH` addition and removal,
+  CLI/GUI launch from the installed directory, user-data retention, Start Menu
+  and registry registration, and uninstall cleanup
+- the full test suite, Ruff, mypy, package build, license ledger, link checks,
+  and version consistency checks
+
+Deliberately not implemented or not performed:
+
+- pushing a commit, creating a tag, uploading artifacts, or publishing a
+  GitHub Release
+- code signing, notarization, provisioning, App Store validation, or device
+  installation
+- automatic updates or a package-registry release
+- a real Apple toolchain run on this machine
+
 ## Next milestones
 
 ### v0.13+ candidates
@@ -469,8 +510,9 @@ Deliberately not implemented:
   native review is available
 - licensing inventory commands and licensing release checks
 - signing and provisioning research that does not bypass Apple controls
-- installer and portable release experiments; execute and review the draft
-  release workflow after the first public tag
+- review the locally built Phase 13 artifacts and, only after an explicit
+  publication decision, create a tag, execute the draft release workflow, and
+  publish a human-reviewed release
 - extension process isolation or a restricted API host, if demand justifies the
   additional complexity
 - C# adapter only after a legally and technically validated AOT path exists

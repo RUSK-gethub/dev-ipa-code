@@ -26,16 +26,17 @@ Use this text exactly:
 
 ## Publication state
 
-As of 2026-12-09, the canonical GitHub repository is public and its description
+As of 2026-12-10, the canonical GitHub repository is public and its description
 matches the text above. The public repository listed only `README.md` and
 `LICENSE`; it had no published releases, tags, packages, installer, or portable
 archive. Its README says that the source is unreleased and still in early
 development, which matches that published state.
 
 This local repository contains later development commits that have not been
-pushed. Local commits, test results, and package builds in `dist/` are not public
-release artifacts. Do not link to a release until it has been published and its
-assets are actually available.
+pushed. Local commits, test results, package builds in `dist/`, and the Phase 13
+installer and portable archive in `release/` are not public release artifacts.
+Do not link to a release until it has been published and its assets are actually
+available.
 
 ## Link policy
 
@@ -69,6 +70,10 @@ for Python 3.11, 3.12, and 3.13. It performs:
 8. SHA-256 checksum generation and verification for `dist/`
 9. CLI and headless GUI smoke tests
 10. upload of the package and `checksums.txt` as workflow artifacts
+
+A separate `windows-distribution` job installs PyInstaller, PySide6, and Inno
+Setup 6, builds the frozen CLI/GUI plus the portable archive and installer, runs
+the full release verification, and uploads `release/` as a workflow artifact.
 
 CI uses fake compiler and linker processes for build tests. A passing CI run does
 not prove real iOS compilation, code signing, provisioning, device installation,
@@ -106,24 +111,30 @@ published the file or that an Apple signature is valid.
 
 1. verifies that the tag equals `v` plus `dsap.__version__`
 2. builds the sdist and wheel
-3. generates and verifies `dist/checksums.txt`
-4. installs the built wheel and runs `dsap --version`
-5. creates a **draft** GitHub Release with the package assets and generated notes
+3. builds the frozen Windows CLI/GUI, portable ZIP, and per-user installer
+4. generates one combined `release/checksums.txt` and verifies it
+5. runs the portable, install, upgrade, `PATH`, CLI, GUI, data-retention, and
+   uninstall verification
+6. installs the built wheel and runs `dsap --version`
+7. creates a **draft** GitHub Release with the installer, portable archive,
+   package assets, release documents, and one checksum manifest
 
 A human must review the draft, verify the checksums through a trusted channel,
 and publish it. Create the tag only after CI passes; the release workflow builds
-and smoke-tests the wheel but does not re-run the full test matrix. The workflow
-does not sign artifacts, publish an installer, or bypass any human review. The
-workflow was added in v0.12 but was not executed on GitHub during this local-only
-phase.
+and smoke-tests the wheel and the Windows distribution but does not re-run the
+full test matrix. The workflow does not sign artifacts or bypass any human
+review. It was not executed on GitHub during this local-only phase.
 
-The Windows installer and portable archive remain Phase 13 work. Do not add
-`Dev-ipa-code-Setup.exe` or `Dev-ipa-code-Portable.zip` placeholders to a release.
+Do not add `Dev-ipa-code-Setup.exe` or `Dev-ipa-code-Portable.zip` placeholders to
+a release. The files must exist and pass `scripts/verify_windows_release.py`
+before they are attached to a draft.
 
 ## Current limits
 
 - No tag, GitHub Release, package registry entry, installer, or portable archive
-  is published by this phase.
+  is published. Phase 13 artifacts exist only in the local ignored `release/`
+  directory.
+- The local repository has not been pushed after the Phase 12.1 commit.
 - The repository contains no in-app GitHub API client. `dsap` does not create
   issues, pull requests, tags, or releases.
 - Release assets are unsigned. Code signing, notarization, and App Store

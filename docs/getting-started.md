@@ -8,7 +8,7 @@
 - Optional: C/C++/Objective-C/Swift/Rust compilers and an iPhoneOS SDK for
   object compilation and linking
 
-v0.12.1 can analyze projects without an Apple SDK. Compilation requires a
+v0.13.0 can analyze projects without an Apple SDK. Compilation requires a
 compatible compiler and iPhoneOS SDK. Linking additionally requires an
 Apple-compatible linker driver. Once an app bundle exists, unsigned IPA
 packaging and structural validation run on Windows. The PySide6 GUI can be
@@ -29,9 +29,11 @@ py -3.11 -m venv .venv
 ```
 
 The `gui` extra installs PySide6. Omit it if you only need the CLI; the GUI then
-exits with an install hint. No installer, portable release, or public GitHub
-Release is published yet. The canonical repository and release policy are
-documented in [GitHub integration](github-integration.md).
+exits with an install hint. Phase 13 adds a per-user Windows installer and a
+portable archive, built and verified locally, but no public GitHub Release or
+download page is published yet. The canonical repository, local artifact layout,
+and release policy are documented in [Installation](installation.md) and
+[GitHub integration](github-integration.md).
 
 ## Create a project
 
@@ -170,7 +172,9 @@ dsap gui --smoke-test
   extension runs in-process with the user's privileges; there is no OS sandbox,
   registry, signature verification, or automatic update.
 - Code signing, provisioning profiles, entitlements, notarization, App Store
-  validation, device installation, and the Windows installer are not implemented.
+  validation, and device installation are not implemented. The Phase 13 Windows
+  installer and portable archive exist as local build output only; they are not
+  published or signed.
 - No public GitHub Release, tag, package-registry entry, or signed release asset
   is published. A tag-triggered workflow creates a draft release that a human
   must review.

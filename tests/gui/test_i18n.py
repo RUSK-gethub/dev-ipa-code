@@ -132,9 +132,9 @@ def test_about_text_is_translated() -> None:
     japanese = about_text("ja")
 
     assert "About" not in english
-    assert "Phase 12" in english
+    assert "Phase 13" in english
     assert "日本語" in japanese
-    assert "Phase 12" in japanese
+    assert "Phase 13" in japanese
     assert english != japanese
     assert about_text("unknown") == english
 

@@ -4,6 +4,62 @@ All notable changes to Dev ipa code are documented here.
 
 The project uses `MAJOR.MINOR.PATCH` semantic versioning.
 
+## [0.13.0] - 2026-12-10
+
+### Added
+
+- Phase 13 Windows distribution:
+  - `installer/entrypoint.py`, a thin PyInstaller entry point for the tested
+    `dsap` CLI
+  - `installer/gui_launcher.cs`, a small .NET Framework launcher that starts
+    `dsap.exe gui` without a console window
+  - `installer/dev-ipa-code.iss`, an Inno Setup 6 per-user installer with
+    Start Menu and optional desktop shortcuts, optional `PATH` modification,
+    standard uninstall registration, and preservation of user data
+  - `installer/PORTABLE_README.txt` and `installer/RELEASE_README.md`
+  - `scripts/build_windows_distribution.py`, which freezes the CLI with
+    PyInstaller, compiles the GUI launcher, stages the distribution, creates
+    `Dev-ipa-code-Portable.zip`, compiles `Dev-ipa-code-Setup.exe`, optionally
+    includes the wheel and sdist, and writes `checksums.txt`
+  - `scripts/verify_windows_release.py`, which verifies checksums, the portable
+    archive, frozen CLI/GUI behavior, clean install, upgrade, `PATH` handling,
+    data retention, Start Menu and registry registration, and uninstall
+  - a `packaging` extra with PyInstaller and a `windows-distribution` CI job
+- Python 3.11 runtime and PyInstaller bootloader license texts and notices for
+  the frozen distribution.
+- [v0.13.0 implementation report](docs/implementation-report-v0.13.0.md).
+
+### Changed
+
+- Version bumped to `0.13.0`.
+- The draft release workflow now builds, verifies, and uploads the Windows
+  installer, portable archive, wheel, sdist, and one combined `checksums.txt`.
+- Installation, installer, roadmap, licensing, hash-verification, and GitHub
+  integration documentation describe the local Phase 13 artifacts and their
+  limits.
+- GUI About and welcome text describe the Windows distribution.
+
+### Verification
+
+- Local build produced `Dev-ipa-code-Setup.exe`,
+  `Dev-ipa-code-Portable.zip`, wheel, sdist, release documents, and
+  `checksums.txt`.
+- The local verification script passed checksum, portable, clean install,
+  reinstall, `PATH`, CLI, GUI, data-retention, Start Menu, registry, and
+  uninstall checks.
+
+### Limits
+
+- No public tag, GitHub Release, download page, or signed artifact has been
+  published. The generated artifacts exist only in the local `release/`
+  directory, which is ignored by Git.
+- The installer is unsigned; SmartScreen warnings are expected.
+- No automatic update, code signing, notarization, provisioning, App Store
+  validation, or device installation is provided.
+- `dsap licenses` remains unimplemented.
+- Build pipeline, compiler, linker, extension-provided, and terminal output is
+  not translated.
+
 ## [0.12.1] - 2026-12-10
 
 ### Added

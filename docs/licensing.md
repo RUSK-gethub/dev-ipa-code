@@ -37,17 +37,25 @@ Current runtime dependencies:
 - typing-extensions (PSF-2.0)
 - typing-inspection (MIT)
 
-PySide6 is the optional GUI dependency in v0.12.1 and is installed only through the
-`gui` extra. It is not included in the `dev-ipa-code` wheel. Qt for Python is
-offered under LGPL-3.0-only, GPL-2.0-only, or GPL-3.0-only; this project uses
-the GPL-3.0-only option. The GPLv3 text is reproduced under
-`THIRD_PARTY_LICENSES/PySide6/` and `THIRD_PARTY_LICENSES/shiboken6/`. Before
-distributing a GUI binary, review dynamic linking requirements, notices,
-relinking obligations, and the exact Qt library set in the artifact.
+PySide6 is the optional GUI dependency in v0.13.0 and is installed only through the
+`gui` extra. It is not included in the `dev-ipa-code` wheel. The Phase 13 frozen
+installer and portable archive intentionally bundle PySide6 and the Qt libraries
+needed by the GUI. Qt for Python is offered under LGPL-3.0-only, GPL-2.0-only, or
+GPL-3.0-only; this project uses the GPL-3.0-only option. The GPLv3 text is
+reproduced under `THIRD_PARTY_LICENSES/PySide6/` and
+`THIRD_PARTY_LICENSES/shiboken6/`. Before distributing a GUI binary, review
+dynamic linking requirements, notices, relinking obligations, and the exact Qt
+library set in the artifact.
+
+The frozen Windows distribution also bundles the Python 3.11 runtime and the
+PyInstaller bootloader. Their notices and license texts are recorded in
+`THIRD_PARTY_NOTICES.md`, `THIRD_PARTY_LICENSES/python/`, and
+`THIRD_PARTY_LICENSES/pyinstaller/`. The PyInstaller bootloader exception permits
+bundling applications under other licenses; it does not relicense this project.
 
 ## Compatibility categories
 
-`dsap licenses` remains unimplemented in v0.12.1. Licensing inventory was deferred
+`dsap licenses` remains unimplemented in v0.13.0. Licensing inventory was deferred
 from the Phase 11 GUI-build iteration; the manual license ledger and the CI
 ledger check are implemented.
 

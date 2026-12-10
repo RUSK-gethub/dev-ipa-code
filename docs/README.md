@@ -2,7 +2,7 @@
 
 Dev ipa code (`dsap`) documentation.
 
-## Implemented in v0.12.1
+## Implemented in v0.13.0
 
 - [Getting started](getting-started.md)
 - [Architecture](architecture.md)
@@ -36,6 +36,7 @@ Dev ipa code (`dsap`) documentation.
 - [v0.11 implementation report](implementation-report-v0.11.md)
 - [v0.12 implementation report](implementation-report-v0.12.md)
 - [v0.12.1 implementation report](implementation-report-v0.12.1.md)
+- [v0.13.0 implementation report](implementation-report-v0.13.0.md)
 
 These pages document implemented behavior. Commands and features listed as not
 implemented remain unimplemented until a later phase is tested and documented.

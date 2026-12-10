@@ -14,6 +14,8 @@ REQUIRED_LICENSE_TEXTS = (
     "typing-inspection",
     "PySide6",
     "shiboken6",
+    "python",
+    "pyinstaller",
 )
 
 
@@ -37,7 +39,14 @@ def main() -> int:
     if not notices_path.is_file():
         fail("THIRD_PARTY_NOTICES.md is missing")
     notices = notices_path.read_text(encoding="utf-8")
-    for package in ("pydantic", "typing-extensions", "PySide6", "shiboken6"):
+    for package in (
+        "pydantic",
+        "typing-extensions",
+        "PySide6",
+        "shiboken6",
+        "Python",
+        "PyInstaller",
+    ):
         if package not in notices:
             fail(f"THIRD_PARTY_NOTICES.md does not mention {package}")
 

@@ -1,12 +1,12 @@
 # GUI Guide
 
-## Status: Phase 11 GUI build execution implemented in v0.11.0; English/Japanese interface added in v0.12.1
+## Status: Phase 11 GUI build execution implemented in v0.11.0; English/Japanese interface added in v0.12.1; Windows distribution added in v0.13.0
 
 `dsap gui` launches a PySide6 desktop editor for Dev ipa code projects. It is
 still **not a complete IDE** and does not replace the tested CLI for inspection
 or hash workflows.
 
-Implemented in v0.12.1:
+Implemented in v0.13.0:
 
 - Menu Bar, Activity Bar, Sidebar, Editor Area, Bottom Panel, and Status Bar
 - project file tree with refresh and double-click to open
@@ -309,7 +309,8 @@ The Build Log tab is functional since v0.11. The Output tab remains a read-only
 placeholder and does not host a separate artifact viewer. Phase 12 adds GitHub
 link checks, CI release checksums, and release documentation. The v0.12.1
 follow-up adds the English/Japanese interface; it does not add new build controls
-or artifact views.
+or artifact views. The v0.13.0 installer and portable archive start this same GUI
+through a console-free launcher; they do not change the editor or build controls.
 
 ## Extensions page
 

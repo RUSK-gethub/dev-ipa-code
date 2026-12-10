@@ -162,9 +162,10 @@ when available.
 ## Release integration
 
 CI generates and verifies a SHA-256 `checksums.txt` for the built sdist and
-wheel. The tag-triggered workflow attaches those files to a **draft** GitHub
-Release; a human must review and publish it. The Windows installer and portable
-archive remain Phase 13 work.
+wheel. The tag-triggered workflow also builds the Phase 13 Windows installer and
+portable archive, writes one combined `release/checksums.txt`, verifies the
+distribution, and attaches the files to a **draft** GitHub Release; a human must
+review and publish it.
 
 The release helper uses the same streaming hash core and atomic writer as
 `dsap hash`:
@@ -180,6 +181,15 @@ common artifact directory, normally `dist/`. To hash explicit files outside that
 directory, pass `--base-dir DIR` or let the helper choose the common parent.
 Verification rejects absolute paths, `..` traversal, missing files, malformed
 manifests, and digest mismatches.
+
+For the Phase 13 Windows distribution, the build script writes and verifies the
+combined manifest, and the verification script checks it again before exercising
+the installer and portable archive:
+
+```powershell
+python scripts\build_windows_distribution.py --include-dist
+python scripts\verify_windows_release.py
+```
 
 `checksums.txt` records SHA-256 by default. SHA-1 can be written separately for
 compatibility where needed; it is not a substitute for SHA-256. A matching hash
