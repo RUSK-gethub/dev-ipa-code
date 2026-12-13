@@ -90,6 +90,7 @@ _EN: dict[str, str] = {
     "action.goto_line": "&Go to Line...",
     "action.complete": "&Complete",
     "action.toggle_sidebar": "Toggle &Sidebar",
+    "action.toggle_inspector": "Toggle &Inspector",
     "action.toggle_terminal": "Toggle &Terminal",
     "action.toggle_bottom_panel": "Toggle &Bottom Panel",
     "action.theme_dark": "&Dark",
@@ -460,6 +461,37 @@ _EN: dict[str, str] = {
     "find.replaced_count": "Replaced {count} occurrence(s).",
     # -- editor --------------------------------------------------------
     "editor.welcome_tab": "Welcome",
+    "editor.close_tab_tooltip": "Close Tab",
+    # -- jump bar ------------------------------------------------------
+    "jump_bar.no_project": "No Project",
+    "jump_bar.invalid_project": "Invalid Project",
+    "jump_bar.no_project_tooltip": "Open a project to use the jump bar",
+    "jump_bar.no_file": "No File",
+    "jump_bar.no_file_tooltip": "No file is open in the editor",
+    "jump_bar.no_open_files": "No open files",
+    # -- inspector -----------------------------------------------------
+    "inspector.title": "Inspector",
+    "inspector.file_section": "FILE",
+    "inspector.project_section": "PROJECT",
+    "inspector.path": "Path",
+    "inspector.language": "Language",
+    "inspector.lines": "Lines",
+    "inspector.encoding": "Encoding",
+    "inspector.state": "State",
+    "inspector.project_name": "Name",
+    "inspector.project_root": "Root",
+    "inspector.no_selection": "No file selected.",
+    "inspector.no_selection_detail": (
+        "Select an editor tab or open a file to inspect its language, encoding, "
+        "and modification state."
+    ),
+    "inspector.utf8": "UTF-8",
+    "inspector.utf8_bom": "UTF-8 with BOM",
+    "inspector.modified": "Modified",
+    "inspector.saved": "Saved",
+    "inspector.invalid_project": "Invalid configuration",
+    "inspector.no_project": "No project",
+    "inspector.close_tooltip": "Hide Inspector",
     # -- terminal ------------------------------------------------------
     "terminal.title": "TERMINAL",
     "terminal.new": "New Terminal",
@@ -505,6 +537,7 @@ _EN: dict[str, str] = {
     "bottom_panel.terminal_tab": "Terminal",
     "bottom_panel.output_tab": "Output",
     "bottom_panel.build_log_tab": "Build Log",
+    "bottom_panel.hide": "Hide Panel",
     "bottom_panel.output_placeholder": (
         "The Output tab does not host a separate artifact viewer in v{version}.\n"
         "\n"
@@ -548,6 +581,7 @@ _JA: dict[str, str] = {
     "action.goto_line": "行へ移動(&G)...",
     "action.complete": "補完(&C)",
     "action.toggle_sidebar": "サイドバー表示(&S)",
+    "action.toggle_inspector": "インスペクタ表示(&I)",
     "action.toggle_terminal": "ターミナル表示(&T)",
     "action.toggle_bottom_panel": "下部パネル表示(&B)",
     "action.theme_dark": "ダーク(&D)",
@@ -921,6 +955,36 @@ _JA: dict[str, str] = {
     "find.replaced_count": "{count} 件置換しました。",
     # -- editor --------------------------------------------------------
     "editor.welcome_tab": "ようこそ",
+    "editor.close_tab_tooltip": "タブを閉じる",
+    # -- jump bar ------------------------------------------------------
+    "jump_bar.no_project": "プロジェクトなし",
+    "jump_bar.invalid_project": "無効なプロジェクト",
+    "jump_bar.no_project_tooltip": "ジャンプバーを使用するにはプロジェクトを開いてください",
+    "jump_bar.no_file": "ファイルなし",
+    "jump_bar.no_file_tooltip": "エディタでファイルが開かれていません",
+    "jump_bar.no_open_files": "開いているファイルはありません",
+    # -- inspector -----------------------------------------------------
+    "inspector.title": "インスペクタ",
+    "inspector.file_section": "ファイル",
+    "inspector.project_section": "プロジェクト",
+    "inspector.path": "パス",
+    "inspector.language": "言語",
+    "inspector.lines": "行数",
+    "inspector.encoding": "エンコーディング",
+    "inspector.state": "状態",
+    "inspector.project_name": "名前",
+    "inspector.project_root": "ルート",
+    "inspector.no_selection": "ファイルが選択されていません。",
+    "inspector.no_selection_detail": (
+        "エディタタブを選択するかファイルを開くと、言語、エンコーディング、変更状態を確認できます。"
+    ),
+    "inspector.utf8": "UTF-8",
+    "inspector.utf8_bom": "UTF-8 (BOM 付き)",
+    "inspector.modified": "変更あり",
+    "inspector.saved": "保存済み",
+    "inspector.invalid_project": "設定が無効",
+    "inspector.no_project": "プロジェクトなし",
+    "inspector.close_tooltip": "インスペクタを隠す",
     # -- terminal ------------------------------------------------------
     "terminal.title": "ターミナル",
     "terminal.new": "新しいターミナル",
@@ -968,6 +1032,7 @@ _JA: dict[str, str] = {
     "bottom_panel.terminal_tab": "ターミナル",
     "bottom_panel.output_tab": "出力",
     "bottom_panel.build_log_tab": "ビルドログ",
+    "bottom_panel.hide": "パネルを隠す",
     "bottom_panel.output_placeholder": (
         "v{version} では出力タブに独立した成果物ビューアはありません。\n"
         "\n"
@@ -979,9 +1044,9 @@ _JA: dict[str, str] = {
     "bottom_panel.build_log_placeholder": (
         "GUI からはまだビルドが実行されていません。\n"
         "\n"
-        "「ビルド > プロジェクトを解析」または「ビルド > プロジェクトをビルド」、"
-        "あるいはビルドページのボタンを使用してください。進行状況と結果がここに"
-        "表示されます。コード署名は行いません。\n"
+        "「ビルド > プロジェクトを解析」または「ビルド > プロジェクトをビルド」、\n"
+        "あるいはビルドページのボタンを使用してください。\n"
+        "進行状況と結果がここに表示されます。コード署名は行いません。\n"
     ),
 }
 

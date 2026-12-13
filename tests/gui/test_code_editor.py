@@ -24,6 +24,7 @@ def test_editor_exposes_language_line_numbers_and_completion(qapp, tmp_path: Pat
 
     assert editor.language == "swift"
     assert editor.blockCount() == 3
+    assert editor.line_count == 2
     assert editor.line_number_area_width() > 0
     assert "let" in editor.completion_words
     assert "String" in editor.completion_words

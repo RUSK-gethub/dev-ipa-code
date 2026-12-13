@@ -31,12 +31,14 @@ class Sidebar(QWidget):
         extension_manager: ExtensionManager | None = None,
         build_runner: BuildRunner | None = None,
         language: str = DEFAULT_LANGUAGE,
+        theme: str = "dark",
     ) -> None:
         super().__init__(parent)
         self.setObjectName("sidebar")
         self.setMinimumWidth(220)
         self.setMaximumWidth(520)
         self._language = normalise_language(language)
+        self._theme = theme if theme in {"dark", "light"} else "dark"
 
         self._title = QLabel("", self)
         self._title.setObjectName("sidebarTitle")
@@ -45,7 +47,11 @@ class Sidebar(QWidget):
         self._stack = QStackedWidget(self)
         self._stack.setObjectName("sidebarStack")
 
-        self.explorer = ExplorerPage(self._stack, language=self._language)
+        self.explorer = ExplorerPage(
+            self._stack,
+            language=self._language,
+            theme=self._theme,
+        )
         self.search_panel = SearchPanel(self._stack, language=self._language)
         self.problems = ProblemsPanel(
             self._stack,
@@ -98,6 +104,18 @@ class Sidebar(QWidget):
         """Return the visible sidebar heading."""
 
         return self._title.text()
+
+    @property
+    def theme(self) -> str:
+        """Return the current presentation theme name."""
+
+        return self._theme
+
+    def set_theme(self, theme: str) -> None:
+        """Propagate a theme change to pages that paint their own icons."""
+
+        self._theme = theme if theme in {"dark", "light"} else "dark"
+        self.explorer.set_theme(self._theme)
 
     def _create_placeholder(self, activity_id: str, label: str, description: str) -> QWidget:
         page = QWidget(self._stack)

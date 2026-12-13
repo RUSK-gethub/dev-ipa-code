@@ -8,6 +8,7 @@ pytest.importorskip("PySide6")
 
 from ide.widgets.editor_area import EditorArea  # noqa: E402
 from PySide6.QtGui import QTextCursor  # noqa: E402
+from PySide6.QtWidgets import QTabBar, QToolButton  # noqa: E402
 
 
 def test_editor_area_opens_reuses_and_closes_tabs(qapp, tmp_path: Path) -> None:
@@ -83,5 +84,37 @@ def test_editor_area_switches_theme_for_open_editors(qapp, tmp_path: Path) -> No
         editor = area.open_file(path)
         area.set_theme("light")
         assert editor.theme == "light"
+    finally:
+        area.close_all(prompt=False)
+
+
+def test_editor_tabs_use_a_theme_aware_close_button(qapp, tmp_path: Path) -> None:
+    path = tmp_path / "main.swift"
+    path.write_text("let value = 1\n", encoding="utf-8")
+    area = EditorArea(language="en")
+    try:
+        editor = area.open_file(path)
+        index = area.indexOf(editor)
+        button = area.tabBar().tabButton(
+            index,
+            QTabBar.ButtonPosition.RightSide,
+        )
+
+        assert isinstance(button, QToolButton)
+        assert button.objectName() == "editorTabCloseButton"
+        assert button.toolTip() == "Close Tab"
+        assert button.accessibleName() == "Close Tab"
+        assert not button.icon().isNull()
+
+        dark_key = button.icon().cacheKey()
+        area.set_theme("light")
+        assert button.icon().cacheKey() != dark_key
+
+        area.retranslate("ja")
+        assert button.toolTip() == "タブを閉じる"
+        assert button.accessibleName() == "タブを閉じる"
+
+        button.click()
+        assert area.current_editor() is None
     finally:
         area.close_all(prompt=False)

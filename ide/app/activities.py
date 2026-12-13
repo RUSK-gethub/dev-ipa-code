@@ -23,15 +23,16 @@ class Activity:
     short_label: str
     tooltip: str
     description: str
+    icon: str
 
 
-_ACTIVITY_SPECS: tuple[tuple[str, str], ...] = (
-    ("explorer", "EX"),
-    ("search", "SR"),
-    ("source_control", "SC"),
-    ("extensions", "XT"),
-    ("build", "BLD"),
-    ("settings", "SET"),
+_ACTIVITY_SPECS: tuple[tuple[str, str, str], ...] = (
+    ("explorer", "EX", "activity-explorer"),
+    ("search", "SR", "activity-search"),
+    ("source_control", "SC", "activity-source-control"),
+    ("extensions", "XT", "activity-extensions"),
+    ("build", "BLD", "activity-build"),
+    ("settings", "SET", "activity-settings"),
 )
 
 
@@ -46,8 +47,9 @@ def activities_for(language: str = DEFAULT_LANGUAGE) -> tuple[Activity, ...]:
             short_label=short_label,
             tooltip=tr(code, f"activity.{activity_id}.tooltip"),
             description=tr(code, f"activity.{activity_id}.description"),
+            icon=icon,
         )
-        for activity_id, short_label in _ACTIVITY_SPECS
+        for activity_id, short_label, icon in _ACTIVITY_SPECS
     )
 
 

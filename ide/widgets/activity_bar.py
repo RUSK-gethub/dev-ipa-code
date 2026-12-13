@@ -1,19 +1,22 @@
-"""Vertical Activity Bar with one checkable button per activity."""
+"""Horizontal Xcode-style navigator tab bar."""
 
 from __future__ import annotations
 
-from PySide6.QtCore import Qt, Signal
-from PySide6.QtWidgets import QButtonGroup, QToolButton, QVBoxLayout, QWidget
+from PySide6.QtCore import QSize, Qt, Signal
+from PySide6.QtWidgets import QButtonGroup, QHBoxLayout, QToolButton, QWidget
 
 from ide.app.activities import activities_for
 from ide.i18n import DEFAULT_LANGUAGE, normalise_language
+from ide.icons import themed_icon
 
 
 class ActivityBar(QWidget):
-    """Narrow vertical navigation bar.
+    """Narrow icon row with one checkable button per navigator activity.
 
     The widget only emits selection changes.  The main window decides which
-    sidebar page and status text correspond to the selected activity.
+    sidebar page and status text correspond to the selected activity.  The
+    button text is kept for accessibility and existing extensions even though
+    the visible presentation is icon-only.
     """
 
     activity_changed = Signal(str)
@@ -23,19 +26,21 @@ class ActivityBar(QWidget):
         parent: QWidget | None = None,
         *,
         language: str = DEFAULT_LANGUAGE,
+        theme: str = "dark",
     ) -> None:
         super().__init__(parent)
         self.setObjectName("activityBar")
-        self.setFixedWidth(56)
+        self.setFixedHeight(38)
         self._language = normalise_language(language)
+        self._theme = theme if theme in {"dark", "light"} else "dark"
 
         self._buttons: dict[str, QToolButton] = {}
         self._group = QButtonGroup(self)
         self._group.setExclusive(True)
 
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(0, 6, 0, 6)
-        layout.setSpacing(2)
+        layout = QHBoxLayout(self)
+        layout.setContentsMargins(8, 4, 8, 4)
+        layout.setSpacing(3)
 
         for index, activity in enumerate(activities_for(self._language)):
             button = QToolButton(self)
@@ -44,12 +49,23 @@ class ActivityBar(QWidget):
             button.setToolTip(activity.tooltip)
             button.setAccessibleName(activity.label)
             button.setCheckable(True)
-            button.setFixedSize(48, 44)
+            button.setFixedSize(32, 28)
+            button.setIconSize(QSize(18, 18))
+            button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonIconOnly)
             button.setCursor(Qt.CursorShape.PointingHandCursor)
             button.setProperty("activity", True)
+            button.setIcon(
+                themed_icon(
+                    activity.icon,
+                    self._theme,
+                    size=18,
+                    role="accent" if index == 0 else "text",
+                )
+            )
             self._group.addButton(button, index)
             self._buttons[activity.id] = button
-            layout.addWidget(button, 0, Qt.AlignmentFlag.AlignHCenter)
+            button.toggled.connect(lambda _checked: self._refresh_icons())
+            layout.addWidget(button, 0, Qt.AlignmentFlag.AlignVCenter)
 
         layout.addStretch(1)
         self._group.idClicked.connect(self._on_id_clicked)
@@ -60,6 +76,12 @@ class ActivityBar(QWidget):
         """Return the current interface language code."""
 
         return self._language
+
+    @property
+    def theme(self) -> str:
+        """Return the current presentation theme name."""
+
+        return self._theme
 
     @property
     def current_activity(self) -> str:
@@ -76,6 +98,13 @@ class ActivityBar(QWidget):
         if activity_id not in self._buttons:
             raise ValueError(f"Unknown activity: {activity_id}")
         self._buttons[activity_id].setChecked(True)
+        self._refresh_icons()
+
+    def set_theme(self, theme: str) -> None:
+        """Re-tint the icons for *theme*."""
+
+        self._theme = theme if theme in {"dark", "light"} else "dark"
+        self._refresh_icons()
 
     def retranslate(self, language: str) -> None:
         """Update tooltips and accessible names for *language*."""
@@ -96,6 +125,20 @@ class ActivityBar(QWidget):
             return self._buttons[activity_id]
         except KeyError as exc:
             raise ValueError(f"Unknown activity: {activity_id}") from exc
+
+    def _refresh_icons(self) -> None:
+        for activity in activities_for(self._language):
+            button = self._buttons.get(activity.id)
+            if button is None:
+                continue
+            button.setIcon(
+                themed_icon(
+                    activity.icon,
+                    self._theme,
+                    size=18,
+                    role="accent" if button.isChecked() else "text",
+                )
+            )
 
     def _on_id_clicked(self, index: int) -> None:
         activity = activities_for(self._language)[index]

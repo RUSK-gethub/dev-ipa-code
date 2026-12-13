@@ -10,16 +10,18 @@ from __future__ import annotations
 from pathlib import Path
 
 from dsap import __version__
-from PySide6.QtCore import Signal
+from PySide6.QtCore import QSize, Qt, Signal
 from PySide6.QtGui import QTextCursor
 from PySide6.QtWidgets import (
     QPlainTextEdit,
     QTabWidget,
+    QToolButton,
     QVBoxLayout,
     QWidget,
 )
 
 from ide.i18n import DEFAULT_LANGUAGE, normalise_language, tr
+from ide.icons import themed_icon
 from ide.widgets.terminal_panel import TerminalPanel
 
 
@@ -27,6 +29,7 @@ class BottomPanel(QWidget):
     """Tabbed bottom panel hosting the integrated terminal."""
 
     status_message = Signal(str)
+    hide_requested = Signal()
 
     def __init__(
         self,
@@ -40,12 +43,22 @@ class BottomPanel(QWidget):
         self.setObjectName("bottomPanel")
         self.setMinimumHeight(120)
         self._language = normalise_language(language)
+        self._theme = theme if theme in {"dark", "light"} else "dark"
         self._output_shows_placeholder = True
         self._build_log_shows_placeholder = True
 
         self.tabs = QTabWidget(self)
         self.tabs.setObjectName("bottomPanelTabs")
         self.tabs.setDocumentMode(True)
+        self.tabs.setIconSize(QSize(14, 14))
+
+        self.close_button = QToolButton(self)
+        self.close_button.setObjectName("panelCloseButton")
+        self.close_button.setAutoRaise(True)
+        self.close_button.setIconSize(QSize(14, 14))
+        self.close_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.close_button.clicked.connect(self.hide_requested)
+        self.tabs.setCornerWidget(self.close_button, Qt.Corner.TopRightCorner)
 
         self.terminal = TerminalPanel(
             self,
@@ -68,6 +81,8 @@ class BottomPanel(QWidget):
         self.tabs.addTab(self.terminal, "")
         self.tabs.addTab(self.output, "")
         self.tabs.addTab(self.build_log, "")
+        self._update_tab_icons()
+        self._update_close_button()
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
@@ -84,7 +99,7 @@ class BottomPanel(QWidget):
 
     @property
     def theme(self) -> str:
-        return self.terminal.theme
+        return self._theme
 
     def retranslate(self, language: str) -> None:
         """Update tab labels, placeholders, and terminal text."""
@@ -93,6 +108,7 @@ class BottomPanel(QWidget):
         self.tabs.setTabText(0, tr(self._language, "bottom_panel.terminal_tab"))
         self.tabs.setTabText(1, tr(self._language, "bottom_panel.output_tab"))
         self.tabs.setTabText(2, tr(self._language, "bottom_panel.build_log_tab"))
+        self._update_close_button()
         self.terminal.retranslate(self._language)
         if self._output_shows_placeholder:
             self.output.setPlainText(
@@ -125,7 +141,28 @@ class BottomPanel(QWidget):
         self.terminal.set_project_root(project_root)
 
     def set_theme(self, theme: str) -> None:
-        self.terminal.set_theme(theme)
+        self._theme = theme if theme in {"dark", "light"} else "dark"
+        self.terminal.set_theme(self._theme)
+        self._update_tab_icons()
+        self._update_close_button()
+
+    def _update_tab_icons(self) -> None:
+        self.tabs.setTabIcon(
+            0,
+            themed_icon("toolbar-terminal", self._theme, size=14),
+        )
+        self.tabs.setTabIcon(
+            1,
+            themed_icon("output", self._theme, size=14),
+        )
+        self.tabs.setTabIcon(
+            2,
+            themed_icon("activity-build", self._theme, size=14),
+        )
+
+    def _update_close_button(self) -> None:
+        self.close_button.setIcon(themed_icon("close", self._theme, size=14))
+        self.close_button.setToolTip(tr(self._language, "bottom_panel.hide"))
 
     def append_output(self, text: str) -> None:
         """Append text to the read-only Output tab."""

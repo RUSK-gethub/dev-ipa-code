@@ -99,7 +99,7 @@ def test_project_information_is_loaded_through_core_api(qapp, project_factory, t
         assert window.status_bar.message_text == "Ready"
         project_text = _project_label(window).text()
         assert project.config.project.bundle_id in project_text
-        assert str(project.root) in project_text
+        assert project.root.as_posix() in project_text
         assert project.config.target.minimum_version in window.editor_area.welcome_text()
         assert window.sidebar.search_panel.query_input.isEnabled() is True
         assert window.sidebar.problems.refresh_button.isEnabled() is True
@@ -326,6 +326,163 @@ def test_find_replace_dialog_targets_active_editor(qapp, project_factory, tmp_pa
         window.close()
 
 
+def test_toolbar_hosts_navigation_actions_and_the_jump_bar(qapp, tmp_path, monkeypatch) -> None:
+    monkeypatch.chdir(tmp_path)
+    window = MainWindow(settings_store=_store(tmp_path))
+    try:
+        window.show()
+        qapp.processEvents()
+
+        assert window.toolbar.objectName() == "mainToolBar"
+        assert window.toolbar.isMovable() is False
+        for key in (
+            "action.open_file",
+            "action.save",
+            "action.toggle_sidebar",
+            "action.toggle_inspector",
+            "action.toggle_bottom_panel",
+            "action.analyze",
+            "action.build",
+        ):
+            assert window.toolbar.widgetForAction(window._actions[key]) is not None
+
+        assert window.splitter.widget(0) is window.navigator
+        assert window.splitter.widget(1) is window.editor_splitter
+        assert window.splitter.widget(2) is window.inspector
+        assert window.activity_bar.parentWidget() is window.navigator
+        assert window.inspector.isHidden() is True
+        assert window._toggle_inspector_action.isChecked() is False
+
+        window.toggle_inspector()
+        assert window.inspector.isHidden() is False
+        assert window._toggle_inspector_action.isChecked() is True
+
+        window.toggle_inspector()
+        assert window.inspector.isHidden() is True
+        assert window._toggle_inspector_action.isChecked() is False
+    finally:
+        window.close()
+
+
+def test_jump_bar_and_inspector_follow_the_active_editor(qapp, project_factory, tmp_path) -> None:
+    project = project_factory(sources={"Sources/main.swift": "let value = 1\n"})
+    path = project.root / "Sources" / "main.swift"
+    window = MainWindow(project_root=project.root, settings_store=_store(tmp_path))
+    try:
+        assert window.jump_bar.project_text == project.config.project.name
+        assert window.jump_bar.file_text == "No File"
+        assert window.inspector.project_text == project.config.project.name
+
+        editor = window.open_path(path)
+        assert editor is not None
+        assert window.jump_bar.path_text == "Sources"
+        assert window.jump_bar.file_text == "main.swift"
+        assert window.inspector.path_text == path.as_posix()
+        assert window.inspector.language_text == "Swift"
+        assert window.inspector.lines_text == "1"
+        assert window.inspector.encoding_text == "UTF-8"
+        assert window.inspector.state_value.text() == "Saved"
+
+        editor.insertPlainText("// changed\n")
+        assert window.jump_bar.file_text == "main.swift *"
+        assert window.inspector.state_value.text() == "Modified"
+        assert window.inspector.lines_text == "2"
+
+        assert window.save_current() is True
+        assert window.jump_bar.file_text == "main.swift"
+        assert window.inspector.state_value.text() == "Saved"
+
+        assert window.close_current_tab() is True
+        assert window.jump_bar.file_text == "No File"
+        assert window.inspector.path_text == ""
+    finally:
+        window.close()
+
+
+def test_jump_bar_menu_switches_open_editor_tabs(qapp, project_factory, tmp_path) -> None:
+    project = project_factory(
+        sources={
+            "Sources/main.swift": "print(1)\n",
+            "Sources/helper.c": "int helper(void) { return 1; }\n",
+        }
+    )
+    first = project.root / "Sources" / "main.swift"
+    second = project.root / "Sources" / "helper.c"
+    window = MainWindow(project_root=project.root, settings_store=_store(tmp_path))
+    try:
+        window.open_path(first)
+        window.open_path(second)
+
+        actions = window.jump_bar.file_button.menu().actions()
+        assert [action.text() for action in actions] == ["main.swift", "helper.c"]
+        actions[0].trigger()
+
+        editor = window.editor_area.current_editor()
+        assert editor is not None
+        assert editor.path == first.resolve()
+    finally:
+        window.close()
+
+
+def test_jump_bar_project_button_restores_the_explorer(qapp, project_factory, tmp_path) -> None:
+    project = project_factory()
+    window = MainWindow(project_root=project.root, settings_store=_store(tmp_path))
+    try:
+        window.show()
+        qapp.processEvents()
+        window.activity_bar.button("build").click()
+        window._set_sidebar_visible(False)
+        assert window.sidebar.current_activity == "build"
+
+        window.jump_bar.project_button.click()
+        qapp.processEvents()
+
+        assert window.sidebar.isHidden() is False
+        assert window.activity_bar.current_activity == "explorer"
+        assert window.sidebar.current_activity == "explorer"
+        assert window.status_bar.activity_text == "Explorer"
+    finally:
+        window.close()
+
+
+def test_theme_switch_updates_icons_for_the_whole_shell(qapp, tmp_path, monkeypatch) -> None:
+    monkeypatch.chdir(tmp_path)
+    window = MainWindow(settings_store=_store(tmp_path))
+    try:
+        window.set_theme("light")
+
+        assert window.activity_bar.theme == "light"
+        assert window.sidebar.theme == "light"
+        assert window.jump_bar.theme == "light"
+        assert window.inspector.theme == "light"
+        assert window.bottom_panel.theme == "light"
+        for key in (
+            "action.open_file",
+            "action.save",
+            "action.toggle_inspector",
+            "action.analyze",
+            "action.build",
+        ):
+            assert not window._actions[key].icon().isNull(), key
+    finally:
+        window.close()
+
+
+def test_language_switch_updates_jump_bar_and_inspector(qapp, tmp_path, monkeypatch) -> None:
+    monkeypatch.chdir(tmp_path)
+    window = MainWindow(settings_store=_store(tmp_path))
+    try:
+        window._apply_language("ja")
+
+        assert window.jump_bar.language == "ja"
+        assert window.jump_bar.file_text == "ファイルなし"
+        assert window.inspector.language == "ja"
+        assert window.inspector.title_text == "インスペクタ"
+        assert window._actions["action.toggle_inspector"].text() == "インスペクタ表示(&I)"
+    finally:
+        window.close()
+
+
 def test_about_text_reports_implemented_scope_and_limits() -> None:
     text = application.about_text()
 
@@ -443,6 +600,22 @@ def test_toggle_bottom_panel_keeps_the_selected_tab(qapp, tmp_path, monkeypatch)
 
         window.toggle_bottom_panel()
         assert window.bottom_panel.isHidden() is True
+    finally:
+        window.close()
+
+
+def test_bottom_panel_close_button_hides_the_debug_area(qapp, tmp_path, monkeypatch) -> None:
+    monkeypatch.chdir(tmp_path)
+    window = MainWindow(settings_store=_store(tmp_path))
+    try:
+        window.toggle_bottom_panel()
+        assert window.bottom_panel.isHidden() is False
+
+        window.bottom_panel.close_button.click()
+
+        assert window.bottom_panel.isHidden() is True
+        assert window._toggle_bottom_panel_action.isChecked() is False
+        assert window._toggle_terminal_action.isChecked() is False
     finally:
         window.close()
 

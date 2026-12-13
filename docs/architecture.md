@@ -33,11 +33,12 @@ release verification. It implements:
   `PkgInfo`, and the bundle executable (`dsap inspect`)
 - human and JSON reports covering compilation, linking, bundling, packaging,
   and structural validation
-- a PySide6 GUI (`dsap gui`) with a main window, Activity Bar, Sidebar, Editor
-  Area, Bottom Panel, and Status Bar; the editor provides syntax highlighting,
-  line numbers, multiple tabs, file-tree navigation, literal search/replace,
-  word completion, project diagnostics, autosave, keyboard shortcuts, and
-  dark/light themes
+- a PySide6 GUI (`dsap gui`) with a main window, toolbar and jump bar, top
+  navigator icons, sidebar, editor area, right-hand inspector, bottom debug area,
+  and status bar; the editor provides syntax highlighting, line numbers, multiple
+  tabs, file-tree navigation, literal search/replace, word completion, project
+  diagnostics, autosave, keyboard shortcuts, and dark/light themes with
+  theme-aware icons
 - an integrated terminal with PowerShell 7, Windows PowerShell, and `cmd.exe`
   tabs, project-root working directories, command history, and `dsap` CLI
   shortcuts; terminal processes are managed with `QProcess`
@@ -111,9 +112,9 @@ window refuses to close while it runs.
 |---|---|---|
 | `dsap/cli/main.py` | parser, dispatch, logging, error boundary | implemented |
 | `dsap/cli/commands/` | command handlers | init/doctor/clean/build/inspect/hash/languages/report/credits/gui/extensions implemented; licenses is an honest stub |
-| `ide/` | PySide6 editor, file tree, search, diagnostics, English/Japanese catalogue, settings, themes, extensions page, build worker, application bootstrap | Phase 8 IDE features, Phase 9 terminal tabs, Phase 10 extension manager, Phase 11 GUI build execution, and Phase 12 UI localization implemented |
+| `ide/` | PySide6 editor, file tree, search, diagnostics, English/Japanese catalogue, settings, themes, icons, extensions page, build worker, application bootstrap | editor, terminal, extension manager, build execution, localization, and Xcode-inspired shell implemented |
 | `ide/terminal/` | Qt-free shell discovery and `QProcess` terminal sessions | PowerShell and `cmd.exe` implemented; line-oriented, no ConPTY |
-| `ide/widgets/` | Activity Bar, Sidebar, Editor Area, Bottom Panel, terminal tabs, dialogs | implemented for the documented scope |
+| `ide/widgets/` | navigator icon strip, sidebar, editor area, inspector, jump bar, bottom debug area, terminal tabs, dialogs | implemented for the documented scope |
 | `dsap/build/` | analyzer, language detector, dependency resolver, dispatcher, pipeline, session, models | analysis, compilation, linking, bundling, and packaging orchestration implemented; shared CLI/GUI runner and progress events implemented |
 | `dsap/bundle/` | Info.plist generation/validation, resource planning, app-bundle assembly | implemented |
 | `dsap/packager/` | unsigned IPA planning and ZIP creation | implemented |

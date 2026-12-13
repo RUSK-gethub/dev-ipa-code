@@ -11,7 +11,7 @@ from dsap.build import BuildRun, BuildRunner
 from dsap.config import LoadedProject, load_project
 from dsap.core.errors import DsapError, ProjectNotFoundError
 from dsap.extensions import ExtensionManager
-from PySide6.QtCore import Qt, QTimer
+from PySide6.QtCore import QSize, Qt, QTimer
 from PySide6.QtGui import QAction, QActionGroup, QCloseEvent, QKeySequence
 from PySide6.QtWidgets import (
     QApplication,
@@ -21,7 +21,10 @@ from PySide6.QtWidgets import (
     QMainWindow,
     QMenu,
     QMessageBox,
+    QSizePolicy,
     QSplitter,
+    QToolBar,
+    QVBoxLayout,
     QWidget,
 )
 
@@ -31,14 +34,27 @@ from ide.editors.code_editor import CodeEditor
 from ide.editors.find_replace import FindReplaceDialog
 from ide.files import FileAccessError
 from ide.i18n import language_name, normalise_language, tr
+from ide.icons import app_icon, themed_icon
 from ide.settings import GuiSettings, SettingsError, SettingsStore
 from ide.themes import stylesheet_for
 from ide.widgets.activity_bar import ActivityBar
 from ide.widgets.bottom_panel import BottomPanel
 from ide.widgets.editor_area import EditorArea
+from ide.widgets.inspector import InspectorPane
+from ide.widgets.jump_bar import JumpBar
 from ide.widgets.sidebar import Sidebar
 from ide.widgets.status_bar import StatusBar
 from ide.widgets.terminal_panel import TerminalWidget
+
+_TOOLBAR_ICONS: dict[str, str] = {
+    "action.open_file": "toolbar-open",
+    "action.save": "toolbar-save",
+    "action.toggle_sidebar": "toolbar-sidebar",
+    "action.toggle_inspector": "toolbar-inspector",
+    "action.toggle_bottom_panel": "toolbar-bottom-panel",
+    "action.analyze": "toolbar-analyze",
+    "action.build": "activity-build",
+}
 
 
 class MainWindow(QMainWindow):
@@ -61,30 +77,43 @@ class MainWindow(QMainWindow):
         self.settings_store = settings_store or SettingsStore()
         self.settings = self.settings_store.load()
         self._language = normalise_language(self.settings.language)
+        theme = self.settings.theme
         self._message_key: str | None = None
         self._message_values: dict[str, object] = {}
         self.project: LoadedProject | None = None
         self.project_error: str | None = None
         self.extension_manager = extension_manager or ExtensionManager(project_root=project_root)
 
-        self.activity_bar = ActivityBar(self, language=self._language)
+        self.setWindowIcon(app_icon())
+        self.activity_bar = ActivityBar(self, language=self._language, theme=theme)
         self.sidebar = Sidebar(
             self,
             settings=self.settings,
             extension_manager=self.extension_manager,
             build_runner=build_runner,
             language=self._language,
+            theme=theme,
         )
         self.editor_area = EditorArea(
             self,
-            theme=self.settings.theme,
+            theme=theme,
             language=self._language,
         )
         self.bottom_panel = BottomPanel(
             self,
             project_root=project_root,
-            theme=self.settings.theme,
+            theme=theme,
             language=self._language,
+        )
+        self.inspector = InspectorPane(
+            self,
+            language=self._language,
+            theme=theme,
+        )
+        self.jump_bar = JumpBar(
+            self,
+            language=self._language,
+            theme=theme,
         )
         self.status_bar = StatusBar(self, language=self._language)
         self.find_dialog = FindReplaceDialog(
@@ -97,8 +126,9 @@ class MainWindow(QMainWindow):
         self._autosave_timer = QTimer(self)
         self._autosave_timer.timeout.connect(self._autosave)
 
-        self._build_layout()
         self._build_menus()
+        self._build_layout()
+        self._build_toolbar()
         self.setStatusBar(self.status_bar)
         self._connect_signals()
 
@@ -118,9 +148,17 @@ class MainWindow(QMainWindow):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
 
+        self.navigator = QWidget(central)
+        self.navigator.setObjectName("navigator")
+        navigator_layout = QVBoxLayout(self.navigator)
+        navigator_layout.setContentsMargins(0, 0, 0, 0)
+        navigator_layout.setSpacing(0)
+        navigator_layout.addWidget(self.activity_bar)
+        navigator_layout.addWidget(self.sidebar, 1)
+
         self.splitter = QSplitter(Qt.Orientation.Horizontal, central)
         self.splitter.setObjectName("mainSplitter")
-        self.splitter.addWidget(self.sidebar)
+        self.splitter.addWidget(self.navigator)
 
         self.editor_splitter = QSplitter(Qt.Orientation.Vertical, central)
         self.editor_splitter.setObjectName("editorSplitter")
@@ -132,13 +170,50 @@ class MainWindow(QMainWindow):
         self.bottom_panel.hide()
 
         self.splitter.addWidget(self.editor_splitter)
+        self.splitter.addWidget(self.inspector)
         self.splitter.setStretchFactor(0, 0)
         self.splitter.setStretchFactor(1, 1)
-        self.splitter.setSizes([320, 960])
+        self.splitter.setStretchFactor(2, 0)
+        self.splitter.setSizes([320, 960, 280])
+        self.inspector.hide()
 
-        layout.addWidget(self.activity_bar, 0)
         layout.addWidget(self.splitter, 1)
         self.setCentralWidget(central)
+
+    def _build_toolbar(self) -> None:
+        self.toolbar = QToolBar(self)
+        self.toolbar.setObjectName("mainToolBar")
+        self.toolbar.setMovable(False)
+        self.toolbar.setFloatable(False)
+        self.toolbar.setIconSize(QSize(18, 18))
+        self.toolbar.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonIconOnly)
+        self.addToolBar(Qt.ToolBarArea.TopToolBarArea, self.toolbar)
+
+        for key in ("action.open_file", "action.save"):
+            self.toolbar.addAction(self._actions[key])
+        self.toolbar.addSeparator()
+        for key in (
+            "action.toggle_sidebar",
+            "action.toggle_inspector",
+            "action.toggle_bottom_panel",
+        ):
+            self.toolbar.addAction(self._actions[key])
+        self.toolbar.addSeparator()
+        self.toolbar.addWidget(self._toolbar_stretch())
+        self.toolbar.addWidget(self.jump_bar)
+        self.toolbar.addWidget(self._toolbar_stretch())
+        self.toolbar.addSeparator()
+        for key in ("action.analyze", "action.build"):
+            self.toolbar.addAction(self._actions[key])
+        self._update_toolbar_icons()
+
+    def _toolbar_stretch(self) -> QWidget:
+        spacer = QWidget(self)
+        spacer.setSizePolicy(
+            QSizePolicy.Policy.Expanding,
+            QSizePolicy.Policy.Preferred,
+        )
+        return spacer
 
     def _build_menus(self) -> None:
         self._menus: dict[str, QMenu] = {}
@@ -245,6 +320,14 @@ class MainWindow(QMainWindow):
         self._toggle_sidebar_action.triggered.connect(self._set_sidebar_visible)
         view_menu.addAction(self._toggle_sidebar_action)
         self._actions["action.toggle_sidebar"] = self._toggle_sidebar_action
+
+        self._toggle_inspector_action = QAction("", self)
+        self._toggle_inspector_action.setCheckable(True)
+        self._toggle_inspector_action.setChecked(False)
+        self._toggle_inspector_action.setShortcut(QKeySequence("Ctrl+Alt+I"))
+        self._toggle_inspector_action.triggered.connect(self._set_inspector_visible)
+        view_menu.addAction(self._toggle_inspector_action)
+        self._actions["action.toggle_inspector"] = self._toggle_inspector_action
 
         self._toggle_terminal_action = QAction("", self)
         self._toggle_terminal_action.setCheckable(True)
@@ -393,6 +476,9 @@ class MainWindow(QMainWindow):
 
     def _connect_signals(self) -> None:
         self.activity_bar.activity_changed.connect(self._on_activity_changed)
+        self.jump_bar.project_activated.connect(self._show_explorer)
+        self.jump_bar.file_selected.connect(self._on_jump_bar_file_selected)
+        self.inspector.hide_requested.connect(lambda: self._set_inspector_visible(False))
         self.sidebar.explorer.file_open_requested.connect(self._open_path_from_string)
         self.sidebar.search_panel.result_activated.connect(self.open_location)
         self.sidebar.search_panel.files_replaced.connect(self._on_files_replaced)
@@ -406,12 +492,14 @@ class MainWindow(QMainWindow):
 
         self.editor_area.cursor_position_changed.connect(self.status_bar.set_cursor_position)
         self.editor_area.current_file_changed.connect(self._on_current_file_changed)
+        self.editor_area.line_count_changed.connect(self._on_line_count_changed)
         self.editor_area.dirty_changed.connect(self._on_dirty_changed)
         self.editor_area.file_saved.connect(self._on_file_saved)
         self.editor_area.save_error.connect(self._on_save_error)
         self.editor_area.reload_conflict.connect(self._on_reload_conflict)
 
         self.bottom_panel.status_message.connect(self._on_status_message)
+        self.bottom_panel.hide_requested.connect(lambda: self._set_bottom_panel_visible(False))
         self.bottom_panel.tabs.currentChanged.connect(self._sync_panel_actions)
         self._extension_unsubscribe = self.extension_manager.add_ui_listener(
             self._on_extension_ui_message
@@ -458,6 +546,8 @@ class MainWindow(QMainWindow):
             self.project_error = None
 
         self.sidebar.set_project(self.project, self.project_error)
+        self.jump_bar.set_project(self.project, self.project_error)
+        self.inspector.set_project(self.project, self.project_error)
         self.status_bar.set_project(self.project, self.project_error)
         self.bottom_panel.set_project_root(self.project.root if self.project is not None else None)
         self.extension_manager.set_project_root(
@@ -512,6 +602,8 @@ class MainWindow(QMainWindow):
         activity = activity_for(activity_id, self._language)
         if activity is None:
             return
+        if self.sidebar.isHidden():
+            self._set_sidebar_visible(True)
         self.sidebar.set_activity(activity_id)
         self.status_bar.set_activity(activity_id)
         if activity_id == "build" and not self.sidebar.problems.is_running:
@@ -864,6 +956,8 @@ class MainWindow(QMainWindow):
         self._language = normalise_language(language)
         self.activity_bar.retranslate(self._language)
         self.sidebar.retranslate(self._language)
+        self.jump_bar.retranslate(self._language)
+        self.inspector.retranslate(self._language)
         self.editor_area.retranslate(self._language)
         self.bottom_panel.retranslate(self._language)
         self.status_bar.retranslate(self._language)
@@ -877,10 +971,21 @@ class MainWindow(QMainWindow):
         application = QApplication.instance()
         if isinstance(application, QApplication):
             application.setStyleSheet(stylesheet_for(self.settings.theme))
+        self.activity_bar.set_theme(self.settings.theme)
+        self.sidebar.set_theme(self.settings.theme)
+        self.jump_bar.set_theme(self.settings.theme)
+        self.inspector.set_theme(self.settings.theme)
         self.editor_area.set_theme(self.settings.theme)
         self.bottom_panel.set_theme(self.settings.theme)
+        self._update_toolbar_icons()
         for theme, action in self._theme_actions.items():
             action.setChecked(theme == self.settings.theme)
+
+    def _update_toolbar_icons(self) -> None:
+        for key, icon_name in _TOOLBAR_ICONS.items():
+            action = self._actions.get(key)
+            if action is not None:
+                action.setIcon(themed_icon(icon_name, self.settings.theme, size=18))
 
     def _configure_autosave(self) -> None:
         self._autosave_timer.stop()
@@ -898,11 +1003,35 @@ class MainWindow(QMainWindow):
 
     def _on_current_file_changed(self, path: str) -> None:
         self.status_bar.set_file(path or None)
+        self._refresh_location_widgets()
         self._update_window_title()
+
+    def _refresh_location_widgets(self) -> None:
+        """Keep the jump bar and inspector in sync with the active editor."""
+
+        editor = self.editor_area.current_editor()
+        self.jump_bar.set_open_files(self.editor_area.open_paths())
+        if editor is None:
+            self.jump_bar.set_file(None)
+            self.inspector.set_file(None)
+            return
+        self.jump_bar.set_file(editor.path, modified=editor.is_modified)
+        self.inspector.set_file(
+            editor.path,
+            language=editor.language,
+            line_count=editor.line_count,
+            modified=editor.is_modified,
+            has_bom=editor.has_bom,
+        )
 
     def _on_dirty_changed(self, dirty: bool) -> None:
         del dirty
+        self._refresh_location_widgets()
         self._update_window_title()
+
+    def _on_line_count_changed(self, line_count: int) -> None:
+        del line_count
+        self._refresh_location_widgets()
 
     def _on_file_saved(self, path: str) -> None:
         self._set_status_message("status.saved_file", name=Path(path).name)
@@ -951,7 +1080,32 @@ class MainWindow(QMainWindow):
     def toggle_sidebar(self) -> None:
         """Toggle sidebar visibility, matching the View menu action."""
 
-        self._set_sidebar_visible(not self.sidebar.isVisible())
+        self._set_sidebar_visible(self.sidebar.isHidden())
+
+    def _set_inspector_visible(self, visible: bool) -> None:
+        self.inspector.setVisible(visible)
+        self._toggle_inspector_action.setChecked(visible)
+        if visible:
+            sizes = self.splitter.sizes()
+            if len(sizes) >= 3 and sizes[2] == 0:
+                width = 280
+                sizes[2] = width
+                sizes[1] = max(320, sizes[1] - width)
+                self.splitter.setSizes(sizes)
+
+    def toggle_inspector(self) -> None:
+        """Toggle the right-hand inspector, matching the View menu action."""
+
+        self._set_inspector_visible(self.inspector.isHidden())
+
+    def _show_explorer(self) -> None:
+        self._set_sidebar_visible(True)
+        self.activity_bar.set_activity("explorer")
+        self.sidebar.set_activity("explorer")
+        self.status_bar.set_activity("explorer")
+
+    def _on_jump_bar_file_selected(self, path: str) -> None:
+        self.open_path(Path(path))
 
     def show_about(self) -> None:
         """Show the About dialog with the tested scope and limitations."""

@@ -215,6 +215,8 @@ def pyinstaller_command(paths: DistributionPaths, *, version: str) -> list[str]:
 
     version_file = paths.build_dir / "dsap-version.txt"
     write_version_file(version_file, version)
+    icon_file = ROOT / "ide" / "resources" / "app.ico"
+    resources_dir = ROOT / "ide" / "resources"
     command = [
         sys.executable,
         "-m",
@@ -229,6 +231,10 @@ def pyinstaller_command(paths: DistributionPaths, *, version: str) -> list[str]:
         "dsap",
         "--paths",
         str(ROOT),
+        "--icon",
+        str(icon_file),
+        "--add-data",
+        f"{resources_dir}{os.pathsep}ide/resources",
         "--distpath",
         str(paths.pyinstaller_dist),
         "--workpath",
@@ -279,6 +285,7 @@ def compile_launcher(csc: Path, source: Path, output: Path, *, log_path: Path) -
         "/target:winexe",
         "/platform:anycpu",
         f"/out:{output}",
+        f"/win32icon:{ROOT / 'ide' / 'resources' / 'app.ico'}",
         "/r:System.Windows.Forms.dll",
         str(source),
     ]

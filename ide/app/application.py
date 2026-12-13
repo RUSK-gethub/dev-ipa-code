@@ -66,6 +66,9 @@ def create_application(argv: Sequence[str] | None = None) -> QApplication:
     application.setOrganizationName("RUSK")
     application.setStyle("Fusion")
     application.setStyleSheet(stylesheet_for("dark"))
+    from ide.icons import app_icon
+
+    application.setWindowIcon(app_icon())
     return application
 
 

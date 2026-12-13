@@ -1,14 +1,17 @@
 # GUI Guide
 
-## Status: Phase 11 GUI build execution implemented in v0.11.0; English/Japanese interface added in v0.12.1; Windows distribution added in v0.13.0
+## Status: Xcode-inspired shell in the current development build; GUI build execution in v0.11.0, English/Japanese interface in v0.12.1, and Windows distribution in v0.13.0
 
 `dsap gui` launches a PySide6 desktop editor for Dev ipa code projects. It is
 still **not a complete IDE** and does not replace the tested CLI for inspection
 or hash workflows.
 
-Implemented in v0.13.0:
+Implemented in v0.13.0 and the current development build:
 
-- Menu Bar, Activity Bar, Sidebar, Editor Area, Bottom Panel, and Status Bar
+- Menu Bar, toolbar with a centered jump bar, top navigator icon strip, sidebar,
+  tabbed editor area, right-hand inspector, resizable bottom debug area, and
+  Status Bar
+- theme-aware toolbar, navigator, status, and file-type icons
 - project file tree with refresh and double-click to open
 - editable multi-tab text editor with dirty-tab tracking
 - line numbers, current-line highlighting, and syntax highlighting
@@ -74,6 +77,32 @@ Start the command inside a project directory to load its `dsap.toml`. Outside a
 project, the window opens normally and the Explorer, Search, Build, and Status
 Bar report that no project was found. An invalid `dsap.toml` is shown as a
 configuration error instead of being silently ignored.
+
+## Window layout
+
+The window follows an Xcode-inspired arrangement:
+
+- the toolbar groups Open, Save, navigator/inspector/debug-area toggles, a
+  centered jump bar, and Analyze/Build actions
+- navigator icons sit in a strip directly above the sidebar; clicking one
+  switches the sidebar page and reopens the sidebar when it is hidden
+- the jump bar shows the project, the active file's relative directory, and its
+  name; the project segment returns to the Explorer and the file segment lists
+  open editor tabs
+- the inspector on the right shows read-only metadata for the active file and
+  project
+- the bottom panel is the debug-area-style surface for the terminal, Output, and
+  Build Log tabs
+
+Toggle the sidebar with `Ctrl+B`, the inspector with `Ctrl+Alt+I`, and the bottom
+panel with `Ctrl+J`. These toggles are also available from the View menu and the
+toolbar. The inspector is hidden by default.
+
+The inspector reports the file path, language, logical line count, UTF-8
+encoding (with or without BOM), and saved/modified state, plus the project name
+and root. It deliberately does not expose build settings, a debugger, signing
+identities, simulators, or devices: those features are not implemented, and the
+GUI does not simulate them.
 
 ## Explorer
 
@@ -255,6 +284,7 @@ not stop the application.
 | `Ctrl+Shift+A` | Analyze the project |
 | `Ctrl+Shift+B` | Build the project |
 | `Ctrl+B` | Toggle the Sidebar |
+| `Ctrl+Alt+I` | Toggle the Inspector |
 | `Ctrl+Backtick` | Toggle the Bottom Panel with the Terminal tab |
 | `Ctrl+J` | Toggle the Bottom Panel |
 | `Ctrl+Shift+Backtick` | New terminal tab |
@@ -292,28 +322,32 @@ because they are GUI concerns.
 Dev ipa code
 |
 +-- Menu Bar
-+-- Activity Bar
-+-- Sidebar
-|   +-- Explorer (file tree)
-|   +-- Search (project search/replace)
-|   +-- Source Control (placeholder)
-|   +-- Extensions (install, enable, disable, remove)
-|   +-- Build (diagnostics, Analyze, Build, Build Log)
-|   +-- Settings (language, theme, and autosave)
++-- Toolbar (Open, Save, panel toggles, jump bar, Analyze, Build)
++-- Navigator
++|   +-- Navigator icons (Explorer, Search, Source Control, Extensions,
++|   |   Build, Settings)
++|   +-- Sidebar
++|       +-- Explorer (file tree)
++|       +-- Search (project search/replace)
++|       +-- Source Control (placeholder)
++|       +-- Extensions (install, enable, disable, remove)
++|       +-- Build (diagnostics, Analyze, Build, Build Log)
++|       +-- Settings (language, theme, and autosave)
 +-- Editor Area (welcome tab, one tab per file)
-+-- Bottom Panel
-|   +-- Terminal (PowerShell and Command Prompt tabs)
-|   +-- Output (placeholder)
-|   +-- Build Log (streaming build output)
++|   +-- Bottom debug area
++|       +-- Terminal (PowerShell and Command Prompt tabs)
++|       +-- Output (placeholder)
++|       +-- Build Log (streaming build output)
++-- Inspector (read-only file and project metadata)
 +-- Status Bar
 ```
 
 The Build Log tab is functional since v0.11. The Output tab remains a read-only
-placeholder and does not host a separate artifact viewer. Phase 12 adds GitHub
-link checks, CI release checksums, and release documentation. The v0.12.1
-follow-up adds the English/Japanese interface; it does not add new build controls
-or artifact views. The v0.13.0 installer and portable archive start this same GUI
-through a console-free launcher; they do not change the editor or build controls.
+placeholder and does not host a separate artifact viewer. v0.12.1 added
+English/Japanese interface text, and v0.13.0 added GitHub link checks, CI release
+checksums, release documentation, and the Windows installer and portable archive.
+The installer starts this same GUI through a console-free launcher; it does not
+change the editor or build controls.
 
 ## Extensions page
 

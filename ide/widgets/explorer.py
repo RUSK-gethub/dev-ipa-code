@@ -5,12 +5,12 @@ from __future__ import annotations
 from pathlib import Path
 
 from dsap.config import LoadedProject
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import QSize, Qt, Signal
+from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QPushButton,
-    QStyle,
     QTreeWidget,
     QTreeWidgetItem,
     QVBoxLayout,
@@ -19,6 +19,7 @@ from PySide6.QtWidgets import (
 
 from ide.files import FileAccessError, FileNode, build_file_tree
 from ide.i18n import DEFAULT_LANGUAGE, normalise_language, tr
+from ide.icons import file_icon, folder_icon, themed_icon
 
 
 class ExplorerPage(QWidget):
@@ -31,10 +32,12 @@ class ExplorerPage(QWidget):
         parent: QWidget | None = None,
         *,
         language: str = DEFAULT_LANGUAGE,
+        theme: str = "dark",
     ) -> None:
         super().__init__(parent)
         self.setObjectName("explorerPage")
         self._language = normalise_language(language)
+        self._theme = theme if theme in {"dark", "light"} else "dark"
         self._project: LoadedProject | None = None
         self._project_error: str | None = None
         self._read_error: str | None = None
@@ -58,10 +61,13 @@ class ExplorerPage(QWidget):
         self.tree.setAnimated(False)
         self.tree.setUniformRowHeights(True)
         self.tree.setExpandsOnDoubleClick(True)
+        self.tree.setIconSize(QSize(16, 16))
         self.tree.itemDoubleClicked.connect(self._on_item_double_clicked)
 
         self.refresh_button = QPushButton(self)
         self.refresh_button.setObjectName("refreshFileTree")
+        self.refresh_button.setIconSize(QSize(14, 14))
+        self.refresh_button.setIcon(themed_icon("refresh", self._theme, size=14, role="muted"))
         self.refresh_button.clicked.connect(self.refresh)
 
         controls = QHBoxLayout()
@@ -85,6 +91,22 @@ class ExplorerPage(QWidget):
         """Return the current interface language code."""
 
         return self._language
+
+    @property
+    def theme(self) -> str:
+        """Return the current presentation theme name."""
+
+        return self._theme
+
+    def set_theme(self, theme: str) -> None:
+        """Re-tint the refresh button and every file tree icon."""
+
+        self._theme = theme if theme in {"dark", "light"} else "dark"
+        self.refresh_button.setIcon(themed_icon("refresh", self._theme, size=14, role="muted"))
+        for item in self._items_by_path.values():
+            node = item.data(0, Qt.ItemDataRole.UserRole)
+            if isinstance(node, FileNode):
+                item.setIcon(0, self._icon_for_node(node))
 
     def set_project(self, project: LoadedProject | None, error: str | None = None) -> None:
         """Update the summary and rebuild the tree for *project*."""
@@ -176,7 +198,7 @@ class ExplorerPage(QWidget):
                 name=config.project.name,
                 bundle=config.project.bundle_id,
                 target=config.target.minimum_version,
-                root=self._project.root,
+                root=self._project.root.as_posix(),
             )
         )
 
@@ -188,12 +210,10 @@ class ExplorerPage(QWidget):
         item = QTreeWidgetItem([node.name])
         item.setData(0, Qt.ItemDataRole.UserRole, node)
         item.setToolTip(0, str(node.path))
+        item.setIcon(0, self._icon_for_node(node))
         if node.is_directory:
-            item.setIcon(0, self.style().standardIcon(QStyle.StandardPixmap.SP_DirIcon))
             for child in node.children:
                 self._add_node(item, child)
-        else:
-            item.setIcon(0, self.style().standardIcon(QStyle.StandardPixmap.SP_FileIcon))
 
         if parent is None:
             self.tree.addTopLevelItem(item)
@@ -201,6 +221,11 @@ class ExplorerPage(QWidget):
             parent.addChild(item)
         self._items_by_path[node.path] = item
         return item
+
+    def _icon_for_node(self, node: FileNode) -> QIcon:
+        if node.is_directory:
+            return folder_icon(theme=self._theme, size=15)
+        return file_icon(node.path, theme=self._theme, size=15)
 
     def _on_item_double_clicked(self, item: QTreeWidgetItem, column: int) -> None:
         del column

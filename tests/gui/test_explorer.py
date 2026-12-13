@@ -25,6 +25,7 @@ def test_explorer_builds_tree_and_opens_files(qapp, project_factory) -> None:
         assert item is not None
         assert page.tree.topLevelItemCount() == 1
         assert "Demo" in page.project_label.text()
+        assert project.root.as_posix() in page.project_label.text()
 
         page._on_item_double_clicked(item, 0)
         assert opened == [str(source)]

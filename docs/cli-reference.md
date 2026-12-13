@@ -193,11 +193,12 @@ line.
 ### `dsap gui`
 
 Launches the PySide6 GUI. PySide6 is an optional dependency; install it with
-`pip install -e ".[gui]"`. The GUI provides a main window, Activity Bar, Sidebar,
-multi-tab code editor, project file tree, literal search/replace, word
-completion, project diagnostics, settings, dark/light themes, a Bottom Panel, an
-integrated terminal with PowerShell and Command Prompt tabs, an Extensions page
-that shares the `dsap.extensions` core, and analysis/build execution that shares
+`pip install -e ".[gui]"`. The GUI provides a main window, toolbar with a jump
+bar, navigator icon strip, sidebar, multi-tab code editor, right-hand inspector,
+project file tree, literal search/replace, word completion, project diagnostics,
+settings, dark/light themes, a bottom debug area, an integrated terminal with
+PowerShell and Command Prompt tabs, an Extensions page that shares the
+`dsap.extensions` core, and analysis/build execution that shares
 `dsap.build.run_build` with the CLI and streams progress to the Build Log. Source
 Control views are not implemented.
 

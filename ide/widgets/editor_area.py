@@ -6,17 +6,20 @@ from collections.abc import Iterable
 from functools import partial
 from pathlib import Path
 
-from PySide6.QtCore import Signal
+from PySide6.QtCore import QSize, Qt, Signal
 from PySide6.QtWidgets import (
     QMessageBox,
     QPlainTextEdit,
+    QTabBar,
     QTabWidget,
+    QToolButton,
     QWidget,
 )
 
 from ide.editors.code_editor import CodeEditor
 from ide.files import FileAccessError, read_editable_file
 from ide.i18n import DEFAULT_LANGUAGE, normalise_language, tr
+from ide.icons import app_icon, file_icon, themed_icon
 
 
 class EditorArea(QTabWidget):
@@ -27,6 +30,7 @@ class EditorArea(QTabWidget):
     dirty_changed = Signal(bool)
     current_file_changed = Signal(str)
     cursor_position_changed = Signal(int, int)
+    line_count_changed = Signal(int)
     save_error = Signal(str, str)
     reload_conflict = Signal(str)
 
@@ -42,6 +46,9 @@ class EditorArea(QTabWidget):
         self.setDocumentMode(True)
         self.setMovable(True)
         self.setTabsClosable(False)
+        self.setIconSize(QSize(15, 15))
+        self.setElideMode(Qt.TextElideMode.ElideRight)
+        self.tabBar().setExpanding(False)
 
         self._theme = theme
         self._language = normalise_language(language)
@@ -64,6 +71,7 @@ class EditorArea(QTabWidget):
         self.insertTab(
             0,
             self._welcome,
+            app_icon(),
             tr(self._language, "editor.welcome_tab"),
         )
         self.setTabsClosable(False)
@@ -91,6 +99,7 @@ class EditorArea(QTabWidget):
                     index,
                     tr(self._language, "editor.welcome_tab"),
                 )
+        self._refresh_close_buttons()
 
     # -- open and save ----------------------------------------------------
 
@@ -108,6 +117,7 @@ class EditorArea(QTabWidget):
         self._editors[resolved] = editor
         editor.modified_state_changed.connect(partial(self._on_editor_modified, editor))
         editor.cursor_position_changed.connect(self._on_editor_cursor_moved)
+        editor.blockCountChanged.connect(partial(self._on_editor_block_count_changed, editor))
 
         if self._welcome_visible:
             welcome_index = self.indexOf(self._welcome)
@@ -117,7 +127,9 @@ class EditorArea(QTabWidget):
         self.setTabsClosable(True)
 
         index = self.addTab(editor, resolved.name)
+        self.setTabIcon(index, file_icon(resolved, theme=self._theme))
         self.setTabToolTip(index, str(resolved))
+        self._install_close_button(index, editor)
         self.setCurrentWidget(editor)
         self.file_opened.emit(str(resolved))
         self._update_dirty_state()
@@ -135,11 +147,54 @@ class EditorArea(QTabWidget):
         return widget if isinstance(widget, CodeEditor) else None
 
     def set_theme(self, theme: str) -> None:
-        """Apply *theme* to every open editor."""
+        """Apply *theme* to every open editor and its tab icon."""
 
-        self._theme = theme
+        self._theme = theme if theme in {"dark", "light"} else "dark"
         for editor in self._editors.values():
-            editor.set_theme(theme)
+            editor.set_theme(self._theme)
+            self._refresh_tab_icon(editor)
+        welcome_index = self.indexOf(self._welcome)
+        if welcome_index >= 0:
+            self.setTabIcon(welcome_index, app_icon())
+        self._refresh_close_buttons()
+
+    def _refresh_close_buttons(self) -> None:
+        for index in range(self.count()):
+            button = self.tabBar().tabButton(
+                index,
+                QTabBar.ButtonPosition.RightSide,
+            )
+            if not isinstance(button, QToolButton):
+                continue
+            if button.objectName() != "editorTabCloseButton":
+                continue
+            button.setIcon(themed_icon("close", self._theme, size=10, role="muted"))
+            button.setToolTip(tr(self._language, "editor.close_tab_tooltip"))
+            button.setAccessibleName(tr(self._language, "editor.close_tab_tooltip"))
+
+    def _install_close_button(self, index: int, editor: CodeEditor) -> None:
+        button = QToolButton(self.tabBar())
+        button.setObjectName("editorTabCloseButton")
+        button.setAutoRaise(True)
+        button.setCursor(Qt.CursorShape.PointingHandCursor)
+        button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonIconOnly)
+        button.setIconSize(QSize(10, 10))
+        button.setFixedSize(16, 16)
+        button.setIcon(themed_icon("close", self._theme, size=10, role="muted"))
+        button.setToolTip(tr(self._language, "editor.close_tab_tooltip"))
+        button.setAccessibleName(tr(self._language, "editor.close_tab_tooltip"))
+        button.clicked.connect(partial(self._close_editor_tab, editor))
+        self.tabBar().setTabButton(index, QTabBar.ButtonPosition.RightSide, button)
+
+    def _close_editor_tab(self, editor: CodeEditor) -> None:
+        index = self.indexOf(editor)
+        if index >= 0:
+            self.close_tab(index)
+
+    def _refresh_tab_icon(self, editor: CodeEditor) -> None:
+        index = self.indexOf(editor)
+        if index >= 0:
+            self.setTabIcon(index, file_icon(editor.path, theme=self._theme))
 
     def open_paths(self) -> tuple[Path, ...]:
         return tuple(self._editors)
@@ -280,6 +335,15 @@ class EditorArea(QTabWidget):
     def _on_editor_modified(self, editor: CodeEditor, modified: bool) -> None:
         self._update_tab_text(editor)
         self._update_dirty_state()
+
+    def _on_editor_block_count_changed(
+        self,
+        editor: CodeEditor,
+        block_count: int,
+    ) -> None:
+        del block_count
+        if self.currentWidget() is editor:
+            self.line_count_changed.emit(editor.line_count)
 
     def _update_dirty_state(self) -> None:
         self.dirty_changed.emit(self.has_unsaved_changes())

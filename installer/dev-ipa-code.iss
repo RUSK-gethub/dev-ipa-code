@@ -36,6 +36,7 @@ AllowNoIcons=yes
 LicenseFile=..\LICENSE
 OutputDir={#OutputDir}
 OutputBaseFilename=Dev-ipa-code-Setup
+SetupIconFile=..\ide\resources\app.ico
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern

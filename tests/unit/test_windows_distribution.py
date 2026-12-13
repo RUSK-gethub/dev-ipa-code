@@ -114,8 +114,35 @@ def test_pyinstaller_command_freezes_the_cli_once(tmp_path: Path) -> None:
     assert "--console" in command
     assert "--exclude-module" in command
     assert command.count("--name") == 1
+    assert "--icon" in command
+    add_data = command[command.index("--add-data") + 1]
+    assert "ide/resources" in add_data
     assert command[-1] == str(paths.entrypoint)
     assert (paths.build_dir / "dsap-version.txt").is_file()
+
+
+def test_gui_icon_assets_are_packaged_for_windows() -> None:
+    icon = ROOT / "ide" / "resources" / "app.ico"
+    png = ROOT / "ide" / "resources" / "app.png"
+    svg = ROOT / "ide" / "resources" / "app-icon.svg"
+
+    assert icon.is_file()
+    assert png.is_file()
+    assert svg.is_file()
+    assert icon.stat().st_size > 0
+
+    pyproject = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    assert '"resources/*.png"' in pyproject
+    assert '"resources/*.ico"' in pyproject
+    assert '"resources/*.svg"' in pyproject
+    assert '"resources/icons/*.svg"' in pyproject
+
+    build_script = (ROOT / "scripts" / "build_windows_distribution.py").read_text(encoding="utf-8")
+    assert "/win32icon:" in build_script
+    assert "ide" in build_script and "resources" in build_script
+
+    installer = (ROOT / "installer" / "dev-ipa-code.iss").read_text(encoding="utf-8")
+    assert "SetupIconFile=..\\ide\\resources\\app.ico" in installer
 
 
 def test_create_portable_zip_has_one_top_level_directory(tmp_path: Path) -> None:

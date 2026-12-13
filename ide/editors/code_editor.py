@@ -183,6 +183,15 @@ class CodeEditor(QPlainTextEdit):
         return self.document().isModified()
 
     @property
+    def line_count(self) -> int:
+        """Return the number of text lines, ignoring a trailing final newline."""
+
+        count = self.blockCount()
+        if count > 1 and self.document().lastBlock().length() == 1:
+            count -= 1
+        return count
+
+    @property
     def theme(self) -> str:
         return self._theme
 

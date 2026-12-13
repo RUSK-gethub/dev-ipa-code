@@ -6,6 +6,25 @@ The project uses `MAJOR.MINOR.PATCH` semantic versioning.
 
 ## [Unreleased]
 
+### Added
+
+- Xcode-inspired GUI shell: a centered toolbar jump bar, a horizontal navigator
+  icon strip, file-type and activity icons, a read-only right-hand inspector, and
+  a debug-area-style bottom panel.
+- Theme-aware application, toolbar, navigator, explorer, tab, and panel icons,
+  including a packaged Windows application icon used by the frozen executables
+  and installer.
+- Inspector and jump-bar regression tests, GUI icon tests, and Windows icon
+  packaging checks.
+
+### Changed
+
+- Rearranged the main window so the navigator, editor, and inspector form a
+  familiar IDE split, with toolbar and View-menu toggles for the sidebar,
+  inspector (`Ctrl+Alt+I`), and bottom panel.
+- Refreshed the dark and light stylesheets with Xcode-like toolbars, navigator
+  tabs, editor tabs, inspector sections, and bottom-panel tabs.
+
 ### Fixed
 
 - The Windows installer now localizes task, shortcut, and post-install launch
@@ -14,6 +33,8 @@ The project uses `MAJOR.MINOR.PATCH` semantic versioning.
   exists, while preserving a saved language choice.
 - The welcome screen and About text no longer expose internal phase numbers.
 - The main window title no longer repeats the product name on Windows.
+- The Japanese Build Log placeholder wraps cleanly instead of showing a horizontal
+  scrollbar.
 
 ## [0.13.0] - 2026-12-10
 
