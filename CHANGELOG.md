@@ -24,6 +24,9 @@ The project uses `MAJOR.MINOR.PATCH` semantic versioning.
   inspector (`Ctrl+Alt+I`), and bottom panel.
 - Refreshed the dark and light stylesheets with Xcode-like toolbars, navigator
   tabs, editor tabs, inspector sections, and bottom-panel tabs.
+- Release and installation documentation now explains the expected SmartScreen
+  warning for unsigned builds and how to verify SHA-256 digests before running
+  the installer or portable archive.
 
 ### Fixed
 

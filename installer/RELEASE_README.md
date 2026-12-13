@@ -30,15 +30,37 @@ pydantic, the PyInstaller bootloader, and their license texts.
 - The GUI launcher requires .NET Framework 4.x, which is included with
   supported Windows versions.
 
+## SmartScreen warning
+
+The installer is not code-signed. On first launch, Windows may show
+"Windows protected your PC". This is expected for an unsigned build.
+
+If you obtained the file from the expected source and its SHA-256 digest matches
+`checksums.txt`, choose **More info** > **Run anyway**.
+
+署名がないため、初回起動時に SmartScreen の警告が表示されることがあります。
+配布元と `checksums.txt` の SHA-256 を確認したうえで、
+**詳細情報** > **実行** を選んでください。SmartScreen や Microsoft Defender は
+無効化しないでください。
+
 ## Verify
 
-From this directory:
+Before running the installer, compare its SHA-256 digest with `checksums.txt`:
+
+```powershell
+Get-FileHash .\Dev-ipa-code-Setup.exe -Algorithm SHA256
+Get-Content .\checksums.txt
+```
+
+The repository helper can verify a whole directory when Python and the source
+checkout are available:
 
 ```powershell
 python scripts\generate_release_checksums.py . --output checksums.txt --verify
 ```
 
-Or use any SHA-256 tool and compare against `checksums.txt`.
+A matching digest proves integrity only; it does not prove who built the
+artifact. The installer is not code-signed.
 
 ## Limits
 

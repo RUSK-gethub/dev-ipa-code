@@ -43,6 +43,14 @@ The installer:
   upgrade and uninstall
 - is unsigned, so Windows SmartScreen may show a warning
 
+#### SmartScreen warning
+
+The installer is unsigned, so Windows may show "Windows protected your PC" on
+first launch. This is expected for an unsigned build. After confirming the
+download source and the SHA-256 digest in `checksums.txt`, choose
+**More info** > **Run anyway** (Japanese UI: **詳細情報** > **実行**). Do not
+disable SmartScreen or Microsoft Defender.
+
 Launch the GUI from the Start Menu or run the installed `Dev-ipa-code.exe`. Use
 `dsap.exe` for the CLI, either from its full path or from a new terminal after
 the optional `PATH` change.
@@ -76,7 +84,15 @@ $env:DSAP_EXTENSIONS_DIR = "$PWD\data\extensions"
 
 A distribution directory built by the Phase 13 script contains `checksums.txt`
 covering the installer, portable archive, Python wheel and sdist (when included),
-and the release documents. Verify it with the tested helper:
+and the release documents. Compare an artifact with the manifest directly:
+
+```powershell
+Get-FileHash .\release\Dev-ipa-code-Setup.exe -Algorithm SHA256
+Get-Content .\release\checksums.txt
+```
+
+Alternatively, verify the whole directory with the tested helper when Python and
+the source checkout are available:
 
 ```powershell
 python scripts\generate_release_checksums.py release --output release\checksums.txt --verify
@@ -84,7 +100,10 @@ python scripts\generate_release_checksums.py release --output release\checksums.
 
 The manifest is SHA-256 in `DIGEST  FILE` format. A matching digest proves
 integrity only; it does not prove who built or signed the artifact. The installer
-is not code-signed.
+is not code-signed. A self-signed certificate does not remove SmartScreen
+warnings. Removing the warning requires a trusted code-signing certificate and
+reputation; free open-source signing programs generally require a public source
+repository and CI-based builds.
 
 ## Source installation
 
