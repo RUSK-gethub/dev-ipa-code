@@ -86,7 +86,8 @@ def test_missing_executable_is_reported(monkeypatch) -> None:
     assert "not found" in issues[0]
 
 
-def test_compile_without_executable_returns_failure(tmp_path) -> None:
+def test_compile_without_executable_returns_failure(tmp_path, monkeypatch) -> None:
+    monkeypatch.setattr("dsap.compilers.base.shutil.which", lambda _name: None)
     adapter = get_adapter("c")
     assert adapter is not None
     context = _context(tmp_path, sources=("Sources/main.c",))
