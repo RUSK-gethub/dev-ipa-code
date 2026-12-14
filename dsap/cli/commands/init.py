@@ -13,6 +13,7 @@ from dsap import __version__
 from dsap.config.models import ProjectConfig
 from dsap.core.console import Console
 from dsap.core.errors import UsageError
+from dsap.sdk.stub import sample_main_source
 
 _DIRECTORY_NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 
@@ -34,7 +35,7 @@ Created with Dev ipa code (`dsap`) v{version}.
 ## Layout
 
 - `dsap.toml` - project configuration
-- `Sources/` - add C, C++, Objective-C, Swift, or Rust sources here
+- `Sources/main.m` - SDK-free "Hello" sample using manual reference counting
 - `Resources/` - add app resources here
 
 ## Next steps
@@ -42,16 +43,17 @@ Created with Dev ipa code (`dsap`) v{version}.
 ```powershell
 dsap doctor
 dsap build --analyze
+dsap build
 ```
 
 The `doctor` command reports the local toolchain. `build --analyze` inventories
-sources and plans compiler dispatch without executing a compiler. `dsap build`
-can compile supported sources to object files when a compiler and iPhoneOS SDK
-are available, link an executable when an Apple-compatible linker driver is
-available, assemble an unsigned `.app` directory, and package a structurally
-validated unsigned IPA under the configured output directory. Code signing,
-provisioning, notarization, and device installation are not available in
-v{version}. The unsigned IPA is not installable on a device.
+sources and plans compiler dispatch without executing a compiler. When LLVM
+(clang and ld64.lld) is installed but no iPhoneOS SDK is available, `dsap build`
+uses generated TBD stubs and minimal headers to compile, link, assemble an
+unsigned `.app`, and package a structurally validated unsigned IPA. When an
+iPhoneOS SDK is available it is used instead. Code signing, provisioning,
+notarization, and device installation are not available in v{version}. The
+unsigned IPA is not installable on a device until it is signed separately.
 """
 
 
@@ -176,6 +178,7 @@ def run(args: argparse.Namespace, console: Console) -> int:
         target / "dsap.toml": render_config(config),
         target / ".gitignore": _PROJECT_GITIGNORE,
         target / "README.md": _PROJECT_README.format(name=name, version=__version__),
+        sources / "main.m": sample_main_source(),
         sources / ".gitkeep": "",
         resources / ".gitkeep": "",
     }

@@ -106,6 +106,9 @@ class LinkContext:
     libraries: tuple[str, ...] = ()
     framework_search_paths: tuple[Path, ...] = ()
     library_search_paths: tuple[Path, ...] = ()
+    stub_mode: bool = False
+    stub_libraries: tuple[Path, ...] = ()
+    stub_entry_symbol: str = "_main"
     timeout_seconds: float = 600.0
 
 

@@ -17,6 +17,7 @@ from dsap.bundle.resources import copy_resources, plan_resources
 from dsap.compilers.toolchain import sanitize_identifier
 from dsap.core.errors import DsapError
 from dsap.core.fs import is_reparse_point, require_within
+from dsap.sdk.stub import launch_screen_storyboard
 
 
 class AppBundleBuilder:
@@ -178,6 +179,11 @@ class AppBundleBuilder:
             info_plist_path = bundle_path / "Info.plist"
             info_plist_path.write_bytes(serialise_info_plist(plan.info_plist))
             (bundle_path / "PkgInfo").write_bytes(b"APPL????")
+            (bundle_path / "LaunchScreen.storyboard").write_text(
+                launch_screen_storyboard(),
+                encoding="utf-8",
+                newline="\n",
+            )
         except OSError as exc:
             return BundleResult(
                 status="failed",
@@ -247,6 +253,23 @@ class AppBundleBuilder:
                     stage="bundle",
                 )
             )
+
+        launch_screen_name = plan.info_plist.get("UILaunchStoryboardName")
+        if isinstance(launch_screen_name, str):
+            launch_path = bundle_path / f"{launch_screen_name}.storyboard"
+            if not launch_path.is_file() or launch_path.stat().st_size <= 0:
+                diagnostics.append(
+                    BuildDiagnostic(
+                        severity="error",
+                        code="bundle.launch-screen-missing",
+                        message=(
+                            "Info.plist references UILaunchStoryboardName "
+                            f"{launch_screen_name!r}, but {launch_path.name} is missing."
+                        ),
+                        hint="Re-run bundle assembly so the generated storyboard is written.",
+                        stage="bundle",
+                    )
+                )
 
         errors = tuple(item for item in diagnostics if item.severity == "error")
         if errors:

@@ -96,7 +96,7 @@ def _powershell_check() -> CheckResult:
         key="powershell",
         status="info",
         label="PowerShell",
-        detail=f"found at {executable} (integrated terminal is planned, not implemented)",
+        detail=f"found at {executable} (used for terminal commands in the GUI)",
     )
 
 
@@ -120,15 +120,41 @@ def _apple_toolchain_check() -> CheckResult:
             key="apple_toolchain",
             status="info",
             label="Apple toolchain",
-            detail=f"entries found ({entries}); no usable iPhoneOS SDK or iOS build readiness",
+            detail=(
+                f"entries found ({entries}); no complete iPhoneOS SDK. "
+                "A partial SDK is not mixed with stubs."
+            ),
         )
     return CheckResult(
         key="apple_toolchain",
-        status="warn",
+        status="info",
         label="Apple toolchain",
         detail=(
-            "iOS SDK / xcrun / xcodebuild not found. This is expected on Windows; "
-            "real iOS compilation, linking, and signing require Apple-compatible tooling."
+            "iPhoneOS SDK / xcrun / xcodebuild not found. On Windows, dsap uses "
+            "LLVM clang + ld64.lld with generated TBD stubs for unsigned builds; "
+            "signing and device installation require separate tooling."
+        ),
+    )
+
+
+def _llvm_check() -> CheckResult:
+    from dsap.sdk.llvm import detect_llvm_toolchain
+
+    llvm = detect_llvm_toolchain()
+    if llvm.usable:
+        return CheckResult(
+            key="llvm",
+            status="ok",
+            label="LLVM stub toolchain",
+            detail=f"{llvm.detail}; SDK-free unsigned builds are available",
+        )
+    return CheckResult(
+        key="llvm",
+        status="warn",
+        label="LLVM stub toolchain",
+        detail=(
+            f"{llvm.detail}. Install LLVM for Windows (for example "
+            "`winget install LLVM.LLVM`) to enable SDK-free unsigned builds."
         ),
     )
 
@@ -284,6 +310,7 @@ def collect_checks(
         _git_check(),
         _powershell_check(),
         _apple_toolchain_check(),
+        _llvm_check(),
         _project_check(project, project_error),
     ]
 

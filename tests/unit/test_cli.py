@@ -27,6 +27,7 @@ def _write_valid_ipa(path: Path) -> Path:
             "UIRequiredDeviceCapabilities": ["arm64"],
             "UIDeviceFamily": [1, 2],
             "UISupportedInterfaceOrientations": ["UIInterfaceOrientationPortrait"],
+            "UILaunchStoryboardName": "LaunchScreen",
             "CFBundleName": "Demo",
         }
     )
@@ -35,6 +36,24 @@ def _write_valid_ipa(path: Path) -> Path:
         archive.writestr("Payload/App.app/PkgInfo", b"APPL????")
         archive.writestr("Payload/App.app/App", MACHO_ARM64)
     return path
+
+
+def _missing_toolchain(*_args, **_kwargs):
+    from dsap.sdk import AppleToolchainStatus, BuildToolchainSelection
+    from dsap.sdk.llvm import LlvmToolchain
+
+    return BuildToolchainSelection(
+        sdk=AppleToolchainStatus(
+            xcrun=None,
+            xcodebuild=None,
+            codesign=None,
+            sdkroot=None,
+            developer_dir=None,
+        ),
+        llvm=LlvmToolchain(clang=None, clangxx=None, ld64_lld=None, source="not found"),
+        stub=None,
+        reason="No usable iPhoneOS SDK and the LLVM stub toolchain is incomplete.",
+    )
 
 
 def test_no_command_prints_help(capsys) -> None:
@@ -207,20 +226,12 @@ def test_build_analyze_json_succeeds_with_warnings(project_factory, monkeypatch,
 
 
 def test_build_blocks_when_dependencies_are_missing(project_factory, monkeypatch, capsys) -> None:
-    from dsap.sdk import AppleToolchainStatus
-
     project = project_factory(sources={"Sources/main.swift": "print(1)"})
     monkeypatch.chdir(project.root)
     monkeypatch.setattr("dsap.compilers.base.shutil.which", lambda _name: None)
     monkeypatch.setattr(
-        "dsap.build.pipeline.detect_apple_toolchain",
-        lambda: AppleToolchainStatus(
-            xcrun=None,
-            xcodebuild=None,
-            codesign=None,
-            sdkroot=None,
-            developer_dir=None,
-        ),
+        "dsap.build.pipeline.resolve_build_toolchain",
+        _missing_toolchain,
     )
 
     assert main(["build"]) == 1
@@ -231,20 +242,12 @@ def test_build_blocks_when_dependencies_are_missing(project_factory, monkeypatch
 
 
 def test_build_json_reports_blocked_dependencies(project_factory, monkeypatch, capsys) -> None:
-    from dsap.sdk import AppleToolchainStatus
-
     project = project_factory(sources={"Sources/main.swift": "print(1)"})
     monkeypatch.chdir(project.root)
     monkeypatch.setattr("dsap.compilers.base.shutil.which", lambda _name: None)
     monkeypatch.setattr(
-        "dsap.build.pipeline.detect_apple_toolchain",
-        lambda: AppleToolchainStatus(
-            xcrun=None,
-            xcodebuild=None,
-            codesign=None,
-            sdkroot=None,
-            developer_dir=None,
-        ),
+        "dsap.build.pipeline.resolve_build_toolchain",
+        _missing_toolchain,
     )
 
     assert main(["build", "--json"]) == 1

@@ -14,7 +14,7 @@ from dsap.build.models import (
 from dsap.build.target import version_tuple
 from dsap.compilers import CompilerAdapter
 from dsap.core.errors import DsapError
-from dsap.sdk import AppleToolchainStatus, detect_apple_toolchain
+from dsap.sdk import AppleToolchainStatus, StubToolchain, detect_apple_toolchain
 
 
 def _compiler_checks(
@@ -109,6 +109,9 @@ def _compiler_checks(
 def _apple_checks(
     analysis: ProjectAnalysis,
     apple: AppleToolchainStatus,
+    *,
+    stub_mode: bool = False,
+    llvm_detail: str | None = None,
 ) -> tuple[list[DependencyCheck], list[BuildDiagnostic]]:
     checks: list[DependencyCheck] = [
         DependencyCheck(
@@ -123,7 +126,7 @@ def _apple_checks(
             key="apple.ios-sdk",
             label="iPhoneOS SDK",
             kind="sdk",
-            required=True,
+            required=not stub_mode,
             found=apple.sdk_available,
             detail=(
                 f"{apple.sdk_path} (version {apple.sdk_version})"
@@ -131,12 +134,47 @@ def _apple_checks(
                 else (
                     apple.sdk_path
                     if apple.sdk_available and apple.sdk_path
-                    else "No usable iPhoneOS SDK directory was located"
+                    else (
+                        "Not found; SDK-free stub mode is active"
+                        if stub_mode
+                        else "No usable iPhoneOS SDK directory was located"
+                    )
                 )
             ),
         ),
     ]
+    if stub_mode:
+        checks.append(
+            DependencyCheck(
+                key="apple.stub-toolchain",
+                label="LLVM stub toolchain (clang + ld64.lld)",
+                kind="sdk",
+                required=True,
+                found=True,
+                detail=llvm_detail or "clang and ld64.lld detected",
+            )
+        )
     diagnostics: list[BuildDiagnostic] = []
+
+    if stub_mode:
+        diagnostics.append(
+            BuildDiagnostic(
+                severity="warning",
+                code="build.stub-mode",
+                message=(
+                    "No usable iPhoneOS SDK was found. Building with generated TBD "
+                    "stubs and minimal headers; the resulting IPA is unsigned and "
+                    "uses Apple framework declarations only."
+                ),
+                hint=(
+                    "Install LLVM with clang and ld64.lld. To use a real SDK, set "
+                    "SDKROOT to an iPhoneOS SDK directory. Signing and device install "
+                    "remain separate steps."
+                ),
+                stage="resolve",
+            )
+        )
+        return checks, diagnostics
 
     if apple.sdk_available:
         if apple.sdk_version is None:
@@ -224,13 +262,21 @@ def resolve_dependencies(
     adapters: Sequence[CompilerAdapter],
     *,
     sdk_status: AppleToolchainStatus | None = None,
+    stub_toolchain: StubToolchain | None = None,
+    llvm_detail: str | None = None,
 ) -> ResolvedDependencies:
     """Resolve compiler, SDK, and project dependencies."""
 
     checks, diagnostics, any_compiler_detected = _compiler_checks(detection, adapters)
 
     apple = sdk_status if sdk_status is not None else detect_apple_toolchain()
-    apple_checks, apple_diagnostics = _apple_checks(analysis, apple)
+    stub_mode = stub_toolchain is not None and not apple.sdk_available
+    apple_checks, apple_diagnostics = _apple_checks(
+        analysis,
+        apple,
+        stub_mode=stub_mode,
+        llvm_detail=llvm_detail,
+    )
     checks.extend(apple_checks)
     diagnostics.extend(apple_diagnostics)
 

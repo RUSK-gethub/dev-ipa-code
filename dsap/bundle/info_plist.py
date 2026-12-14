@@ -68,7 +68,8 @@ def build_info_plist(
         "LSRequiresIPhoneOS": True,
         "MinimumOSVersion": target.version,
         "UIApplicationSupportsIndirectInputEvents": True,
-        "UILaunchScreen": {},
+        "UILaunchStoryboardName": "LaunchScreen",
+        "UIRequiresFullScreen": True,
         "UIRequiredDeviceCapabilities": ["arm64"],
         "UIDeviceFamily": [1, 2],
         "UISupportedInterfaceOrientations": [
@@ -289,5 +290,20 @@ def validate_info_plist(
     name = _get(payload, "CFBundleName", str, diagnostics)
     if name is not None and not name.strip():
         diagnostics.append(_error("bundle.plist-name", "CFBundleName must not be blank."))
+
+    launch_name = _get(payload, "UILaunchStoryboardName", str, diagnostics)
+    if launch_name is not None and (
+        not launch_name.strip()
+        or "/" in launch_name
+        or "\\" in launch_name
+        or launch_name.endswith(".storyboard")
+    ):
+        diagnostics.append(
+            _error(
+                "bundle.plist-launch-storyboard",
+                "UILaunchStoryboardName must be a storyboard base name without an extension.",
+                "The generated bundle contains LaunchScreen.storyboard.",
+            )
+        )
 
     return tuple(diagnostics)

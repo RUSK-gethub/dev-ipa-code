@@ -19,7 +19,8 @@ from dsap.linker.models import (
     LinkResult,
 )
 from dsap.linker.registry import get_linker_adapters, select_linker_adapter
-from dsap.sdk import AppleToolchainStatus, detect_apple_toolchain
+from dsap.linker.stub import StubLinkerAdapter
+from dsap.sdk import AppleToolchainStatus, StubToolchain, detect_apple_toolchain
 
 
 class LinkerManager:
@@ -31,10 +32,12 @@ class LinkerManager:
         *,
         adapters: Sequence[LinkerAdapter] | None = None,
         sdk_status: AppleToolchainStatus | None = None,
+        stub_toolchain: StubToolchain | None = None,
     ) -> None:
         self.analysis = analysis
         self._adapters = tuple(adapters) if adapters is not None else get_linker_adapters()
         self._sdk_status = sdk_status
+        self._stub_toolchain = stub_toolchain
 
     def _sdk(self) -> AppleToolchainStatus:
         if self._sdk_status is None:
@@ -65,7 +68,11 @@ class LinkerManager:
         diagnostics.extend(dependency_diagnostics)
 
         languages = collection.languages
-        adapter = select_linker_adapter(languages, self._adapters)
+        use_stub = self._stub_toolchain is not None and sdk_path is None
+        available_adapters = (
+            (StubLinkerAdapter(),) if use_stub else self._adapters
+        )
+        adapter = select_linker_adapter(languages, available_adapters)
         target_triple = apple_target_triple(self.analysis.target.version)
         executable_name = sanitize_identifier(config.project.name)
         output_path = self._output_path(executable_name)
@@ -86,6 +93,10 @@ class LinkerManager:
             ),
             library_search_paths=tuple(
                 self.analysis.project.root / value for value in config.linker.library_search_paths
+            ),
+            stub_mode=use_stub,
+            stub_libraries=(
+                self._stub_toolchain.libraries if self._stub_toolchain is not None else ()
             ),
         )
 
@@ -147,7 +158,7 @@ class LinkerManager:
                         stage="link",
                     )
                 )
-            elif sdk_path is None:
+            elif sdk_path is None and not use_stub:
                 diagnostics.append(
                     BuildDiagnostic(
                         severity="warning",
@@ -232,6 +243,8 @@ class LinkerManager:
             (item for item in self._adapters if item.adapter_id == plan.adapter_id),
             None,
         )
+        if adapter is None and plan.adapter_id == StubLinkerAdapter.adapter_id:
+            adapter = StubLinkerAdapter()
         if adapter is None:
             return LinkResult(
                 adapter_id=plan.adapter_id,

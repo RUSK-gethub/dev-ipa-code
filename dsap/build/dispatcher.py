@@ -16,7 +16,7 @@ from dsap.build.models import (
 from dsap.compilers import CompileContext, CompilerAdapter, get_adapters
 from dsap.compilers.toolchain import apple_target_triple, unique_directories
 from dsap.core.errors import DsapError
-from dsap.sdk import AppleToolchainStatus, detect_apple_toolchain
+from dsap.sdk import AppleToolchainStatus, StubToolchain, detect_apple_toolchain
 
 _MAX_CAPTURE = 20_000
 
@@ -37,11 +37,13 @@ class CompilerDispatcher:
         *,
         adapters: Sequence[CompilerAdapter] | None = None,
         sdk_status: AppleToolchainStatus | None = None,
+        stub_toolchain: StubToolchain | None = None,
     ) -> None:
         self.analysis = analysis
         self.detection = detection
         self._adapters = tuple(adapters) if adapters is not None else get_adapters()
         self._sdk_status = sdk_status
+        self._stub_toolchain = stub_toolchain
 
     def plan(self) -> tuple[DispatchPlan, ...]:
         plans: list[DispatchPlan] = []
@@ -168,6 +170,12 @@ class CompilerDispatcher:
                 target_triple=target_triple,
                 sdk_path=sdk_path,
                 include_directories=include_directories,
+                stub_mode=self._stub_toolchain is not None and sdk_path is None,
+                stub_include_path=(
+                    self._stub_toolchain.include_directory
+                    if self._stub_toolchain is not None and sdk_path is None
+                    else None
+                ),
             )
 
             try:

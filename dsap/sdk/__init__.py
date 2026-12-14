@@ -17,6 +17,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from dsap.sdk.llvm import LlvmToolchain, detect_llvm_toolchain
+from dsap.sdk.stub import StubToolchain, write_stub_toolchain
 from dsap.utils.process import CommandError, run_command
 
 _SDK_NAME_RE = re.compile(r"iPhoneOS(?P<version>\d+(?:\.\d+)*)\.sdk$", re.IGNORECASE)
@@ -199,6 +201,104 @@ def _read_sdk_version(sdk_path: str | None) -> str | None:
     return _version_from_path(directory)
 
 
+@dataclass(frozen=True)
+class BuildToolchainSelection:
+    """How this build will compile and link: SDK mode or generated stub mode."""
+
+    sdk: AppleToolchainStatus
+    llvm: LlvmToolchain
+    stub: StubToolchain | None
+    reason: str
+
+    @property
+    def stub_mode(self) -> bool:
+        return self.stub is not None
+
+    @property
+    def mode_label(self) -> str:
+        return "stub" if self.stub_mode else "sdk"
+
+    @property
+    def summary(self) -> str:
+        if self.stub_mode:
+            return "SDK-free mode: generated TBD stubs, unsigned output"
+        return "iPhoneOS SDK mode"
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "mode": self.mode_label,
+            "summary": self.summary,
+            "reason": self.reason,
+            "sdk": self.sdk.to_dict(),
+            "llvm": self.llvm.to_dict(),
+            "stub": self.stub.to_dict() if self.stub is not None else None,
+        }
+
+
+def resolve_build_toolchain(
+    project_root: Path,
+    *,
+    sdk_status: AppleToolchainStatus | None = None,
+    ios_version: str = "17.0",
+    allow_stub: bool = True,
+) -> BuildToolchainSelection:
+    """Select the SDK when usable, otherwise prepare the LLVM stub toolchain.
+
+    A partially present SDK is never mixed with stubs.  When the SDK directory
+    is missing, the reason lists the paths and environment variables that were
+    inspected.  Stub mode requires both clang and ld64.lld.
+    """
+
+    sdk = sdk_status if sdk_status is not None else detect_apple_toolchain()
+    llvm = detect_llvm_toolchain()
+    if sdk.sdk_available:
+        return BuildToolchainSelection(
+            sdk=sdk,
+            llvm=llvm,
+            stub=None,
+            reason=f"Using iPhoneOS SDK at {sdk.sdk_path}.",
+        )
+
+    checked = [
+        f"SDKROOT={os.environ.get('SDKROOT')!r}",
+        f"DEVELOPER_DIR={os.environ.get('DEVELOPER_DIR')!r}",
+        f"xcrun={sdk.xcrun!r}",
+    ]
+    if not llvm.usable:
+        return BuildToolchainSelection(
+            sdk=sdk,
+            llvm=llvm,
+            stub=None,
+            reason=(
+                "No usable iPhoneOS SDK and the LLVM stub toolchain is incomplete. "
+                + llvm.detail
+                + "; checked: "
+                + ", ".join(checked)
+            ),
+        )
+    if not allow_stub:
+        return BuildToolchainSelection(
+            sdk=sdk,
+            llvm=llvm,
+            stub=None,
+            reason=(
+                "No usable iPhoneOS SDK was found. Stub fallback is disabled for "
+                f"this run. Checked: {', '.join(checked)}"
+            ),
+        )
+
+    stub = write_stub_toolchain(project_root / "build" / "toolchain" / "stubs", ios_version=ios_version)
+    return BuildToolchainSelection(
+        sdk=sdk,
+        llvm=llvm,
+        stub=stub,
+        reason=(
+            "No usable iPhoneOS SDK was found; using generated TBD stubs and a "
+            f"minimal header set. {llvm.detail}. Checked: {', '.join(checked)}"
+        ),
+    )
+
+
 def detect_apple_toolchain() -> AppleToolchainStatus:
     """Detect Apple tooling and a usable iPhoneOS SDK directory."""
 
@@ -220,3 +320,15 @@ def detect_apple_toolchain() -> AppleToolchainStatus:
         sdk_path=sdk_path,
         sdk_version=_read_sdk_version(sdk_path),
     )
+
+
+__all__ = [
+    "AppleToolchainStatus",
+    "BuildToolchainSelection",
+    "LlvmToolchain",
+    "StubToolchain",
+    "detect_apple_toolchain",
+    "detect_llvm_toolchain",
+    "resolve_build_toolchain",
+    "write_stub_toolchain",
+]

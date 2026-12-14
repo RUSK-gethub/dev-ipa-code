@@ -7,7 +7,12 @@ from pathlib import Path
 import pytest
 from dsap.compilers import CompileContext, get_adapter, get_adapters
 from dsap.compilers.toolchain import apple_target_triple, normalise_ios_version
+from dsap.sdk.llvm import LlvmToolchain
 from dsap.utils.process import CommandResult
+
+
+def _no_llvm() -> LlvmToolchain:
+    return LlvmToolchain(clang=None, clangxx=None, ld64_lld=None, source="not found")
 
 
 def _fake_executable(monkeypatch, adapter, executable: Path) -> None:
@@ -77,6 +82,10 @@ def test_capabilities_are_compile_only() -> None:
 
 def test_missing_executable_is_reported(monkeypatch) -> None:
     monkeypatch.setattr("dsap.compilers.base.shutil.which", lambda _name: None)
+    monkeypatch.setattr(
+        "dsap.compilers.clang.detect_llvm_toolchain",
+        _no_llvm,
+    )
     adapter = get_adapter("c")
     assert adapter is not None
     assert adapter.detect() is False
@@ -88,6 +97,10 @@ def test_missing_executable_is_reported(monkeypatch) -> None:
 
 def test_compile_without_executable_returns_failure(tmp_path, monkeypatch) -> None:
     monkeypatch.setattr("dsap.compilers.base.shutil.which", lambda _name: None)
+    monkeypatch.setattr(
+        "dsap.compilers.clang.detect_llvm_toolchain",
+        _no_llvm,
+    )
     adapter = get_adapter("c")
     assert adapter is not None
     context = _context(tmp_path, sources=("Sources/main.c",))

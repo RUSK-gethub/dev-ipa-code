@@ -52,7 +52,7 @@ def test_build_info_plist_contains_required_keys(project_factory) -> None:
     assert payload["CFBundleSupportedPlatforms"] == ["iPhoneOS"]
     assert payload["UIRequiredDeviceCapabilities"] == ["arm64"]
     assert payload["UIDeviceFamily"] == [1, 2]
-    assert payload["UILaunchScreen"] == {}
+    assert payload["UILaunchStoryboardName"] == "LaunchScreen"
 
     decoded = plistlib.loads(serialise_info_plist(payload))
     assert decoded == payload

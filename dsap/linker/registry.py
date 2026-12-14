@@ -52,4 +52,7 @@ def select_linker_adapter(
         for adapter in available:
             if adapter.adapter_id == "apple-clang":
                 return adapter
+        for adapter in available:
+            if selected & set(adapter.languages):
+                return adapter
     return None

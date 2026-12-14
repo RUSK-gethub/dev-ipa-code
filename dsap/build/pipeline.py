@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -11,6 +12,7 @@ from dsap.build.analyzer import analyze_project
 from dsap.build.dependencies import resolve_dependencies
 from dsap.build.dispatcher import CompilerDispatcher
 from dsap.build.languages import detect_languages
+from dsap.build.log import BuildLog
 from dsap.build.models import (
     BuildDiagnostic,
     CompilationResult,
@@ -22,7 +24,11 @@ from dsap.build.models import (
 )
 from dsap.compilers import CompilerAdapter, get_adapters
 from dsap.config import LoadedProject
-from dsap.sdk import AppleToolchainStatus, detect_apple_toolchain
+from dsap.sdk import (
+    AppleToolchainStatus,
+    BuildToolchainSelection,
+    resolve_build_toolchain,
+)
 
 if TYPE_CHECKING:
     from dsap.bundle.models import BundlePlan, BundleResult
@@ -89,6 +95,8 @@ class BuildRun:
     bundle_result: BundleResult | None = None
     ipa_plan: IpaPlan | None = None
     ipa_result: IpaResult | None = None
+    toolchain: BuildToolchainSelection | None = None
+    build_log: BuildLog | None = None
 
     @property
     def errors(self) -> tuple[BuildDiagnostic, ...]:
@@ -163,6 +171,8 @@ class BuildRun:
                 ),
                 "ipa_plan": self.ipa_plan.to_dict() if self.ipa_plan is not None else None,
                 "ipa_result": (self.ipa_result.to_dict() if self.ipa_result is not None else None),
+                "toolchain": self.toolchain.to_dict() if self.toolchain is not None else None,
+                "build_log": self.build_log.to_dict() if self.build_log is not None else None,
                 "stages": [stage.to_dict() for stage in self.stages],
                 "diagnostics": [diagnostic.to_dict() for diagnostic in self.diagnostics],
                 "summary": {
@@ -302,16 +312,62 @@ class BuildPipeline:
         ipa_plan: IpaPlan | None = None
         ipa_result: IpaResult | None = None
         stages: list[StageResult] = []
+        build_log = BuildLog()
 
-        def record_stage(name: str, status: StageStatus, message: str) -> StageResult:
+        def record_stage(
+            name: str,
+            status: StageStatus,
+            message: str,
+            *,
+            duration_seconds: float = 0.0,
+            commands: tuple[tuple[str, ...], ...] = (),
+            returncode: int | None = None,
+            stdout: str = "",
+            stderr: str = "",
+            error: str | None = None,
+        ) -> StageResult:
             stage = StageResult(name=name, status=status, message=message)
             stages.append(stage)
+            build_log.add(
+                name=name,
+                status=status,
+                message=message,
+                started=0.0,
+                duration_seconds=duration_seconds,
+                commands=commands,
+                returncode=returncode,
+                stdout=stdout,
+                stderr=stderr,
+                error=error,
+            )
             self._emit(
                 "stage",
                 f"{stage.name}: {stage.status} - {stage.message}",
                 stage=stage,
             )
             return stage
+
+        self._emit("status", "Detecting LLVM and SDK toolchain...")
+        toolchain_started = time.perf_counter()
+        toolchain = resolve_build_toolchain(
+            analysis.project.root,
+            sdk_status=self._sdk_status,
+            ios_version=analysis.target.version,
+            allow_stub=self._sdk_status is None,
+        )
+        toolchain_duration = time.perf_counter() - toolchain_started
+        record_stage(
+            "environment",
+            "ok" if toolchain.llvm.usable else "warning",
+            toolchain.llvm.detail,
+            duration_seconds=toolchain_duration,
+        )
+        record_stage(
+            "sdk",
+            "ok" if not toolchain.stub_mode else "warning",
+            toolchain.reason,
+            duration_seconds=toolchain_duration,
+        )
 
         record_stage(
             "analyze",
@@ -333,12 +389,14 @@ class BuildPipeline:
         )
 
         self._emit("status", "Resolving compiler, SDK, and project dependencies...")
-        sdk = self._sdk_status if self._sdk_status is not None else detect_apple_toolchain()
+        sdk = toolchain.sdk
         dependencies = resolve_dependencies(
             analysis,
             detection,
             self._adapters,
             sdk_status=sdk,
+            stub_toolchain=toolchain.stub,
+            llvm_detail=toolchain.llvm.detail,
         )
         record_stage(
             "resolve",
@@ -355,6 +413,7 @@ class BuildPipeline:
             detection,
             adapters=self._adapters,
             sdk_status=sdk,
+            stub_toolchain=toolchain.stub,
         )
         plans = dispatcher.plan()
         ready = sum(1 for plan in plans if plan.status == "ready")
@@ -431,6 +490,13 @@ class BuildPipeline:
                         f"Compiled {sum(len(result.output_files) for result in compilations)} "
                         f"object file(s) from {len(analysis.sources)} source file(s)."
                     ),
+                    duration_seconds=sum(result.duration_seconds for result in compilations),
+                    commands=tuple(
+                        command for result in compilations for command in result.commands
+                    ),
+                    returncode=0,
+                    stdout="\n".join(result.stdout for result in compilations if result.stdout),
+                    stderr="\n".join(result.stderr for result in compilations if result.stderr),
                 )
 
                 self._emit("status", "Planning linker execution...")
@@ -438,6 +504,7 @@ class BuildPipeline:
                     analysis,
                     adapters=self._linker_adapters,
                     sdk_status=sdk,
+                    stub_toolchain=toolchain.stub,
                 )
                 link_plan = link_manager.plan(compilations)
                 diagnostics.extend(link_plan.diagnostics)
@@ -453,6 +520,11 @@ class BuildPipeline:
                                 f"Linked {link_plan.object_count} object file(s) into "
                                 f"{link_result.output_path}."
                             ),
+                            duration_seconds=link_result.duration_seconds,
+                            commands=link_result.commands,
+                            returncode=link_result.returncode,
+                            stdout=link_result.stdout,
+                            stderr=link_result.stderr,
                         )
                         bundle_plan = bundle_builder.plan(executable_path=link_result.output_path)
                         _extend_unique(diagnostics, bundle_plan.diagnostics)
@@ -475,7 +547,9 @@ class BuildPipeline:
                                 _extend_unique(diagnostics, ipa_plan.diagnostics)
                                 if ipa_plan.status == "ready":
                                     self._emit("status", "Packaging unsigned IPA...")
+                                    package_started = time.perf_counter()
                                     ipa_result = ipa_packager.package(ipa_plan)
+                                    package_duration = time.perf_counter() - package_started
                                     _extend_unique(diagnostics, ipa_result.diagnostics)
                                     if ipa_result.succeeded:
                                         record_stage(
@@ -487,6 +561,7 @@ class BuildPipeline:
                                                 f"{ipa_result.entry_count} entry(ies), "
                                                 f"{ipa_result.size} B."
                                             ),
+                                            duration_seconds=package_duration,
                                         )
                                         record_stage(
                                             "validate",
@@ -496,6 +571,11 @@ class BuildPipeline:
                                                 "provisioning, notarization, and device "
                                                 "installation were not verified."
                                             ),
+                                            duration_seconds=package_duration,
+                                            commands=(
+                                                ("dsap", "inspect", str(ipa_result.ipa_path)),
+                                            ),
+                                            returncode=0,
                                         )
                                     else:
                                         record_stage(
@@ -505,6 +585,8 @@ class BuildPipeline:
                                                 "IPA packaging failed: "
                                                 f"{ipa_result.error or 'unknown error'}"
                                             ),
+                                            duration_seconds=package_duration,
+                                            error=ipa_result.error,
                                         )
                                         if (
                                             ipa_result.validation is not None
@@ -587,6 +669,12 @@ class BuildPipeline:
                             "link",
                             "error",
                             (f"Linker execution failed: {link_result.error or 'unknown error'}"),
+                            duration_seconds=link_result.duration_seconds,
+                            commands=link_result.commands,
+                            returncode=link_result.returncode,
+                            stdout=link_result.stdout,
+                            stderr=link_result.stderr,
+                            error=link_result.error,
                         )
                         detail = link_result.error or "Linker execution did not complete."
                         if link_result.stderr:
@@ -643,6 +731,21 @@ class BuildPipeline:
                     "compile",
                     "error",
                     f"{len(compile_diagnostics)} language compilation(s) failed.",
+                    duration_seconds=sum(result.duration_seconds for result in compilations),
+                    commands=tuple(
+                        command for result in compilations for command in result.commands
+                    ),
+                    returncode=next(
+                        (
+                            result.returncode
+                            for result in compilations
+                            if result.returncode is not None
+                        ),
+                        None,
+                    ),
+                    stdout="\n".join(result.stdout for result in compilations if result.stdout),
+                    stderr="\n".join(result.stderr for result in compilations if result.stderr),
+                    error=compile_diagnostics[0].message if compile_diagnostics else None,
                 )
 
         for diagnostic in diagnostics:
@@ -650,6 +753,20 @@ class BuildPipeline:
                 "diagnostic",
                 f"{diagnostic.severity.upper()} {diagnostic.code}: {diagnostic.message}",
                 diagnostic=diagnostic,
+            )
+
+        build_log.finished_at = datetime.now(UTC).isoformat()
+        try:
+            build_log.write(analysis.project.root / "build" / "logs")
+        except OSError as exc:
+            diagnostics.append(
+                BuildDiagnostic(
+                    severity="warning",
+                    code="build.log-write-failed",
+                    message=f"Build log could not be saved: {exc}",
+                    hint="Check permissions for the project build directory.",
+                    stage="logging",
+                )
             )
 
         result = BuildRun(
@@ -668,12 +785,21 @@ class BuildPipeline:
             bundle_result=bundle_result,
             ipa_plan=ipa_plan,
             ipa_result=ipa_result,
+            toolchain=toolchain,
+            build_log=build_log,
         )
         self._emit(
             "finish",
             (
                 f"Build {result.mode} finished with outcome {result.outcome}: "
                 f"{len(result.errors)} error(s), {len(result.warnings)} warning(s)."
+                + (
+                    f" Log: {build_log.paths[0]}"
+                    if build_log.paths
+                    else ""
+                )
             ),
         )
         return result
+
+

@@ -77,7 +77,13 @@ class LinkerAdapter(ABC):
                 issues.append(f"Object file is empty: {path}")
 
         sdk_path = context.sdk_path
-        if sdk_path is None:
+        if context.stub_mode:
+            if not context.stub_libraries:
+                issues.append("SDK-free stub mode was selected without TBD stub libraries.")
+            for path in context.stub_libraries:
+                if not path.is_file():
+                    issues.append(f"TBD stub library not found: {path}")
+        elif sdk_path is None:
             issues.append(
                 "No iPhoneOS SDK directory was provided. Linking requires Apple-compatible "
                 "tooling and an SDK."

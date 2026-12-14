@@ -47,6 +47,8 @@ def test_analyze_pipeline_completes_with_toolchain_blockers(
     assert report.errors == ()
     assert len(report.blockers) == 2
     assert [stage.name for stage in report.stages] == [
+        "environment",
+        "sdk",
         "analyze",
         "detect",
         "resolve",
@@ -119,6 +121,8 @@ def test_build_compiles_objects_and_skips_link_without_linker(
     assert report.object_count == 2
     assert [result.status for result in report.compilations] == ["ok"]
     assert [stage.name for stage in report.stages] == [
+        "environment",
+        "sdk",
         "analyze",
         "detect",
         "resolve",
@@ -165,6 +169,8 @@ def test_build_links_assembles_and_packages_an_unsigned_ipa(
     assert report.ipa_result.validation is not None
     assert report.ipa_result.validation.valid
     assert [stage.name for stage in report.stages] == [
+        "environment",
+        "sdk",
         "analyze",
         "detect",
         "resolve",

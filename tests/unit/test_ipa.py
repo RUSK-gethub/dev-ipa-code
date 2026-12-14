@@ -76,6 +76,7 @@ def _plist(
             "UIRequiredDeviceCapabilities": ["arm64"],
             "UIDeviceFamily": [1, 2],
             "UISupportedInterfaceOrientations": ["UIInterfaceOrientationPortrait"],
+            "UILaunchStoryboardName": "LaunchScreen",
             "CFBundleName": "Demo",
         }
     )

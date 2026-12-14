@@ -49,6 +49,8 @@ class CompileContext:
     target_triple: str | None = None
     sdk_path: Path | None = None
     include_directories: tuple[Path, ...] = ()
+    stub_mode: bool = False
+    stub_include_path: Path | None = None
     timeout_seconds: float = 600.0
 
     def resolved_target_triple(self) -> str:
@@ -153,13 +155,19 @@ class CompilerAdapter(ABC):
                 issues.append(f"Source file not found: {source}")
 
         sdk_path = context.sdk_path
-        if sdk_path is None:
+        if sdk_path is None and not context.stub_mode:
             issues.append(
                 "No iPhoneOS SDK directory was provided. Set SDKROOT or install an "
                 "Apple-compatible SDK before compiling."
             )
-        elif not sdk_path.is_dir():
+        elif sdk_path is not None and not sdk_path.is_dir():
             issues.append(f"SDK directory not found: {sdk_path}")
+        if context.stub_mode:
+            stub_include = context.stub_include_path
+            if stub_include is None:
+                issues.append("SDK-free stub mode was selected without a stub include directory.")
+            elif not stub_include.is_dir():
+                issues.append(f"Stub include directory not found: {stub_include}")
 
         return issues
 
