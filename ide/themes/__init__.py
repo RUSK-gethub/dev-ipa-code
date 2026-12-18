@@ -12,51 +12,55 @@ THEME_NAME = "dark"
 THEMES: tuple[str, ...] = ("dark", "light")
 
 _DARK_COLOURS = {
-    "window": "#1b1c1f",
-    "text": "#d8d8dc",
+    "window": "#14161b",
+    "text": "#e2e4e9",
     "text_strong": "#ffffff",
-    "muted": "#9b9ba1",
-    "disabled": "#5f6066",
-    "bar": "#24252a",
-    "toolbar": "#2b2c31",
-    "hover": "#34363c",
-    "selected": "#2f3b4e",
-    "border": "#3a3c42",
-    "tab": "#222327",
-    "editor_bg": "#1f2024",
-    "field": "#2a2b30",
-    "selection": "#1f538d",
-    "accent": "#0a84ff",
-    "green": "#30d158",
-    "orange": "#ff9f0a",
-    "scroll": "#484a51",
+    "muted": "#9aa1ad",
+    "disabled": "#5c626e",
+    "bar": "#1a1d24",
+    "toolbar": "#222630",
+    "activity_bg": "#0f1115",
+    "panel_bg": "#171a20",
+    "hover": "#2c313c",
+    "selected": "#2b3b52",
+    "border": "#303540",
+    "tab": "#1d2027",
+    "editor_bg": "#1e222b",
+    "field": "#262b35",
+    "selection": "#26518a",
+    "accent": "#3b9eff",
+    "green": "#4ec97a",
+    "orange": "#ffb454",
+    "scroll": "#454b59",
 }
 
 _LIGHT_COLOURS = {
-    "window": "#f5f5f7",
+    "window": "#eef0f4",
     "text": "#1d1d1f",
     "text_strong": "#000000",
-    "muted": "#6e6e73",
-    "disabled": "#a1a1a6",
-    "bar": "#ececee",
-    "toolbar": "#f1f1f3",
-    "hover": "#e3e4e8",
-    "selected": "#dbe8fa",
-    "border": "#d4d4d8",
-    "tab": "#e9e9ec",
+    "muted": "#5f6672",
+    "disabled": "#9ba1ab",
+    "bar": "#f5f6f8",
+    "toolbar": "#f8f9fb",
+    "activity_bg": "#e4e7ed",
+    "panel_bg": "#f0f2f5",
+    "hover": "#e4e7ec",
+    "selected": "#d5e5fa",
+    "border": "#cfd4dc",
+    "tab": "#e9ecf0",
     "editor_bg": "#ffffff",
     "field": "#ffffff",
     "selection": "#b8daff",
-    "accent": "#007aff",
-    "green": "#248a3d",
-    "orange": "#c76a00",
-    "scroll": "#c2c2c7",
+    "accent": "#0066cc",
+    "green": "#1f7a3a",
+    "orange": "#a85b00",
+    "scroll": "#bfc4cc",
 }
 
 _ACTIVITY_STYLES = """
 QWidget#activityBar {
-    background-color: %(toolbar)s;
-    border-bottom: 1px solid %(border)s;
+    background-color: %(activity_bg)s;
+    border-right: 1px solid %(border)s;
 }
 
 QToolButton[activity="true"] {
@@ -86,6 +90,45 @@ QDialog {
 
 QWidget {
     color: %(text)s;
+    font-family: "Segoe UI", "Yu Gothic UI", "Meiryo", sans-serif;
+}
+
+QLabel#buildProgressLabel,
+QLabel#bottomProblemsSummary {
+    color: %(muted)s;
+}
+
+QProgressBar#buildProgress {
+    background-color: %(field)s;
+    border: 1px solid %(border)s;
+    border-radius: 4px;
+}
+
+QProgressBar#buildProgress::chunk {
+    background-color: %(accent)s;
+    border-radius: 3px;
+}
+
+QLabel#problemsErrorBadge {
+    background-color: #c94a4a;
+    border-radius: 7px;
+    color: #ffffff;
+    font-size: 10px;
+    font-weight: 700;
+    min-height: 14px;
+    min-width: 14px;
+    padding: 0 4px;
+}
+
+QLabel#problemsWarningBadge {
+    background-color: #d9a21b;
+    border-radius: 7px;
+    color: #1b1b1b;
+    font-size: 10px;
+    font-weight: 700;
+    min-height: 14px;
+    min-width: 14px;
+    padding: 0 4px;
 }
 
 QMenuBar {
@@ -164,6 +207,23 @@ QWidget#navigator {
 QWidget#sidebar {
     background-color: transparent;
     border: none;
+}
+
+QWidget#bottomPanel {
+    background-color: %(panel_bg)s;
+    border-top: 1px solid %(border)s;
+}
+
+QWidget#buildLogControls QToolButton {
+    background-color: %(field)s;
+    border: 1px solid %(border)s;
+    border-radius: 4px;
+    color: %(text)s;
+    padding: 2px 8px;
+}
+
+QWidget#buildLogControls QToolButton:hover {
+    background-color: %(hover)s;
 }
 
 QLabel#sidebarTitle {
@@ -308,6 +368,10 @@ QTabWidget#editorArea::pane {
     border-top: 1px solid %(border)s;
 }
 
+QTabWidget#editorArea QTabBar {
+    background-color: %(bar)s;
+}
+
 QTabWidget#editorArea QTabBar::tab {
     background-color: transparent;
     border: none;
@@ -430,11 +494,11 @@ QSplitter::handle:hover {
 }
 
 QSplitter::handle:horizontal {
-    width: 1px;
+    width: 4px;
 }
 
 QSplitter::handle:vertical {
-    height: 1px;
+    height: 4px;
 }
 
 QScrollBar:vertical {
@@ -482,8 +546,23 @@ QStatusBar QLabel {
 }
 
 QStatusBar QLabel#versionStatus,
-QStatusBar QLabel#cursorStatus {
+QStatusBar QLabel#cursorStatus,
+QStatusBar QLabel#encodingStatus,
+QStatusBar QLabel#languageStatus,
+QStatusBar QLabel#diagnosticsStatus {
     color: %(muted)s;
+}
+
+QStatusBar QLabel#buildModeStatus {
+    background-color: %(selected)s;
+    border-radius: 4px;
+    color: %(text_strong)s;
+    font-weight: 600;
+    padding: 0 6px;
+}
+
+QStatusBar QLabel#languageStatus {
+    font-weight: 600;
 }
 
 QToolTip {

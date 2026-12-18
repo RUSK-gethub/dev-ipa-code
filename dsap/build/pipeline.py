@@ -12,7 +12,7 @@ from dsap.build.analyzer import analyze_project
 from dsap.build.dependencies import resolve_dependencies
 from dsap.build.dispatcher import CompilerDispatcher
 from dsap.build.languages import detect_languages
-from dsap.build.log import BuildLog
+from dsap.build.log import BuildLog, BuildLogEntry
 from dsap.build.models import (
     BuildDiagnostic,
     CompilationResult,
@@ -71,6 +71,7 @@ class BuildEvent:
     message: str
     stage: StageResult | None = None
     diagnostic: BuildDiagnostic | None = None
+    log_entry: BuildLogEntry | None = None
 
 
 BuildEventSink: TypeAlias = Callable[[BuildEvent], None]
@@ -254,10 +255,19 @@ class BuildPipeline:
         *,
         stage: StageResult | None = None,
         diagnostic: BuildDiagnostic | None = None,
+        log_entry: BuildLogEntry | None = None,
     ) -> None:
         if self._event_sink is None:
             return
-        self._event_sink(BuildEvent(kind=kind, message=message, stage=stage, diagnostic=diagnostic))
+        self._event_sink(
+            BuildEvent(
+                kind=kind,
+                message=message,
+                stage=stage,
+                diagnostic=diagnostic,
+                log_entry=log_entry,
+            )
+        )
 
     def _compile_diagnostics(
         self,
@@ -328,7 +338,7 @@ class BuildPipeline:
         ) -> StageResult:
             stage = StageResult(name=name, status=status, message=message)
             stages.append(stage)
-            build_log.add(
+            entry = build_log.add(
                 name=name,
                 status=status,
                 message=message,
@@ -344,6 +354,7 @@ class BuildPipeline:
                 "stage",
                 f"{stage.name}: {stage.status} - {stage.message}",
                 stage=stage,
+                log_entry=entry,
             )
             return stage
 

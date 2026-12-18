@@ -76,6 +76,7 @@ _EN: dict[str, str] = {
     "menu.build": "&Build",
     "menu.help": "&Help",
     "action.open_file": "&Open File...",
+    "action.open_folder": "Open Folder...(&F)",
     "action.save": "&Save",
     "action.save_all": "Save &All",
     "action.close_tab": "&Close Tab",
@@ -136,10 +137,10 @@ _EN: dict[str, str] = {
     "activity.build.label": "Build",
     "activity.build.tooltip": "Build",
     "activity.build.description": (
-        "Run project analysis or the shared build pipeline, review "
-        "diagnostics, and stream build progress to the Build Log. Builds "
-        "still require the configured Apple-compatible toolchain and never "
-        "perform code signing."
+        "Run project analysis or the shared build pipeline, review diagnostics, "
+        "and stream build progress to the Build Log. Builds use the iPhoneOS SDK "
+        "when available, or fall back to LLVM clang + ld64.lld with generated TBD "
+        "stubs on Windows. Signing is never performed."
     ),
     "activity.settings.label": "Settings",
     "activity.settings.tooltip": "Settings",
@@ -167,6 +168,31 @@ _EN: dict[str, str] = {
     "status.build_finished": "Build finished: {outcome}",
     "status.could_not_open": "Could not open {name}",
     "status.opened": "Opened {name}",
+    "status.opened_folder": "Opened folder {name}",
+    "status.opened_folder_no_project": "Opened folder {name} (no dsap.toml found)",
+    "status.build_mode_sdk": "SDK build \u00b7 unsigned",
+    "status.build_mode_stub": "No SDK \u00b7 stub toolchain \u00b7 unsigned",
+    "status.build_mode_sdk_tooltip": "Building with the iPhoneOS SDK; unsigned output",
+    "status.build_mode_stub_tooltip": "No iPhoneOS SDK found; build uses LLVM clang + ld64.lld with generated TBD stubs; unsigned output",
+    "status.build_state": "Build: {state}",
+    "status.build_state_idle": "Idle",
+    "status.build_state_running": "Running",
+    "status.build_state_running_stage": "Running ({stage})",
+    "status.build_state_succeeded": "Succeeded",
+    "status.build_state_failed": "Failed",
+    "status.build_state_tooltip": "Current build state of the shared build pipeline",
+    "status.diagnostics_counts": "Errors {errors} \u00b7 Warnings {warnings}",
+    "status.diagnostics_tooltip": "Diagnostics from the last analysis or build",
+    "status.encoding_newline": "{encoding} \u00b7 {newline}",
+    "status.encoding_tooltip": "Encoding and newline style of the active file",
+    "status.encoding_utf8": "UTF-8",
+    "status.encoding_utf8_bom": "UTF-8 BOM",
+    "status.newline_lf": "LF",
+    "status.newline_crlf": "CRLF",
+    "status.encoding_none": "-",
+    "status.encoding_none_tooltip": "No file is open in the editor",
+    "status.language_badge": "{language}",
+    "status.language_tooltip": "Interface language: {language}",
     "status.no_file_open": "No file is open",
     "status.saved_count": "Saved {count} file(s)",
     "status.no_unsaved_changes": "No unsaved changes",
@@ -185,6 +211,9 @@ _EN: dict[str, str] = {
     "mode.build": "build",
     # -- dialogs -------------------------------------------------------
     "dialog.open_file.title": "Open File",
+    "dialog.open_folder.title": "Open Folder",
+    "dialog.save_build_log.title": "Save Build Log",
+    "dialog.save_build_log.filter": "Log files (*.log *.txt);;All files (*)",
     "dialog.open_file.filter": (
         "Text files (*.swift *.c *.h *.cpp *.hpp *.m *.mm *.rs *.py *.toml *.json "
         "*.md *.yaml *.yml *.sh *.ps1);;All files (*)"
@@ -238,9 +267,10 @@ _EN: dict[str, str] = {
         "  - file/line compiler diagnostics that jump to source positions\n"
         "  - full-screen console programs in the line-oriented terminal\n"
         "\n"
-        "Builds still require the declared compiler, Apple-compatible linker driver,\n"
-        "and iPhoneOS SDK. A successful build produces an unsigned IPA, not an\n"
-        "installable app.\n"
+        "Builds use the iPhoneOS SDK when available, or LLVM clang + ld64.lld\n"
+        "with generated TBD stubs on Windows. A successful build produces an\n"
+        "unsigned IPA, not an installable app; signing and device transfer are\n"
+        "separate steps.\n"
     ),
     "welcome.project": (
         "\nProject: {name}\nBundle: {bundle}\nTarget: iOS {target}\nRoot: {root}\n"
@@ -259,9 +289,10 @@ _EN: dict[str, str] = {
         "the Build page or the Build menu, and streams stage, diagnostic, and\n"
         "result messages in the Build Log tab. The GUI calls the same Qt-free core\n"
         "API as 'dsap build'; it does not duplicate build logic. Builds use the\n"
-        "configured compiler, Apple-compatible linker, and iPhoneOS SDK, and\n"
-        "produce an unsigned IPA without code signing. The extension manager with\n"
-        "API-level permission checks, code editing with syntax highlighting and\n"
+        "iPhoneOS SDK when available, or LLVM clang + ld64.lld with generated TBD\n"
+        "stubs on Windows, and produce an unsigned IPA without code signing. The\n"
+        "extension manager with API-level permission checks, code editing with\n"
+        "syntax highlighting and\n"
         "line numbers, project search and replace, editor tabs, word completion,\n"
         "project diagnostics, autosave, keyboard shortcuts, theme switching, and\n"
         "the integrated terminal are also included.\n\n"
@@ -287,6 +318,8 @@ _EN: dict[str, str] = {
         "Project: {name}\nBundle: {bundle}\nTarget: iOS {target}\nRoot: {root}"
     ),
     "explorer.read_error": "Could not read project files:\n{message}",
+    "explorer.refresh_tooltip": "Rescan project files and folders",
+    "explorer.unsaved_tooltip": "{path} (unsaved changes)",
     # -- search --------------------------------------------------------
     "search.query_placeholder": "Search in project files",
     "search.replace_placeholder": "Replace with",
@@ -317,8 +350,9 @@ _EN: dict[str, str] = {
         "Analyze the project or run the shared build pipeline. Analyze "
         "validates configuration, sources, languages, and dependencies "
         "without compiling. Build compiles, links, assembles, and packages "
-        "an unsigned IPA when the required Apple-compatible toolchain is "
-        "available. Signing is never performed."
+        "an unsigned IPA using the iPhoneOS SDK when available, or LLVM "
+        "clang + ld64.lld with generated TBD stubs on Windows. Signing is "
+        "never performed."
     ),
     "problems.open_project_status": "Open a project to analyze or build.",
     "problems.open_project_analysis": "Open a project to run project analysis.",
@@ -371,6 +405,77 @@ _EN: dict[str, str] = {
     "problems.error_log": "ERROR: {message}\n",
     "problems.hint_log": "Hint: {hint}\n",
     "problems.no_project_before_build": "Open a project before starting a build.",
+    "problems.refresh_tooltip": "Rescan project diagnostics without building",
+    "problems.analyze_tooltip": "Analyze the project without compiling (Ctrl+Shift+A)",
+    "problems.build_tooltip": (
+        "Build an unsigned IPA through the shared pipeline (Ctrl+B)"
+    ),
+    "problems.show_log_tooltip": "Show the Build Log in the bottom panel",
+    "problems.progress_preparing": "Preparing...",
+    "problems.progress_stage": "{mode}: {stage}",
+    "problems.summary_ok": "COMPLETE",
+    "problems.summary_failed": "BUILD FAILED",
+    "problems.summary_failed_stage": "Failed stage: {stage}",
+    "problems.summary_cause": "Cause: {cause}",
+    "problems.summary_next_checks": "Next checks:",
+    "problems.summary_next_check_item": "  - {item}",
+    "problems.summary_unknown_stage": "unknown",
+    "problems.summary_no_cause": "No error message was reported.",
+    "problems.summary_check_environment": (
+        "Run 'dsap doctor' to verify clang, ld64.lld, and the LLVM installation "
+        "(winget install LLVM.LLVM)."
+    ),
+    "problems.summary_check_sdk": (
+        "Install the iPhoneOS SDK or provide LLVM clang + ld64.lld for stub mode, "
+        "and check the SDKROOT and DEVELOPER_DIR environment variables."
+    ),
+    "problems.summary_check_analyze": (
+        "Fix the analysis diagnostics listed above and refresh the project."
+    ),
+    "problems.summary_check_compile": (
+        "Read the compiler stderr above and check the source code, SDK/stub "
+        "headers, and compiler diagnostics."
+    ),
+    "problems.summary_check_link": (
+        "Read the linker stderr above, check declared frameworks/libraries and "
+        "TBD stubs, and run 'dsap doctor'."
+    ),
+    "problems.summary_check_bundle": (
+        "Review the bundle diagnostics and project resources, then build again."
+    ),
+    "problems.summary_check_package": (
+        "Check write permissions for the dist/ output folder and the IPA "
+        "packaging diagnostics, then build again."
+    ),
+    "problems.summary_check_validate": (
+        "Inspect the IPA structure with 'dsap inspect dist/<name>.ipa' and review "
+        "the validation messages."
+    ),
+    "problems.summary_check_generic": (
+        "Review the Build Log above, run 'dsap doctor', and retry the build."
+    ),
+    "problems.summary_log_path": "Build log: {path}",
+    # -- build log -----------------------------------------------------
+    "build.stage.environment": "Environment detection",
+    "build.stage.sdk": "SDK check",
+    "build.stage.analyze": "analyze",
+    "build.stage.detect": "detect",
+    "build.stage.resolve": "resolve",
+    "build.stage.dispatch": "dispatch",
+    "build.stage.compile": "compile",
+    "build.stage.link": "link",
+    "build.stage.bundle": "bundle",
+    "build.stage.package": "package",
+    "build.stage.validate": "inspect",
+    "build.log.started": "started: {time}",
+    "build.log.finished": "finished: {time}",
+    "build.log.duration": "duration: {seconds:.3f}s",
+    "build.log.exit_code": "exit code: {code}",
+    "build.log.stdout": "stdout:",
+    "build.log.stderr": "stderr:",
+    "build.log.error": "error: {message}",
+    "build.log.commands": "commands:",
+    "build.log.none": "none",
     # -- extensions ----------------------------------------------------
     "extensions.description": (
         "Extensions are disabled by default. Enabling one loads Python code "
@@ -535,8 +640,26 @@ _EN: dict[str, str] = {
     "terminal.prefilled": "Inserted dsap command prefix",
     # -- bottom panel --------------------------------------------------
     "bottom_panel.terminal_tab": "Terminal",
-    "bottom_panel.output_tab": "Output",
+    "bottom_panel.problems_tab": "Problems",
+    "bottom_panel.output_tab": "Output (Build Log)",
     "bottom_panel.build_log_tab": "Build Log",
+    "bottom_panel.problems_tab_tooltip": "Problems detected in the project",
+    "bottom_panel.output_tab_tooltip": "Build Log from analysis and builds",
+    "bottom_panel.terminal_tab_tooltip": "Integrated terminal",
+    "bottom_panel.problems_summary": "{errors} error(s), {warnings} warning(s)",
+    "bottom_panel.problems_badge_tooltip": "Errors: {errors}, warnings: {warnings}",
+    "bottom_panel.no_problems": "No problems detected in this project.",
+    "bottom_panel.problems_header_severity": "Severity",
+    "bottom_panel.problems_header_code": "Code",
+    "bottom_panel.problems_header_message": "Message",
+    "bottom_panel.copy_build_log": "Copy",
+    "bottom_panel.clear_build_log": "Clear",
+    "bottom_panel.save_build_log": "Save...",
+    "bottom_panel.copy_build_log_tooltip": "Copy the Build Log to the clipboard",
+    "bottom_panel.clear_build_log_tooltip": "Clear the Build Log",
+    "bottom_panel.save_build_log_tooltip": "Save the Build Log to a file",
+    "bottom_panel.saved_build_log": "Saved Build Log to {path}",
+    "bottom_panel.save_build_log_failed": "Could not save the Build Log: {message}",
     "bottom_panel.hide": "Hide Panel",
     "bottom_panel.output_placeholder": (
         "The Output tab does not host a separate artifact viewer in v{version}.\n"
@@ -567,6 +690,7 @@ _JA: dict[str, str] = {
     "menu.build": "ビルド(&B)",
     "menu.help": "ヘルプ(&H)",
     "action.open_file": "ファイルを開く(&O)...",
+    "action.open_folder": "\u30d5\u30a9\u30eb\u30c0\u30fc\u3092\u958b\u304f(&F)...",
     "action.save": "保存(&S)",
     "action.save_all": "すべて保存(&A)",
     "action.close_tab": "タブを閉じる(&C)",
@@ -629,8 +753,9 @@ _JA: dict[str, str] = {
     "activity.build.tooltip": "ビルド",
     "activity.build.description": (
         "プロジェクト解析または共有ビルドパイプラインを実行し、診断を確認して、"
-        "ビルドの進行状況をビルドログに表示します。ビルドには設定済みの"
-        "Apple 互換ツールチェーンが必要で、コード署名は行いません。"
+        "ビルドの進行状況をビルドログに表示します。ビルドは iPhoneOS SDK が"
+        "あればそれを使用し、Windows では LLVM clang + ld64.lld と生成 TBD "
+        "スタブにフォールバックします。コード署名は行いません。"
     ),
     "activity.settings.label": "設定",
     "activity.settings.tooltip": "設定",
@@ -651,12 +776,37 @@ _JA: dict[str, str] = {
     "status.extensions": "拡張機能: {message}",
     "status.open_project_before_analyzing": "解析する前にプロジェクトを開いてください",
     "status.open_project_before_building": "ビルドする前にプロジェクトを開いてください",
-    "status.build_started": "=== ビルド {mode} 開始 ===\n",
+    "status.build_started": "=== {mode}開始 ===\n",
     "status.unsigned_ipa_packaged": "署名なし IPA を作成しました: {path}",
     "status.build_blocked": "ビルドを中止しました: エラー {count} 件",
     "status.build_finished": "ビルド終了: {outcome}",
     "status.could_not_open": "{name} を開けませんでした",
     "status.opened": "{name} を開きました",
+    "status.opened_folder": "\u30d5\u30a9\u30eb\u30c0\u30fc {name} \u3092\u958b\u304d\u307e\u3057\u305f",
+    "status.opened_folder_no_project": "フォルダー {name} を開きました（dsap.toml が見つかりません）",
+    "status.build_mode_sdk": "SDKビルド・unsigned",
+    "status.build_mode_stub": "SDKなし・スタブ使用・unsigned",
+    "status.build_mode_sdk_tooltip": "iPhoneOS SDK でビルドします（unsigned 出力）",
+    "status.build_mode_stub_tooltip": "iPhoneOS SDK がないため LLVM clang + ld64.lld と生成 TBD スタブでビルドします（unsigned 出力）",
+    "status.build_state": "ビルド: {state}",
+    "status.build_state_idle": "待機中",
+    "status.build_state_running": "実行中",
+    "status.build_state_running_stage": "実行中 ({stage})",
+    "status.build_state_succeeded": "成功",
+    "status.build_state_failed": "失敗",
+    "status.build_state_tooltip": "共有ビルドパイプラインの現在のビルド状態",
+    "status.diagnostics_counts": "エラー {errors}・警告 {warnings}",
+    "status.diagnostics_tooltip": "直近の解析またはビルドの診断件数",
+    "status.encoding_newline": "{encoding}・{newline}",
+    "status.encoding_tooltip": "アクティブなファイルの文字コードと改行コード",
+    "status.encoding_utf8": "UTF-8",
+    "status.encoding_utf8_bom": "UTF-8 BOM",
+    "status.newline_lf": "LF",
+    "status.newline_crlf": "CRLF",
+    "status.encoding_none": "-",
+    "status.encoding_none_tooltip": "エディタでファイルが開かれていません",
+    "status.language_badge": "{language}",
+    "status.language_tooltip": "表示言語: {language}",
     "status.no_file_open": "ファイルが開かれていません",
     "status.saved_count": "{count} 個のファイルを保存しました",
     "status.no_unsaved_changes": "未保存の変更はありません",
@@ -677,6 +827,9 @@ _JA: dict[str, str] = {
     "mode.build": "ビルド",
     # -- dialogs -------------------------------------------------------
     "dialog.open_file.title": "ファイルを開く",
+    "dialog.open_folder.title": "\u30d5\u30a9\u30eb\u30c0\u30fc\u3092\u958b\u304f",
+    "dialog.save_build_log.title": "\u30d3\u30eb\u30c9\u30ed\u30b0\u3092\u4fdd\u5b58",
+    "dialog.save_build_log.filter": "\u30ed\u30b0\u30d5\u30a1\u30a4\u30eb (*.log *.txt);;\u3059\u3079\u3066\u306e\u30d5\u30a1\u30a4\u30eb (*)",
     "dialog.open_file.filter": (
         "テキストファイル (*.swift *.c *.h *.cpp *.hpp *.m *.mm *.rs *.py *.toml "
         "*.json *.md *.yaml *.yml *.sh *.ps1);;すべてのファイル (*)"
@@ -779,6 +932,8 @@ _JA: dict[str, str] = {
         "プロジェクト: {name}\nバンドル: {bundle}\nターゲット: iOS {target}\nルート: {root}"
     ),
     "explorer.read_error": "プロジェクトファイルを読み取れませんでした:\n{message}",
+    "explorer.refresh_tooltip": "プロジェクトのファイルとフォルダーを再スキャンします",
+    "explorer.unsaved_tooltip": "{path}（未保存の変更あり）",
     # -- search --------------------------------------------------------
     "search.query_placeholder": "プロジェクト内を検索",
     "search.replace_placeholder": "置換後の文字列",
@@ -807,10 +962,10 @@ _JA: dict[str, str] = {
     # -- build page ----------------------------------------------------
     "problems.description": (
         "プロジェクトを解析するか、共有ビルドパイプラインを実行します。解析は"
-        "コンパイルせずに設定、ソース、言語、依存関係を検証します。ビルドは必要な"
-        "Apple 互換ツールチェーンが利用可能な場合に、コンパイル、リンク、アプリ"
-        "バンドル組み立て、署名なし IPA のパッケージ化を行います。コード署名は"
-        "行いません。"
+        "コンパイルせずに設定、ソース、言語、依存関係を検証します。ビルドは "
+        "iPhoneOS SDK があればそれを使用し、ない場合は Windows 上で LLVM clang + "
+        "ld64.lld と生成 TBD スタブを使って、コンパイル、リンク、.app の組み立て、"
+        "署名なし IPA のパッケージ化を行います。コード署名は行いません。"
     ),
     "problems.open_project_status": "解析またはビルドするにはプロジェクトを開いてください。",
     "problems.open_project_analysis": "プロジェクト解析を実行するにはプロジェクトを開いてください。",
@@ -866,6 +1021,75 @@ _JA: dict[str, str] = {
     "problems.error_log": "エラー: {message}\n",
     "problems.hint_log": "ヒント: {hint}\n",
     "problems.no_project_before_build": "ビルドを開始する前にプロジェクトを開いてください。",
+    "problems.refresh_tooltip": "ビルドせずにプロジェクト診断を再スキャンします",
+    "problems.analyze_tooltip": "コンパイルせずにプロジェクトを解析します (Ctrl+Shift+A)",
+    "problems.build_tooltip": "共有パイプラインで署名なし IPA をビルドします (Ctrl+B)",
+    "problems.show_log_tooltip": "下部パネルにビルドログを表示します",
+    "problems.progress_preparing": "準備中...",
+    "problems.progress_stage": "{mode}: {stage}",
+    "problems.summary_ok": "完了",
+    "problems.summary_failed": "ビルド失敗",
+    "problems.summary_failed_stage": "失敗した工程: {stage}",
+    "problems.summary_cause": "原因: {cause}",
+    "problems.summary_next_checks": "次に確認すること:",
+    "problems.summary_next_check_item": "  - {item}",
+    "problems.summary_unknown_stage": "不明",
+    "problems.summary_no_cause": "エラーメッセージは報告されませんでした。",
+    "problems.summary_check_environment": (
+        "「dsap doctor」で clang、ld64.lld、LLVM のインストールを確認してください"
+        "（winget install LLVM.LLVM）。"
+    ),
+    "problems.summary_check_sdk": (
+        "iPhoneOS SDK を用意するか、スタブモード用に LLVM clang + ld64.lld を"
+        "インストールし、環境変数 SDKROOT と DEVELOPER_DIR を確認してください。"
+    ),
+    "problems.summary_check_analyze": (
+        "上記の解析診断を修正してプロジェクトを更新してください。"
+    ),
+    "problems.summary_check_compile": (
+        "上記のコンパイラ stderr とソースコード、SDK/スタブのヘッダー、"
+        "コンパイラ診断を確認してください。"
+    ),
+    "problems.summary_check_link": (
+        "上記のリンカ stderr、宣言したフレームワーク/ライブラリ、TBD スタブを"
+        "確認し、「dsap doctor」を実行してください。"
+    ),
+    "problems.summary_check_bundle": (
+        "バンドル診断とプロジェクトのリソースを確認して再ビルドしてください。"
+    ),
+    "problems.summary_check_package": (
+        "dist/ 出力フォルダーの書き込み権限と IPA パッケージング診断を確認して"
+        "再ビルドしてください。"
+    ),
+    "problems.summary_check_validate": (
+        "「dsap inspect dist/<name>.ipa」で IPA 構造を確認し、検証メッセージを"
+        "見直してください。"
+    ),
+    "problems.summary_check_generic": (
+        "上記のビルドログを確認し、「dsap doctor」を実行して再ビルドしてください。"
+    ),
+    "problems.summary_log_path": "ビルドログ: {path}",
+    # -- build log -----------------------------------------------------
+    "build.stage.environment": "環境検出",
+    "build.stage.sdk": "SDK判定",
+    "build.stage.analyze": "analyze",
+    "build.stage.detect": "detect",
+    "build.stage.resolve": "resolve",
+    "build.stage.dispatch": "dispatch",
+    "build.stage.compile": "compile",
+    "build.stage.link": "link",
+    "build.stage.bundle": "bundle",
+    "build.stage.package": "package",
+    "build.stage.validate": "inspect",
+    "build.log.started": "開始: {time}",
+    "build.log.finished": "終了: {time}",
+    "build.log.duration": "所要時間: {seconds:.3f}s",
+    "build.log.exit_code": "終了コード: {code}",
+    "build.log.stdout": "stdout:",
+    "build.log.stderr": "stderr:",
+    "build.log.error": "エラー: {message}",
+    "build.log.commands": "実行コマンド:",
+    "build.log.none": "なし",
     # -- extensions ----------------------------------------------------
     "extensions.description": (
         "拡張機能は既定で無効です。有効化すると API レベルの権限チェック付きで"
@@ -1030,8 +1254,26 @@ _JA: dict[str, str] = {
     "terminal.prefilled": "dsap コマンドの接頭辞を入力しました",
     # -- bottom panel --------------------------------------------------
     "bottom_panel.terminal_tab": "ターミナル",
-    "bottom_panel.output_tab": "出力",
+    "bottom_panel.problems_tab": "問題",
+    "bottom_panel.output_tab": "出力（ビルドログ）",
     "bottom_panel.build_log_tab": "ビルドログ",
+    "bottom_panel.problems_tab_tooltip": "プロジェクトで検出された問題",
+    "bottom_panel.output_tab_tooltip": "解析とビルドのビルドログ",
+    "bottom_panel.terminal_tab_tooltip": "統合ターミナル",
+    "bottom_panel.problems_summary": "エラー {errors} 件、警告 {warnings} 件",
+    "bottom_panel.problems_badge_tooltip": "エラー: {errors}、警告: {warnings}",
+    "bottom_panel.no_problems": "このプロジェクトで問題は検出されていません。",
+    "bottom_panel.problems_header_severity": "重要度",
+    "bottom_panel.problems_header_code": "コード",
+    "bottom_panel.problems_header_message": "メッセージ",
+    "bottom_panel.copy_build_log": "\u30b3\u30d4\u30fc",
+    "bottom_panel.clear_build_log": "\u30af\u30ea\u30a2",
+    "bottom_panel.save_build_log": "\u4fdd\u5b58...",
+    "bottom_panel.copy_build_log_tooltip": "\u30d3\u30eb\u30c9\u30ed\u30b0\u3092\u30af\u30ea\u30c3\u30d7\u30dc\u30fc\u30c9\u306b\u30b3\u30d4\u30fc\u3057\u307e\u3059",
+    "bottom_panel.clear_build_log_tooltip": "\u30d3\u30eb\u30c9\u30ed\u30b0\u3092\u30af\u30ea\u30a2\u3057\u307e\u3059",
+    "bottom_panel.save_build_log_tooltip": "\u30d3\u30eb\u30c9\u30ed\u30b0\u3092\u30d5\u30a1\u30a4\u30eb\u306b\u4fdd\u5b58\u3057\u307e\u3059",
+    "bottom_panel.saved_build_log": "\u30d3\u30eb\u30c9\u30ed\u30b0\u3092 {path} \u306b\u4fdd\u5b58\u3057\u307e\u3057\u305f",
+    "bottom_panel.save_build_log_failed": "\u30d3\u30eb\u30c9\u30ed\u30b0\u3092\u4fdd\u5b58\u3067\u304d\u307e\u305b\u3093: {message}",
     "bottom_panel.hide": "パネルを隠す",
     "bottom_panel.output_placeholder": (
         "v{version} では出力タブに独立した成果物ビューアはありません。\n"
@@ -1075,6 +1317,14 @@ def language_name(code: object) -> str:
     """Return the native display name for *code*."""
 
     return language_option(code).native_name
+
+
+def stage_label(language: str, stage: str) -> str:
+    """Return the localized display heading for a build pipeline stage."""
+
+    key = f"build.stage.{stage}"
+    text = tr(language, key)
+    return stage if text == key else text
 
 
 def tr(language: str, key: str, /, **values: object) -> str:
@@ -1122,5 +1372,6 @@ __all__ = [
     "language_name",
     "language_option",
     "normalise_language",
+    "stage_label",
     "tr",
 ]

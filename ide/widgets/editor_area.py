@@ -345,6 +345,13 @@ class EditorArea(QTabWidget):
         if self.currentWidget() is editor:
             self.line_count_changed.emit(editor.line_count)
 
+    def modified_paths(self) -> tuple[Path, ...]:
+        """Return the paths of all editor tabs with unsaved changes."""
+
+        return tuple(
+            editor.path for editor in self._editors.values() if editor.is_modified
+        )
+
     def _update_dirty_state(self) -> None:
         self.dirty_changed.emit(self.has_unsaved_changes())
 

@@ -89,6 +89,7 @@ def test_build_analysis_workflow(run_cli, tmp_path: Path) -> None:
     assert init_result.returncode == 0, init_result.stderr
 
     project = tmp_path / "BuildDemo"
+    (project / "Sources" / "main.m").unlink()
     (project / "Sources" / "main.swift").write_text('print("hello")\n', encoding="utf-8")
 
     analyze_result = run_cli("build", "--analyze", "--json", cwd=project)
@@ -99,6 +100,8 @@ def test_build_analysis_workflow(run_cli, tmp_path: Path) -> None:
     assert payload["sources"]["count"] == 1
     assert payload["target"]["version"] == "17.0"
     assert [stage["name"] for stage in payload["stages"]] == [
+        "environment",
+        "sdk",
         "analyze",
         "detect",
         "resolve",
@@ -140,6 +143,7 @@ def test_build_links_and_assembles_app_bundle_with_fake_swift_toolchain(
 
     project = tmp_path / "CompileDemo"
     sources = project / "Sources"
+    (sources / "main.m").unlink()
     (sources / "main.swift").write_text('print("hello")\n', encoding="utf-8")
     (sources / "Model.swift").write_text("struct Model {}\n", encoding="utf-8")
 
@@ -225,6 +229,7 @@ def test_build_reports_linker_failure(run_cli, tmp_path: Path, fake_compiler) ->
     assert init_result.returncode == 0, init_result.stderr
 
     project = tmp_path / "LinkFailDemo"
+    (project / "Sources" / "main.m").unlink()
     (project / "Sources" / "main.swift").write_text('print("hello")\n', encoding="utf-8")
 
     fake_compiler.make("swiftc")
@@ -258,6 +263,7 @@ def test_build_rejects_invalid_linker_output(run_cli, tmp_path: Path, fake_compi
     assert init_result.returncode == 0, init_result.stderr
 
     project = tmp_path / "BadLinkDemo"
+    (project / "Sources" / "main.m").unlink()
     (project / "Sources" / "main.swift").write_text('print("hello")\n', encoding="utf-8")
 
     fake_compiler.make("swiftc")

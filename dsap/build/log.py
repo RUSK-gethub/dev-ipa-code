@@ -58,12 +58,14 @@ class BuildLogEntry:
             "ok": "[OK]",
             "warning": "[WARN]",
             "error": "[ERROR]",
-            "skipped": "[SKIP]",
+            "skipped": "[SKIPPED]",
             "not-implemented": "[NOT IMPLEMENTED]",
         }
         lines = [
             f"{labels[self.status]} {self.name.upper()} "
             f"({self.duration_seconds:.3f}s)",
+            f"  started: {self.started_at}",
+            f"  finished: {self.finished_at}",
             f"  {self.message}",
         ]
         for command in self.commands:

@@ -1,9 +1,9 @@
-"""Horizontal Xcode-style navigator tab bar."""
+"""Vertical IDE-style activity bar along the left edge."""
 
 from __future__ import annotations
 
 from PySide6.QtCore import QSize, Qt, Signal
-from PySide6.QtWidgets import QButtonGroup, QHBoxLayout, QToolButton, QWidget
+from PySide6.QtWidgets import QButtonGroup, QToolButton, QVBoxLayout, QWidget
 
 from ide.app.activities import activities_for
 from ide.i18n import DEFAULT_LANGUAGE, normalise_language
@@ -11,7 +11,7 @@ from ide.icons import themed_icon
 
 
 class ActivityBar(QWidget):
-    """Narrow icon row with one checkable button per navigator activity.
+    """Narrow icon column with one checkable button per navigator activity.
 
     The widget only emits selection changes.  The main window decides which
     sidebar page and status text correspond to the selected activity.  The
@@ -30,7 +30,7 @@ class ActivityBar(QWidget):
     ) -> None:
         super().__init__(parent)
         self.setObjectName("activityBar")
-        self.setFixedHeight(38)
+        self.setFixedWidth(46)
         self._language = normalise_language(language)
         self._theme = theme if theme in {"dark", "light"} else "dark"
 
@@ -38,9 +38,9 @@ class ActivityBar(QWidget):
         self._group = QButtonGroup(self)
         self._group.setExclusive(True)
 
-        layout = QHBoxLayout(self)
-        layout.setContentsMargins(8, 4, 8, 4)
-        layout.setSpacing(3)
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(5, 6, 5, 6)
+        layout.setSpacing(4)
 
         for index, activity in enumerate(activities_for(self._language)):
             button = QToolButton(self)
@@ -49,8 +49,8 @@ class ActivityBar(QWidget):
             button.setToolTip(activity.tooltip)
             button.setAccessibleName(activity.label)
             button.setCheckable(True)
-            button.setFixedSize(32, 28)
-            button.setIconSize(QSize(18, 18))
+            button.setFixedSize(36, 36)
+            button.setIconSize(QSize(20, 20))
             button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonIconOnly)
             button.setCursor(Qt.CursorShape.PointingHandCursor)
             button.setProperty("activity", True)
@@ -58,14 +58,14 @@ class ActivityBar(QWidget):
                 themed_icon(
                     activity.icon,
                     self._theme,
-                    size=18,
+                    size=20,
                     role="accent" if index == 0 else "text",
                 )
             )
             self._group.addButton(button, index)
             self._buttons[activity.id] = button
             button.toggled.connect(lambda _checked: self._refresh_icons())
-            layout.addWidget(button, 0, Qt.AlignmentFlag.AlignVCenter)
+            layout.addWidget(button, 0, Qt.AlignmentFlag.AlignHCenter)
 
         layout.addStretch(1)
         self._group.idClicked.connect(self._on_id_clicked)
@@ -135,7 +135,7 @@ class ActivityBar(QWidget):
                 themed_icon(
                     activity.icon,
                     self._theme,
-                    size=18,
+                    size=20,
                     role="accent" if button.isChecked() else "text",
                 )
             )

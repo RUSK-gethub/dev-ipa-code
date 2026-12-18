@@ -15,19 +15,25 @@ def test_bottom_panel_tabs_and_placeholders(qapp, tmp_path, monkeypatch) -> None
     try:
         assert panel.tabs.count() == 3
         assert [panel.tabs.tabText(index) for index in range(3)] == [
+            "Problems",
+            "Output (Build Log)",
             "Terminal",
-            "Output",
-            "Build Log",
         ]
-        assert "does not host a separate artifact viewer" in panel.output.toPlainText()
+        assert panel.output is panel.build_log
         assert "No build has been run" in panel.build_log.toPlainText()
+        assert panel.problem_counts == (0, 0)
         assert panel.terminal.project_root == tmp_path.resolve()
         assert panel.theme == "dark"
 
         panel.append_output("one\n")
         panel.append_build_log("two\n")
-        assert panel.output.toPlainText().endswith("one\n")
-        assert panel.build_log.toPlainText().endswith("two\n")
+        assert panel.build_log.toPlainText().endswith("one\ntwo\n")
+
+        panel.show_build_log()
+        assert panel.tabs.currentWidget() is panel.build_log
+        assert panel.build_log_controls.isVisibleTo(panel)
+        panel.show_problems()
+        assert panel.tabs.currentWidget() is panel.problems_view
 
         panel.set_theme("light")
         assert panel.theme == "light"

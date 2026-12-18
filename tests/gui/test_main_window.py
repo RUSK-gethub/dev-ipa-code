@@ -245,7 +245,9 @@ def test_language_can_be_switched_at_runtime_and_persists(qapp, tmp_path, monkey
         assert window.activity_bar.button("explorer").toolTip() == "エクスプローラー"
         assert window.editor_area.tabText(0) == "ようこそ"
         assert window.find_dialog.windowTitle() == "検索と置換"
-        assert window.bottom_panel.tabs.tabText(0) == "ターミナル"
+        assert window.bottom_panel.tabs.tabText(0) == "問題"
+        assert window.bottom_panel.tabs.tabText(1) == "出力（ビルドログ）"
+        assert window.bottom_panel.tabs.tabText(2) == "ターミナル"
         assert window._menus["file"].title() == "ファイル(&F)"
         assert window._actions["action.save"].text() == "保存(&S)"
         assert "ようこそ" in window.editor_area.welcome_text()

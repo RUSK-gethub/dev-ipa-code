@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from pathlib import Path
 
 from dsap.config import LoadedProject
@@ -43,6 +44,7 @@ class ExplorerPage(QWidget):
         self._read_error: str | None = None
         self._excluded_paths: tuple[Path, ...] = ()
         self._items_by_path: dict[Path, QTreeWidgetItem] = {}
+        self._dirty_paths: set[str] = set()
 
         self.project_label = QLabel(self)
         self.project_label.setObjectName("explorerProject")
@@ -117,6 +119,7 @@ class ExplorerPage(QWidget):
         if project is None:
             self.tree.clear()
             self._items_by_path.clear()
+            self._dirty_paths.clear()
             self.refresh_button.setEnabled(False)
             self.tree.setEnabled(False)
             self._refresh_project_label()
@@ -138,7 +141,9 @@ class ExplorerPage(QWidget):
         self._language = normalise_language(language)
         self.description.setText(tr(self._language, "explorer.description"))
         self.refresh_button.setText(tr(self._language, "explorer.refresh"))
+        self.refresh_button.setToolTip(tr(self._language, "explorer.refresh_tooltip"))
         self._refresh_project_label()
+        self._update_dirty_markers()
 
     def refresh(self) -> None:
         """Rescan the project tree, preserving expanded directories."""
@@ -166,6 +171,61 @@ class ExplorerPage(QWidget):
         for path, item in self._items_by_path.items():
             if path in expanded:
                 item.setExpanded(True)
+
+    def select_project_root(self) -> bool:
+        """Select the project root item in the tree after opening a folder."""
+
+        if self.tree.topLevelItemCount() == 0:
+            return False
+        root_item = self.tree.topLevelItem(0)
+        if root_item is None:
+            return False
+        self.tree.setCurrentItem(root_item)
+        self.tree.scrollToItem(root_item)
+        return True
+
+    def set_dirty_paths(self, paths: Iterable[Path]) -> None:
+        """Mark *paths* as having unsaved changes in the tree."""
+
+        dirty: set[str] = set()
+        for path in paths:
+            try:
+                dirty.add(str(path.resolve()))
+            except OSError:
+                dirty.add(str(path))
+        if dirty == self._dirty_paths:
+            return
+        self._dirty_paths = dirty
+        self._update_dirty_markers()
+
+    def _path_key(self, path: Path) -> str:
+        try:
+            return str(path.resolve())
+        except OSError:
+            return str(path)
+
+    def _is_dirty(self, node: FileNode) -> bool:
+        return not node.is_directory and self._path_key(node.path) in self._dirty_paths
+
+    def _node_text(self, node: FileNode) -> str:
+        return f"{node.name} *" if self._is_dirty(node) else node.name
+
+    def _node_tooltip(self, node: FileNode) -> str:
+        if self._is_dirty(node):
+            return tr(
+                self._language,
+                "explorer.unsaved_tooltip",
+                path=str(node.path),
+            )
+        return str(node.path)
+
+    def _update_dirty_markers(self) -> None:
+        for item in self._items_by_path.values():
+            node = item.data(0, Qt.ItemDataRole.UserRole)
+            if not isinstance(node, FileNode):
+                continue
+            item.setText(0, self._node_text(node))
+            item.setToolTip(0, self._node_tooltip(node))
 
     def _refresh_project_label(self) -> None:
         if self._read_error is not None:
@@ -207,9 +267,9 @@ class ExplorerPage(QWidget):
         parent: QTreeWidgetItem | None,
         node: FileNode,
     ) -> QTreeWidgetItem:
-        item = QTreeWidgetItem([node.name])
+        item = QTreeWidgetItem([self._node_text(node)])
         item.setData(0, Qt.ItemDataRole.UserRole, node)
-        item.setToolTip(0, str(node.path))
+        item.setToolTip(0, self._node_tooltip(node))
         item.setIcon(0, self._icon_for_node(node))
         if node.is_directory:
             for child in node.children:
