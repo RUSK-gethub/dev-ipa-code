@@ -1,0 +1,24 @@
+[project]
+name = "HelloIos"
+bundle_id = "com.example.helloios"
+version = "0.1.0"
+
+[target]
+platform = "ios"
+minimum_version = "17.0"
+
+[build]
+configuration = "release"
+output = "dist"
+
+[languages]
+enabled = ["objc"]
+
+[resources]
+directory = "Resources"
+
+[compiler]
+strict = true
+
+[logging]
+level = "INFO"

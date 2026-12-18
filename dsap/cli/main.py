@@ -31,6 +31,7 @@ from dsap.cli.commands import (
     languages,
     report,
     stubs,
+    update_cmd,
 )
 from dsap.core.console import Console
 from dsap.core.errors import DsapError
@@ -56,6 +57,7 @@ _EPILOG = f"""examples:
   dsap hash .\\dist\\MyApp.ipa --checksums .\\dist\\checksums.txt
   dsap hash verify .\\dist\\MyApp.ipa --algorithm sha256 --value EXPECTED_HASH
   dsap extensions list
+  dsap update --check
   dsap credits
   dsap gui
 
@@ -326,6 +328,56 @@ def build_parser() -> argparse.ArgumentParser:
             help="override the extensions directory",
         )
 
+    update_parser = subparsers.add_parser(
+        "update",
+        parents=[_COMMON],
+        help="check GitHub Releases for a newer version and verify downloads",
+        description=(
+            "Check the latest GitHub Release for a newer version, download the "
+            "release asset with its checksums.txt SHA-256 digest, verify the "
+            "download, and optionally apply the portable archive with a backup "
+            "and rollback on failure. Automatic update checks never run without "
+            "user confirmation; the download is not installed when verification "
+            "fails."
+        ),
+    )
+    update_parser.add_argument(
+        "--check",
+        action="store_true",
+        help="only report whether a newer release exists",
+    )
+    update_parser.add_argument(
+        "--yes",
+        action="store_true",
+        help="skip the confirmation prompt",
+    )
+    update_parser.add_argument(
+        "--json",
+        action="store_true",
+        help="emit JSON (without --yes this only reports the available update)",
+    )
+    update_parser.add_argument(
+        "--asset",
+        choices=("auto", "installer", "portable"),
+        default="auto",
+        help="which release asset to download (default: auto)",
+    )
+    update_parser.add_argument(
+        "--download-dir",
+        metavar="DIR",
+        help="directory where the verified download is saved",
+    )
+    update_parser.add_argument(
+        "--install-dir",
+        metavar="DIR",
+        help="apply Dev-ipa-code-Portable.zip into DIR with backup and rollback",
+    )
+    update_parser.add_argument(
+        "--run-installer",
+        action="store_true",
+        help="launch the verified Dev-ipa-code-Setup.exe after confirmation",
+    )
+
     gui_parser = subparsers.add_parser(
         "gui",
         parents=[_COMMON],
@@ -359,6 +411,7 @@ _HANDLERS: dict[str, CommandHandler] = {
     "hash": hash_cmd.run,
     "licenses": stubs.run,
     "extensions": extensions_cmd.run,
+    "update": update_cmd.run,
     "gui": gui.run,
 }
 

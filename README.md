@@ -13,6 +13,26 @@
 ### Overview
 `dsap` (**Dev ipa code** / **Development tool for creating IPA files on Windows**) is an experimental project exploring Windows-native tooling for IPA packaging, structural validation, and build pipeline checks without pretending that Windows alone replaces Apple's official build environment.
 
+### Verified scope on Windows
+
+The current source tree (v0.14.0 development build, unreleased) was verified on Windows 11 with LLVM (`clang` + `ld64.lld`) and no Apple iPhoneOS SDK:
+
+- A build from the GUI Build page or `dsap build` compiles and links the bundled Objective-C sample against generated TBD stubs, assembles `.app`, and produces an **unsigned** IPA.
+- `dsap inspect` checks the IPA layout (`Payload/<App>.app`, `Info.plist`, `PkgInfo`, executable). It is **structural only** and does not verify code signatures, provisioning profiles, entitlements, notarization, or behavior on a device.
+- Verified end-to-end result: GUI build → unsigned IPA → `dsap inspect` reports `IPA structure is valid`.
+
+**Code signing and device transfer are separate steps.** The IPA is unsigned and is not installable on a device as-is. Signing, provisioning, notarization, App Store validation, and device installation are not implemented, and real-device behavior with a signed build has not been verified in this repository.
+
+Free Apple ID provisioning is commonly limited to 3 apps at a time and 10 App IDs per week (Apple's latest official terms are unverified / 未確認). Free provisioning profiles expire and need re-signing.
+
+### Development build additions (v0.14.0, unreleased)
+
+The latest public release is v0.13.0. The current source tree is v0.14.0 and has not been released yet. Development additions include:
+
+- `dsap update`: checks the latest GitHub Release, asks for user confirmation, downloads the release asset plus `checksums.txt`, verifies SHA-256, then applies `Dev-ipa-code-Portable.zip` with a backup and rollback on failure, or launches the verified `Dev-ipa-code-Setup.exe`. It does not download or install without confirmation (`--yes` is required in non-interactive use). See [docs/update.md](docs/update.md) and [docs/installation.md](docs/installation.md).
+- Reproducible SDK-free build steps: [docs/sdk-free-build.md](docs/sdk-free-build.md) and [`examples/hello-ios/`](examples/hello-ios/).
+- Signing and device-install research memo: [docs/signing-install-research.md](docs/signing-install-research.md).
+
 ### Download & Installation (v0.13.0)
 
 Windows builds are available from the [GitHub Releases](https://github.com/RUSK-gethub/dev-ipa-code/releases) page:
@@ -54,6 +74,26 @@ A matching digest proves integrity only; it does not prove who built the artifac
 
 ### 概要
 `dsap`（通称：**Dev ipa code** / 正式名称：**Development tool for creating IPA files on Windows**）は、Windows環境でIPAパッケージングや構成検証・ビルドパイプラインの仕組みを形にするための実験的プロジェクトだ。Windows単体でできることと、Apple公式環境が必要なことの境界線を最初からはっきり分けるスタンスで進めている。
+
+### Windows だけで確認できている範囲
+
+現在のソースツリー（v0.14.0 開発版・未リリース）は、Apple の iPhoneOS SDK を使わず、Windows 11 + LLVM（`clang` + `ld64.lld`）で次を確認済み:
+
+- GUI の Build ページ、または `dsap build` で、同梱の Objective-C サンプルを生成 TBD スタブに対してコンパイル・リンクし、`.app` を組み立てて **未署名** IPA を生成できる。
+- `dsap inspect` は IPA の構造（`Payload/<App>.app`、`Info.plist`、`PkgInfo`、実行ファイル）を検証する。**構造検証のみ**であり、コード署名、プロビジョニングプロファイル、エンタイトルメント、公証、実機での動作は検証しない。
+- 確認済みの一連の結果: GUI ビルド → 未署名 IPA → `dsap inspect` で `IPA structure is valid`。
+
+**署名と実機転送は別工程。** 生成された IPA は未署名で、そのままでは実機にインストールできない。コード署名、プロビジョニング、公証、App Store 検証、実機へのインストールは未実装であり、署名済み IPA の実機での動作もこのリポジトリの検証環境では未確認。
+
+無料 Apple ID のプロビジョニングは、一般に同時 3 アプリ・1 週間あたり 10 App ID が上限とされる（Apple の最新公式条件は未確認）。無料プロファイルは有効期限が短く、再署名が必要。
+
+### 開発版での追加（v0.14.0・未リリース）
+
+最新の公開リリースは v0.13.0。現在のソースツリーは v0.14.0 で、まだリリースしていない。開発版では次を追加した:
+
+- `dsap update`: 最新の GitHub Release を確認し、ユーザー確認のうえで配布物と `checksums.txt` をダウンロードして SHA-256 を検証する。その後 `Dev-ipa-code-Portable.zip` はバックアップと失敗時ロールバック付きで適用し、`Dev-ipa-code-Setup.exe` は検証後に起動する。確認なしのダウンロード・インストールは行わない（非対話では `--yes` が必要）。詳細は [docs/update.md](docs/update.md) と [docs/installation.md](docs/installation.md)。
+- SDK なしビルドの再現手順: [docs/sdk-free-build.md](docs/sdk-free-build.md) と [`examples/hello-ios/`](examples/hello-ios/)。
+- 署名・実機インストールの調査メモ: [docs/signing-install-research.md](docs/signing-install-research.md)。
 
 ### ダウンロードとインストール（v0.13.0）
 

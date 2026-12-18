@@ -1,6 +1,12 @@
 # Build System
 
-## Status: unsigned IPA packaging and GUI build execution (v0.13.0; build behavior unchanged since v0.11.0)
+## Status: unsigned IPA packaging, GUI build execution, and SDK-free stub builds
+
+v0.13.0 implemented unsigned IPA packaging, GUI build execution, and the Windows
+distribution. The v0.14.0 development build adds SDK-free builds using LLVM
+`clang` + `ld64.lld` with generated TBD stubs when no usable iPhoneOS SDK is
+present (see [SDK-free iOS builds on Windows](sdk-free-build.md)). Build output
+is still unsigned and not installable on a device.
 
 `dsap build` implements the Phase 2 analysis pipeline, the Phase 3
 compile-only execution path, the Phase 4 linker and app-bundle stages, and the
@@ -11,15 +17,17 @@ same `dsap.build.run_build` service and streams progress into the Build Log:
 2. validate the iOS target and build configuration
 3. inventory source and header files
 4. detect languages and select compiler adapters
-5. resolve compiler, iPhoneOS SDK, and project dependencies
+5. resolve compiler, iPhoneOS SDK (or LLVM `clang` + `ld64.lld` stub
+   toolchain), and project dependencies
 6. plan compiler dispatch
 7. compile selected sources to object files
 8. collect and validate object files
 9. plan a linker command and validate declared frameworks and libraries
-10. run the linker when an Apple-compatible driver and iPhoneOS SDK exist
+10. run the linker when an Apple-compatible driver and iPhoneOS SDK exist, or
+    link against generated TBD stubs with `ld64.lld` in SDK-free stub mode
 11. verify that the linker produced an arm64 Mach-O executable
-12. plan and assemble a basic `.app` directory with `Info.plist`, `PkgInfo`,
-    and copied resources
+12. plan and assemble a basic `.app` directory with `Info.plist`, `PkgInfo`, and
+    copied resources
 13. validate the assembled bundle structure and resource sizes
 14. package the `.app` directory as an unsigned `Payload/<App>.app` IPA under
     `build.output`
@@ -28,7 +36,14 @@ same `dsap.build.run_build` service and streams progress into the Build Log:
 It does **not** sign the IPA, create a provisioning profile, add entitlements,
 notarize it, validate it for App Store submission, or install it on a device.
 A successful run produces an unsigned, structurally valid IPA, not an
-installable app.
+installable app. `dsap inspect` is structural only and does not verify
+signatures, provisioning, entitlements, or device behavior.
+
+In SDK-free stub mode, `dsap` writes minimal headers and four TBD files
+(`UIKit.tbd`, `Foundation.tbd`, `libobjc.tbd`, `libSystem.tbd`) under
+`build/toolchain/stubs/`. The resulting executable links against those
+declarations, not Apple's implementations. Only the bundled symbol surface is
+supported; a real iPhoneOS SDK is required for general iOS API coverage.
 
 Phase 12 does not change the build pipeline. It adds GitHub link checks, release
 checksum generation, and release documentation around the existing build output.
@@ -434,4 +449,5 @@ structurally validated one.
 - An assembled `.app` is not a signed or installable IPA.
 - A structurally valid unsigned IPA is not a signed or installable IPA.
 - Structural validation must not report signature or provisioning success.
+  `dsap inspect` is structural only.
 - GUI and CLI must call the same build service, not separate implementations.

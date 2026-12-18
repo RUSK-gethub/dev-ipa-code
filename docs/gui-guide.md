@@ -195,10 +195,15 @@ failure. A blocked build lists its diagnostics in the Build page.
 These are still project-level diagnostics. The shared `BuildDiagnostic` model has
 no file/line fields, so the GUI cannot jump to an exact source line.
 
-Builds require the declared compiler, an Apple-compatible linker driver, and an
-iPhoneOS SDK exactly as the CLI does. A successful run produces an unsigned IPA;
-the GUI never signs, provisions, notarizes, installs, or validates an app with
-Apple services. The tested CLI remains available for inspection and hashing:
+Builds use the same compiler, linker, and SDK/stub selection as the CLI. With a
+declared compiler and an Apple-compatible linker driver plus iPhoneOS SDK, the
+SDK is used. When no usable SDK is present but LLVM `clang` + `ld64.lld` are
+available, the shared pipeline uses generated TBD stubs and minimal headers to
+produce an unsigned IPA. A successful run produces an unsigned, structurally
+validated IPA; the GUI never signs, provisions, notarizes, installs, or validates
+an app with Apple services. `dsap inspect` is structural only and does not verify
+signatures, provisioning, entitlements, or device behavior. The tested CLI
+remains available for inspection and hashing:
 
 ```powershell
 dsap build --analyze

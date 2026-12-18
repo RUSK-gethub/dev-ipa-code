@@ -35,6 +35,29 @@ unusual path manually after verifying it.
 - Re-download the file; a mismatch can indicate corruption.
 - A matching hash does not prove authenticity.
 
+## `dsap update` fails
+
+- `dsap update --check` only reads the latest GitHub Release metadata. Network
+  errors, HTTP errors, or malformed release JSON exit with code 1; check the
+  connection and whether a public release exists.
+- Interactive runs ask for confirmation before downloading. In non-interactive
+  environments (CI, redirected stdin), pass `--yes`; without it the command
+  refuses to assume consent. `--json` without `--yes` only reports that an update
+  is available and never downloads.
+- SHA-256 mismatch exits with code 4. The existing installation is not modified;
+  re-download from the official release and verify `checksums.txt` manually.
+- `--install-dir` requires `--asset portable` (or `--asset auto` with the
+  portable archive available) and extracts a safe portable archive with
+  `dsap.exe`. A failed file replacement restores the original installation from
+  `<install-dir>.update-backup` (or the specified backup directory).
+- `--run-installer` requires the installer asset and launches the verified
+  `Dev-ipa-code-Setup.exe` with silent Inno Setup arguments. The installer itself
+  remains unsigned, so SmartScreen warnings are still expected.
+- The published v0.13.0 artifacts do not include `dsap update`; use the current
+  source checkout or a later release. `dsap update` does not check on startup or
+  download in the background.
+- See [Automatic update](update.md) for flags, flow, and limits.
+
 ## Compiler not found
 
 `dsap languages` and `dsap build --analyze` search `PATH` for candidate

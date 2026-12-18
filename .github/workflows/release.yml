@@ -72,6 +72,8 @@ jobs:
             throw "Installed wheel version does not match tag $env:TAG_NAME: $reported"
           }
 
+      # Human reviewers must add the SHA-256 section from release/checksums.txt
+      # to the draft GitHub Release body before publishing.
       - name: Create draft GitHub Release
         shell: pwsh
         env:

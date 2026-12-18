@@ -1016,8 +1016,8 @@
         Latest release · v0.13.0
       </div>
       <h1 id="hero-title">Windows で、<span class="accent">IPA を作る。</span></h1>
-      <p class="lead">ローカルで IPA を作成する Windows ツール。パッケージング、構成検証、ビルドパイプラインをひとつのワークフローに。</p>
-      <p class="lead-en" lang="en">A local Windows tool for creating, inspecting, and packaging IPA files.</p>
+      <p class="lead">ローカルで IPA を作成する Windows ツール。パッケージング、構成検証、ビルドパイプラインをひとつのワークフローに。Windows だけで未署名 IPA を作り、構造検証まで確認済みです。<strong>署名・実機転送は別工程</strong>です。</p>
+      <p class="lead-en" lang="en">A local Windows tool for creating, inspecting, and packaging IPA files. Verified on Windows alone: build an unsigned IPA and validate its structure. Code signing and device transfer are separate steps.</p>
 
       <div class="hero-actions">
         <a class="button primary" href="https://github.com/RUSK-gethub/dev-ipa-code/releases/download/v0.13.0/Dev-ipa-code-Setup.exe">
@@ -1139,6 +1139,32 @@ Get-FileHash .\Dev-ipa-code-Portable.zip -Algorithm SHA256</code></pre>
           <p>表示されたハッシュが上の SHA-256 と一致することを確認してください。 / Compare the output with the SHA-256 values above.</p>
         </div>
       </details>
+    </section>
+
+    <section class="section" aria-labelledby="verified-title">
+      <div class="section-head">
+        <h2 id="verified-title">Windows だけで作れること <span>Verified scope</span></h2>
+      </div>
+      <p class="section-lead">確認済みの範囲は「GUI ビルド → 未署名 IPA → <code>dsap inspect</code> で構造 VALID」までです。署名・実機転送・実機動作は別工程です。</p>
+      <div class="about-grid">
+        <article class="about-card">
+          <h3>Windows だけでビルド <span>No Apple SDK</span></h3>
+          <p>LLVM の <code>clang</code> + <code>ld64.lld</code> と生成 TBD スタブを使い、iPhoneOS SDK なしで Objective-C サンプルをコンパイル・リンク・<code>.app</code> 化し、<strong>未署名 IPA</strong> を生成できます。GUI の Build ページと <code>dsap build</code> の両方で確認済みです。</p>
+        </article>
+        <article class="about-card">
+          <h3><code>dsap inspect</code> は構造検証のみ <span>Structural only</span></h3>
+          <p><code>dsap inspect</code> は ZIP レイアウト、<code>Payload/&lt;App&gt;.app</code>、<code>Info.plist</code>、<code>PkgInfo</code>、実行ファイルを確認します。コード署名、プロビジョニング、エンタイトルメント、公証、実機での動作は検証しません。</p>
+        </article>
+        <article class="about-card">
+          <h3>署名・実機転送は別工程 <span>Signing is separate</span></h3>
+          <p>生成される IPA は未署名で、そのままでは実機にインストールできません。署名・実機転送・実機での動作確認は各自の別工程です。無料 Apple ID の署名は一般に同時 3 アプリ・1 週間あたり 10 App ID が上限とされます（Apple の最新公式条件は未確認）。</p>
+        </article>
+        <article class="about-card">
+          <h3>自動更新（開発版 v0.14.0） <span>Auto-update</span></h3>
+          <p>開発版では <code>dsap update</code> を追加しました。最新の GitHub Release を確認し、ユーザー確認後にダウンロード、<code>checksums.txt</code> の SHA-256 を検証してから適用します。ポータブル版はバックアップと失敗時ロールバック付きです。公開済み v0.13.0 の配布物にはまだ含まれていません。</p>
+        </article>
+      </div>
+      <p class="source-note">再現手順と確認範囲: <a href="https://github.com/RUSK-gethub/dev-ipa-code/blob/main/docs/sdk-free-build.md" target="_blank" rel="noopener">docs/sdk-free-build.md</a> ・ <code>examples/hello-ios/</code> ／ 調査メモ: <a href="https://github.com/RUSK-gethub/dev-ipa-code/blob/main/docs/signing-install-research.md" target="_blank" rel="noopener">docs/signing-install-research.md</a></p>
     </section>
 
     <section class="warning" aria-labelledby="smartscreen-title">

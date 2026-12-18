@@ -7,16 +7,22 @@
 - Git (recommended, not required for `init`)
 - Optional: C/C++/Objective-C/Swift/Rust compilers and an iPhoneOS SDK for
   object compilation and linking
+- Optional: LLVM (`clang` + `ld64.lld`) for SDK-free unsigned builds using
+  generated TBD stubs
 
-v0.13.0 can analyze projects without an Apple SDK. Compilation requires a
-compatible compiler and iPhoneOS SDK. Linking additionally requires an
-Apple-compatible linker driver. Once an app bundle exists, unsigned IPA
-packaging and structural validation run on Windows. The PySide6 GUI can be
-launched with `dsap gui` and provides an editable multi-tab editor, file tree,
-search/replace, completion, project diagnostics, themes, an integrated terminal,
-an extension manager, and background analysis/build execution. It is still not a
-complete IDE. Code signing, provisioning, notarization, and device installation
-still require Apple-compatible tooling and are not implemented.
+The v0.14.0 development build (and the published v0.13.0 release) can analyze
+projects without an Apple SDK. With LLVM `clang` + `ld64.lld` and no usable
+iPhoneOS SDK, `dsap build` uses generated TBD stub declarations and minimal
+headers to compile, link, assemble `.app`, and package an unsigned IPA for the
+bundled sample. With an iPhoneOS SDK, compilation and linking use the SDK and
+an Apple-compatible linker driver instead. Code signing, provisioning,
+notarization, and device installation are not implemented; signing and device
+transfer are separate steps.
+
+The PySide6 GUI can be launched with `dsap gui` and provides an editable
+multi-tab editor, file tree, search/replace, completion, project diagnostics,
+themes, an integrated terminal, an extension manager, and background
+analysis/build execution. It is still not a complete IDE.
 
 ## Install from source
 
@@ -29,10 +35,11 @@ py -3.11 -m venv .venv
 ```
 
 The `gui` extra installs PySide6. Omit it if you only need the CLI; the GUI then
-exits with an install hint. Phase 13 adds a per-user Windows installer and a
-portable archive, built and verified locally, but no public GitHub Release or
-download page is published yet. The canonical repository, local artifact layout,
-and release policy are documented in [Installation](installation.md) and
+exits with an install hint. v0.13.0 is published on GitHub Releases with a
+per-user Windows installer and a portable archive. The current v0.14.0
+development source adds `dsap update` and additional documentation; its
+artifacts are not released yet. See [Installation](installation.md),
+[SDK-free iOS builds on Windows](sdk-free-build.md), and
 [GitHub integration](github-integration.md).
 
 ## Create a project
@@ -81,14 +88,18 @@ validates the target, checks language enablement, resolves compiler and Apple
 toolchain presence, and produces a dispatch plan. It does not run a compiler,
 link, package, sign, or install anything.
 
-Plain `dsap build` checks dependencies and, when a compiler and iPhoneOS SDK are
-available, compiles sources to object files under `build/objects/`. When an
-Apple-compatible linker driver is also available, it links an executable under
-`build/link/`, assembles an app bundle under `build/app/` with `Info.plist`,
-`PkgInfo`, and resources, and packages an unsigned IPA under `build.output`.
-The IPA is validated structurally. Code signing, provisioning, notarization,
-and device installation are not implemented. Without a usable linker, the
-build stops at `compile-complete` and returns exit code 3.
+Plain `dsap build` checks dependencies and compiles sources to object files
+under `build/objects/` when a compiler is available. With an iPhoneOS SDK and
+an Apple-compatible linker driver it compiles and links against the SDK. When
+no usable SDK is present but LLVM `clang` and `ld64.lld` are available, it uses
+the generated TBD stub toolchain instead (`build/toolchain/stubs/`). It then
+links an executable under `build/link/`, assembles an app bundle under
+`build/app/` with `Info.plist`, `PkgInfo`, `LaunchScreen.storyboard`, and
+resources, and packages an unsigned IPA under `build.output`. The IPA is
+validated structurally; `dsap inspect` is structural only and does not verify
+signatures, provisioning, or device behavior. Code signing, provisioning,
+notarization, and device installation are not implemented. Without a usable
+linker, the build stops at `compile-complete` and returns exit code 3.
 
 Inspect an existing IPA without extracting it:
 
@@ -139,9 +150,9 @@ starts PowerShell or Command Prompt in the project root. Use the Build page (or
 the CLI; progress streams to the Build Log tab. The Extensions page installs,
 enables, disables, and removes local extensions; extensions are disabled after
 installation and run in-process with explicit API permissions, not an OS
-sandbox. Builds require the configured compiler, Apple-compatible linker driver,
-and iPhoneOS SDK, and produce an unsigned IPA without signing. Source Control
-views are not implemented. See [GUI guide](gui-guide.md),
+sandbox. Builds use the same compiler, linker, and SDK/stub selection as the
+CLI and produce an unsigned IPA without signing. Source Control views are not
+implemented. See [GUI guide](gui-guide.md),
 [Integrated Terminal Guide](terminal-guide.md), and
 [Extension Development](extension-development.md).
 
@@ -155,30 +166,35 @@ dsap gui --smoke-test
 ## Current limitations
 
 - `dsap build --analyze` is implemented; plain `dsap build` can compile, link,
-  assemble an app bundle, and package an unsigned IPA only when the required
-  compiler, Apple-compatible linker driver, and iPhoneOS SDK are present.
-- `dsap inspect` performs structural validation only. `dsap licenses` is not
-  implemented and returns exit code 3. `dsap extensions` is implemented for
-  local directory and ZIP installation.
+  assemble an app bundle, and package an unsigned IPA when a compiler and either
+  LLVM `clang` + `ld64.lld` (SDK-free stub mode) or an iPhoneOS SDK with an
+  Apple-compatible linker driver are available.
+- `dsap inspect` performs structural validation only. It does not verify code
+  signatures, provisioning profiles, entitlements, notarization, or device
+  behavior. `dsap licenses` is not implemented and returns exit code 3.
+  `dsap extensions` is implemented for local directory and ZIP installation.
 - `dsap gui` provides the Phase 8 IDE features, the Phase 9 integrated terminal,
   the Phase 10 Extensions page, Phase 11 GUI analysis and build execution, and
   the Phase 12 UI follow-up with English/Japanese interface text. Phase 12 adds
   GitHub link checks, release checksum automation, and release documentation.
   The first launch follows the Windows UI language when no settings file
   exists; the language selector in Settings applies immediately and is
-  persisted.
-  Builds run on the shared core API and stream to the Build Log. Source Control
-  views, file/line diagnostics, and translation of technical build, compiler,
-  linker, extension, or terminal output are not implemented.
+  persisted. Builds run on the shared core API and stream to the Build Log.
+  Source Control views, file/line diagnostics, and translation of technical
+  build, compiler, linker, extension, or terminal output are not implemented.
 - Extension permission checks cover the `ExtensionContext` API only. An enabled
   extension runs in-process with the user's privileges; there is no OS sandbox,
   registry, signature verification, or automatic update.
 - Code signing, provisioning profiles, entitlements, notarization, App Store
-  validation, and device installation are not implemented. The Phase 13 Windows
-  installer and portable archive exist as local build output only; they are not
-  published or signed.
-- No public GitHub Release, tag, package-registry entry, or signed release asset
-  is published. A tag-triggered workflow creates a draft release that a human
-  must review.
+  validation, and device installation are not implemented. Signing and device
+  transfer are separate steps. Real-device behavior of a signed build is not
+  verified in this repository.
+- v0.13.0 is published on GitHub Releases as unsigned artifacts; the v0.14.0
+  development build adds `dsap update` (latest release check with user
+  confirmation, SHA-256 verification, and portable backup/rollback) and is not
+  released yet. A tag-triggered workflow creates a draft release that a human
+  must review and publish, including the SHA-256 values in the release body.
 - A structurally valid unsigned IPA is not installable on a normal iPhone with
-  Windows alone. Apple tooling and signing requirements still apply.
+  Windows alone. Apple tooling and signing requirements still apply, and free
+  Apple ID provisioning is commonly limited to 3 apps at a time and 10 App IDs
+  per week (latest Apple terms unverified / 未確認).

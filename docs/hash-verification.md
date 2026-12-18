@@ -162,10 +162,24 @@ when available.
 ## Release integration
 
 CI generates and verifies a SHA-256 `checksums.txt` for the built sdist and
-wheel. The tag-triggered workflow also builds the Phase 13 Windows installer and
+wheel. The tag-triggered workflow also builds the Windows installer and
 portable archive, writes one combined `release/checksums.txt`, verifies the
 distribution, and attaches the files to a **draft** GitHub Release; a human must
 review and publish it.
+
+Release procedure: before publishing, the human reviewer must include the
+SHA-256 digests from `release/checksums.txt` in the GitHub Release body (in
+addition to attaching `checksums.txt`). The body should state that the digests
+prove integrity only and that the binaries are unsigned. Automation in this
+repository only creates a draft and never publishes or signs releases.
+
+The v0.14.0 development build adds `dsap update`, which downloads the latest
+release's `checksums.txt` and selected asset, parses the same `DIGEST  FILE`
+format, compares the SHA-256 digest, and applies the update only after
+verification succeeds. A mismatch exits with code 4 and leaves the existing
+installation unchanged. Because the manifest is fetched from the same release,
+this proves integrity against that release, not publisher identity. See
+[Automatic update](update.md).
 
 The release helper uses the same streaming hash core and atomic writer as
 `dsap hash`:
@@ -194,3 +208,4 @@ python scripts\verify_windows_release.py
 `checksums.txt` records SHA-256 by default. SHA-1 can be written separately for
 compatibility where needed; it is not a substitute for SHA-256. A matching hash
 proves integrity only, not publisher identity or code-signature validity.
+`dsap inspect` verifies structure only; it does not validate signatures.

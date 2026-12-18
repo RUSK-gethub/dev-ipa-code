@@ -1,0 +1,35 @@
+--- !tapi-tbd
+tbd-version: 4
+targets: [ arm64-ios ]
+install-name: /System/Library/Frameworks/UIKit.framework/UIKit
+current-version: 1.0
+compatibility-version: 1.0
+exports:
+  - targets: [ arm64-ios ]
+    symbols:
+      - _UIApplicationMain
+      - _OBJC_CLASS_$_UIWindow
+      - _OBJC_CLASS_$_UIView
+      - _OBJC_CLASS_$_UIResponder
+      - _OBJC_CLASS_$_UIApplication
+      - _OBJC_CLASS_$_UILabel
+      - _OBJC_CLASS_$_UIColor
+      - _OBJC_CLASS_$_UIScreen
+      - _OBJC_CLASS_$_UIViewController
+      - _OBJC_CLASS_$_UIButton
+      - _OBJC_CLASS_$_UISwitch
+      - _OBJC_CLASS_$_UISlider
+      - _OBJC_CLASS_$_UIFont
+      - _OBJC_METACLASS_$_UIWindow
+      - _OBJC_METACLASS_$_UIView
+      - _OBJC_METACLASS_$_UIResponder
+      - _OBJC_METACLASS_$_UIApplication
+      - _OBJC_METACLASS_$_UILabel
+      - _OBJC_METACLASS_$_UIColor
+      - _OBJC_METACLASS_$_UIScreen
+      - _OBJC_METACLASS_$_UIViewController
+      - _OBJC_METACLASS_$_UIButton
+      - _OBJC_METACLASS_$_UISwitch
+      - _OBJC_METACLASS_$_UISlider
+      - _OBJC_METACLASS_$_UIFont
+...

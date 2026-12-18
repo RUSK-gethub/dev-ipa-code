@@ -56,10 +56,20 @@ archive. This distribution is not code-signed.
 
 Limits
 ------
-This is an unsigned, non-installed distribution. It does not provide code
-signing, provisioning, notarization, App Store validation, or device install.
-Builds produce an unsigned IPA, not an installable app. Build pipeline,
-compiler, linker, extension-provided, and terminal output is not translated.
+This is an unsigned distribution. It does not provide code signing,
+provisioning, notarization, App Store validation, or device install. Signing
+and device transfer are separate steps. dsap inspect is structural only and
+does not verify signatures or device behavior. Builds produce an unsigned IPA,
+not an installable app.
+
+Current development builds include `dsap update` (the published v0.13.0
+portable archive does not). It checks the latest GitHub Release, requires user
+confirmation, verifies SHA-256 from checksums.txt, and applies the portable
+update with a backup and rollback on failure. There is no silent background
+update.
+
+Build pipeline, compiler, linker, extension-provided, and terminal output is
+not translated.
 
 License and notices
 -------------------

@@ -22,7 +22,7 @@ Options can appear before or after the command.
 | 1 | runtime failure |
 | 2 | usage or configuration error |
 | 3 | command is not implemented yet, or a build stopped at the compile/link boundary |
-| 4 | hash verification mismatch |
+| 4 | hash or update SHA-256 verification mismatch |
 | 130 | interrupted with Ctrl+C |
 
 ## Commands
@@ -256,7 +256,41 @@ Extensions run in the same Python process. Permission checks cover the
 [Extension Development](extension-development.md) and
 [Extension Security](extension-security.md).
 
-## Not implemented in v0.13.0
+### `dsap update`
+
+Checks the latest GitHub Release (`RUSK-gethub/dev-ipa-code`) for a newer
+version, requires user confirmation before downloading, fetches `checksums.txt`
+and the selected release asset, verifies SHA-256, and applies the update.
+Implemented in the v0.14.0 development build (not in the published v0.13.0
+artifacts).
+
+```powershell
+dsap update --check
+dsap update --check --json
+dsap update
+dsap update --yes
+dsap update --asset portable --install-dir C:\Tools\Dev-ipa-code
+dsap update --asset installer --run-installer
+```
+
+Options:
+
+- `--check` only reports whether a newer release exists.
+- `--yes` skips the confirmation prompt; non-interactive use requires it instead
+  of assuming consent.
+- `--json` emits a JSON report. Without `--yes` it only reports the available
+  update and does not download.
+- `--asset auto|installer|portable` selects the release asset (default `auto`).
+- `--download-dir DIR` sets where the verified download is saved.
+- `--install-dir DIR` applies `Dev-ipa-code-Portable.zip` into `DIR` with a
+  backup and rollback on failure.
+- `--run-installer` launches the verified `Dev-ipa-code-Setup.exe`.
+
+Exit code 4 means SHA-256 verification failed; the existing installation is not
+changed. Exit code 1 covers network, metadata, confirmation, and apply errors.
+For the full flow and limits, see [Automatic update](update.md).
+
+## Not implemented in the current development build (v0.14.0)
 
 The following commands parse arguments but return exit code 3 with a clear
 message:
@@ -267,8 +301,11 @@ Code signing, provisioning profiles, entitlements, notarization, App Store
 validation, and device installation are not implemented. Rust executable
 linking is not implemented. A `compile-complete` or `link-complete` build
 returns exit code 3 because the pipeline stops at an implemented boundary.
-Extension process isolation, signature verification, registry/URL installation,
-and automatic updates are not implemented.
+Extension process isolation, extension signature verification, registry/URL
+installation, and extension automatic updates are not implemented. Automatic
+updates for the installed Windows build are implemented as `dsap update` in
+v0.14.0 development builds, but the artifacts are unsigned and v0.13.0 does not
+contain the command.
 
 They must not be described as functional until the corresponding phase is
 implemented and tested.

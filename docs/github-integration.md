@@ -26,17 +26,17 @@ Use this text exactly:
 
 ## Publication state
 
-As of 2026-12-10, the canonical GitHub repository is public and its description
-matches the text above. The public repository listed only `README.md` and
-`LICENSE`; it had no published releases, tags, packages, installer, or portable
-archive. Its README says that the source is unreleased and still in early
-development, which matches that published state.
+As of 2026-12-18, the canonical GitHub repository is public and **v0.13.0 is
+published** as a GitHub Release (published 2026-12-13) with
+`Dev-ipa-code-Setup.exe`, `Dev-ipa-code-Portable.zip`, and `checksums.txt`.
+The published artifacts are unsigned and do not include the v0.14.0
+`dsap update` command.
 
-This local repository contains later development commits that have not been
-pushed. Local commits, test results, package builds in `dist/`, and the Phase 13
-installer and portable archive in `release/` are not public release artifacts.
-Do not link to a release until it has been published and its assets are actually
-available.
+This local repository contains later **v0.14.0 development commits** that have
+not been pushed or released. Local commits, test results, package builds in
+`dist/`, and installer/portable builds in `release/` are not public release
+artifacts for v0.14.0. Do not link to a v0.14.0 release until it has been
+published and its assets are actually available.
 
 ## Link policy
 
@@ -105,6 +105,12 @@ missing files, malformed manifests, and digest mismatches. A matching checksum
 proves that the bytes match the recorded digest. It does **not** prove who
 published the file or that an Apple signature is valid.
 
+`dsap update` (v0.14.0 development build) uses the same `DIGEST  FILE` format
+for `checksums.txt` attached to releases: it fetches the manifest, requires the
+selected asset's SHA-256 entry, verifies the download, and only then applies the
+update. The manifest comes from the same release, so it proves integrity against
+that release, not signer identity. See [Automatic update](update.md).
+
 ## Release workflow
 
 `.github/workflows/release.yml` is triggered by a tag matching `v*`. It:
@@ -120,10 +126,16 @@ published the file or that an Apple signature is valid.
    package assets, release documents, and one checksum manifest
 
 A human must review the draft, verify the checksums through a trusted channel,
-and publish it. Create the tag only after CI passes; the release workflow builds
+and publish it. **Release procedure**: before publishing, include the SHA-256
+digests from `release/checksums.txt` (installer, portable archive, package files
+if attached, and `checksums.txt`) in the GitHub Release body, in addition to the
+attached manifest. Note in the body that the digests prove integrity only and
+that the binaries are unsigned. Do not publish a release created locally by
+automation; automation in this repository only creates a draft and never signs
+or publishes it. Create the tag only after CI passes; the release workflow builds
 and smoke-tests the wheel and the Windows distribution but does not re-run the
-full test matrix. The workflow does not sign artifacts or bypass any human
-review. It was not executed on GitHub during this local-only phase.
+full test matrix. It was not executed on GitHub during the local-only v0.13.0
+preparation and has not been run for v0.14.0.
 
 Do not add `Dev-ipa-code-Setup.exe` or `Dev-ipa-code-Portable.zip` placeholders to
 a release. The files must exist and pass `scripts/verify_windows_release.py`
@@ -131,14 +143,16 @@ before they are attached to a draft.
 
 ## Current limits
 
-- No tag, GitHub Release, package registry entry, installer, or portable archive
-  is published. Phase 13 artifacts exist only in the local ignored `release/`
-  directory.
-- The local repository has not been pushed after the Phase 12.1 commit.
-- The repository contains no in-app GitHub API client. `dsap` does not create
+- v0.13.0 is published on GitHub Releases. No v0.14.0 tag, release, or package
+  registry entry exists yet; v0.14.0 artifacts exist only in the local ignored
+  `release/` directory until a release is explicitly published.
+- The local v0.14.0 development commits have not been pushed.
+- `dsap update` (v0.14.0 development build) calls the public GitHub Releases API
+  to check the latest release and download release assets. It does not create
   issues, pull requests, tags, or releases.
-- Release assets are unsigned. Code signing, notarization, and App Store
-  validation are not implemented.
+- Release assets are unsigned. Code signing, provisioning, notarization, App
+  Store validation, and device installation are not implemented. Signing and
+  device transfer are separate steps; `dsap inspect` is structural only.
 - The link checker and release workflow are automation guards, not independent
   security audits.
 

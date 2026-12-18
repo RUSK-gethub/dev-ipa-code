@@ -1,16 +1,17 @@
 # Installation
 
-## v0.13.0: Windows installer and portable distribution
+## v0.13.0 Windows installer, portable distribution, and v0.14.0 development additions
 
-Phase 13 adds two local Windows distribution formats:
+v0.13.0 is published on GitHub Releases with two Windows distribution formats:
 
 - `Dev-ipa-code-Setup.exe` - a per-user installer
 - `Dev-ipa-code-Portable.zip` - an extract-and-run archive
 
-The build is implemented and validated locally, but no public GitHub Release,
-tag, or download page is published yet. Use the source installation below or
-build the distribution from a checkout. Do not link to a release that does not
-exist.
+The current source tree is the unreleased v0.14.0 development build. It adds
+`dsap update` (see [Automatic update](#automatic-update)) and the documentation
+listed in [Documentation](README.md). The v0.13.0 downloads do not include the
+`dsap update` command yet. You can also use the source installation below or
+build the distribution from a checkout.
 
 ### Requirements
 
@@ -105,6 +106,54 @@ warnings. Removing the warning requires a trusted code-signing certificate and
 reputation; free open-source signing programs generally require a public source
 repository and CI-based builds.
 
+### Automatic update
+
+The v0.14.0 development build adds `dsap update` (v0.13.0 artifacts do not have
+it yet). It checks the latest GitHub Release through the API, compares versions,
+and requires user confirmation before downloading. It fetches `checksums.txt`
+and the selected release asset, verifies SHA-256, and applies the update only
+after verification succeeds.
+
+```powershell
+dsap update --check
+dsap update
+dsap update --asset portable --install-dir C:\Tools\Dev-ipa-code
+dsap update --asset installer --run-installer
+```
+
+- `--check` only reports whether an update exists.
+- Without `--yes`, non-interactive use fails instead of assuming consent.
+  `--json` without `--yes` only reports the available update.
+- `--install-dir` applies `Dev-ipa-code-Portable.zip` with a backup in
+  `<install-dir>.update-backup` and restores the original installation if any
+  file replacement fails.
+- The installer route launches the verified `Dev-ipa-code-Setup.exe` silently;
+  Inno Setup performs the upgrade.
+- A SHA-256 mismatch exits with code 4 and leaves the existing installation
+  unchanged.
+
+See [Automatic update](update.md) for the full flow and limits. The update
+manifest comes from the same release, so SHA-256 still proves integrity against
+the release, not signer identity. There is no background download at startup.
+
+### Release procedure: SHA-256 in the GitHub Release body
+
+When a human reviews and publishes a draft GitHub Release, the release
+procedure requires the SHA-256 values to appear in the GitHub Release body, in
+addition to the attached `checksums.txt`:
+
+1. Download and verify `release/checksums.txt` from the verified workflow
+   artifact.
+2. Publish the draft with the release notes and a SHA-256 section copied from
+   `release/checksums.txt` (installer, portable archive, wheel, sdist, and
+   `checksums.txt`).
+3. Mention that the values prove integrity only and that the binaries are
+   unsigned.
+
+Automation in this repository only creates a draft; it never publishes or
+signs releases, and no release is created or published by the local build.
+See [GitHub integration](github-integration.md) for the workflow details.
+
 ## Source installation
 
 ```powershell
@@ -186,8 +235,16 @@ and extensions.
 ## Limits
 
 - No code signing, provisioning, notarization, App Store validation, or device
-  installation is provided.
-- No automatic update mechanism.
+  installation is provided. Signing and device transfer are separate steps.
+- `dsap inspect` is structural only; it does not verify signatures, provisioning,
+  entitlements, or device behavior. Real-device behavior of a signed build is not
+  verified in this repository.
+- The v0.13.0 release has no automatic update command. The v0.14.0 development
+  build has `dsap update`, which requires confirmation, verifies SHA-256, and
+  keeps a backup/rollback for the portable path. It does not download in the
+  background. See [Automatic update](update.md).
+- Free Apple ID provisioning is commonly limited to 3 apps at a time and 10 App
+  IDs per week (Apple's latest official terms are unverified / 未確認).
 - A successful build produces an unsigned IPA, not an installable app.
 - Build pipeline, compiler, linker, extension-provided, and terminal output is
   not translated.
@@ -196,4 +253,7 @@ and extensions.
 
 For release automation details and the publication policy, see
 [GitHub integration](github-integration.md) and
-[Hash verification](hash-verification.md).
+[Hash verification](hash-verification.md). For reproducible SDK-free build steps,
+see [SDK-free iOS builds on Windows](sdk-free-build.md) and
+[`examples/hello-ios/`](../examples/hello-ios/). For the signing/install research
+memo, see [Signing and install research](signing-install-research.md).

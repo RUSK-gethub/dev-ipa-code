@@ -62,13 +62,38 @@ python scripts\generate_release_checksums.py . --output checksums.txt --verify
 A matching digest proves integrity only; it does not prove who built the
 artifact. The installer is not code-signed.
 
+When publishing a GitHub Release, include the SHA-256 digests from
+`checksums.txt` (installer, portable archive, package files, and `checksums.txt`)
+in the GitHub Release body as well as attaching the manifest.
+
+## Automatic update (current development builds)
+
+The v0.14.0 development build includes `dsap update` (the published v0.13.0
+artifacts do not):
+
+```powershell
+dsap update --check
+dsap update
+```
+
+It checks the latest GitHub Release, asks for user confirmation, downloads the
+asset and `checksums.txt`, verifies SHA-256, and applies the update only after
+verification. The portable route keeps a backup and rolls back on failure; the
+installer route launches the verified setup silently. There is no background
+download or silent update.
+
 ## Limits
 
 - No code signing, provisioning, notarization, App Store validation, or device
-  installation.
-- No automatic update mechanism.
+  installation. Signing and device transfer are separate steps.
+- `dsap inspect` is structural only; it does not verify signatures, provisioning,
+  or device behavior.
+- The published v0.13.0 release has no automatic update command. Current
+  development builds have `dsap update` with user confirmation, SHA-256
+  verification, and portable backup/rollback.
 - Builds produce an unsigned IPA, not an installable app.
 - Build pipeline, compiler, linker, extension-provided, and terminal output is
   not translated.
 - The artifacts were built locally unless a CI run or GitHub Release explicitly
-  says otherwise.
+  says otherwise. Before publishing a release, include the SHA-256 values from
+  `checksums.txt` in the GitHub Release body; the digests prove integrity only.

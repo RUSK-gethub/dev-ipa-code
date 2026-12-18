@@ -295,4 +295,5 @@ validation when the required tools and inputs are available.
 - file/line compiler diagnostics that can be displayed at exact editor positions
 - terminal profiles, persistent history, and ConPTY integration
 - extension process isolation, signature verification, and a trusted registry
-- code signing and an automatic update channel for the installed Windows build
+- code signing and provisioning integration with Apple tooling, and a signed
+  update channel (unsigned `dsap update` verification is implemented in v0.14.0)
