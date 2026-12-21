@@ -216,11 +216,7 @@ class StatusBar(QStatusBar):
             self._build_mode_label.hide()
             return
         self._build_mode = "stub" if mode == "stub" else "sdk"
-        key = (
-            "status.build_mode_stub"
-            if self._build_mode == "stub"
-            else "status.build_mode_sdk"
-        )
+        key = "status.build_mode_stub" if self._build_mode == "stub" else "status.build_mode_sdk"
         tooltip_key = (
             "status.build_mode_stub_tooltip"
             if self._build_mode == "stub"
@@ -310,9 +306,7 @@ class StatusBar(QStatusBar):
             )
         else:
             state_text = tr(self._language, f"status.build_state_{self._build_state}")
-        self._build_state_label.setText(
-            tr(self._language, "status.build_state", state=state_text)
-        )
+        self._build_state_label.setText(tr(self._language, "status.build_state", state=state_text))
         self._build_state_label.setToolTip(tr(self._language, "status.build_state_tooltip"))
 
     def _refresh_diagnostics(self) -> None:
@@ -329,9 +323,7 @@ class StatusBar(QStatusBar):
     def _refresh_encoding(self) -> None:
         if self._encoding_bom is None:
             self._encoding_label.setText(tr(self._language, "status.encoding_none"))
-            self._encoding_label.setToolTip(
-                tr(self._language, "status.encoding_none_tooltip")
-            )
+            self._encoding_label.setToolTip(tr(self._language, "status.encoding_none_tooltip"))
             return
         encoding = tr(
             self._language,
@@ -352,7 +344,9 @@ class StatusBar(QStatusBar):
         self._encoding_label.setToolTip(tr(self._language, "status.encoding_tooltip"))
 
     def _refresh_language_badge(self) -> None:
-        self._language_badge.setText(tr(self._language, "status.language_badge", language=self._language.upper()))
+        self._language_badge.setText(
+            tr(self._language, "status.language_badge", language=self._language.upper())
+        )
         self._language_badge.setToolTip(
             tr(
                 self._language,

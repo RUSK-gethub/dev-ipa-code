@@ -24,7 +24,6 @@ from PySide6.QtWidgets import (
     QSizePolicy,
     QSplitter,
     QToolBar,
-    QVBoxLayout,
     QWidget,
 )
 
@@ -688,8 +687,10 @@ class MainWindow(QMainWindow):
             self.status_bar.set_build_mode(result.toolchain.mode_label)
         else:
             self.status_bar.set_build_mode(None)
-        failed = bool(result.errors) or result.outcome == "blocked" or any(
-            stage.status == "error" for stage in result.stages
+        failed = (
+            bool(result.errors)
+            or result.outcome == "blocked"
+            or any(stage.status == "error" for stage in result.stages)
         )
         self.status_bar.set_build_state("failed" if failed else "succeeded")
         path = result.ipa_result.ipa_path if result.ipa_result is not None else None

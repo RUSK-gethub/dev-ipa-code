@@ -9,7 +9,6 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from dsap import __version__
 from dsap.build import BuildDiagnostic
 from PySide6.QtCore import QSize, Qt, Signal
 from PySide6.QtGui import QColor, QTextCharFormat, QTextCursor
@@ -41,9 +40,7 @@ _LOG_COLORS = {
     "INFO": "#61afef",
     "NOT IMPLEMENTED": "#c678dd",
 }
-_LOG_STATUS_PREFIXES = tuple(
-    f"[{label}]" for label in sorted(_LOG_COLORS, key=len, reverse=True)
-)
+_LOG_STATUS_PREFIXES = tuple(f"[{label}]" for label in sorted(_LOG_COLORS, key=len, reverse=True))
 _SEVERITY_ICON_COLOURS = {
     "error": "#e06c75",
     "warning": "#e5c07b",
@@ -221,17 +218,11 @@ class BottomPanel(QWidget):
         self.tabs.setTabToolTip(1, tr(self._language, "bottom_panel.output_tab_tooltip"))
         self.tabs.setTabToolTip(2, tr(self._language, "bottom_panel.terminal_tab_tooltip"))
         self.copy_log_button.setText(tr(self._language, "bottom_panel.copy_build_log"))
-        self.copy_log_button.setToolTip(
-            tr(self._language, "bottom_panel.copy_build_log_tooltip")
-        )
+        self.copy_log_button.setToolTip(tr(self._language, "bottom_panel.copy_build_log_tooltip"))
         self.clear_log_button.setText(tr(self._language, "bottom_panel.clear_build_log"))
-        self.clear_log_button.setToolTip(
-            tr(self._language, "bottom_panel.clear_build_log_tooltip")
-        )
+        self.clear_log_button.setToolTip(tr(self._language, "bottom_panel.clear_build_log_tooltip"))
         self.save_log_button.setText(tr(self._language, "bottom_panel.save_build_log"))
-        self.save_log_button.setToolTip(
-            tr(self._language, "bottom_panel.save_build_log_tooltip")
-        )
+        self.save_log_button.setToolTip(tr(self._language, "bottom_panel.save_build_log_tooltip"))
         self.problems_tree.setHeaderLabels(
             [
                 tr(self._language, "bottom_panel.problems_header_severity"),
@@ -304,7 +295,9 @@ class BottomPanel(QWidget):
         self.close_button.setToolTip(tr(self._language, "bottom_panel.hide"))
         self.close_button.setAccessibleName(tr(self._language, "bottom_panel.hide"))
 
-    def set_problems(self, diagnostics: tuple[BuildDiagnostic, ...] | list[BuildDiagnostic]) -> None:
+    def set_problems(
+        self, diagnostics: tuple[BuildDiagnostic, ...] | list[BuildDiagnostic]
+    ) -> None:
         """Show *diagnostics* in the Problems tab and update the tab badge."""
 
         self._diagnostics = tuple(diagnostics)

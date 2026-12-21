@@ -478,9 +478,7 @@ class StubToolchain:
 _STUB_FILES: dict[Path, str] = {
     Path("include/Foundation/Foundation.h"): _FOUNDATION_HEADER,
     Path("include/UIKit/UIKit.h"): _UIKIT_HEADER,
-    Path("sdk/UIKit.tbd"): _tbd(
-        "/System/Library/Frameworks/UIKit.framework/UIKit", _UIKIT_SYMBOLS
-    ),
+    Path("sdk/UIKit.tbd"): _tbd("/System/Library/Frameworks/UIKit.framework/UIKit", _UIKIT_SYMBOLS),
     Path("sdk/Foundation.tbd"): _tbd(
         "/System/Library/Frameworks/Foundation.framework/Foundation", _FOUNDATION_SYMBOLS
     ),

@@ -62,8 +62,7 @@ class BuildLogEntry:
             "not-implemented": "[NOT IMPLEMENTED]",
         }
         lines = [
-            f"{labels[self.status]} {self.name.upper()} "
-            f"({self.duration_seconds:.3f}s)",
+            f"{labels[self.status]} {self.name.upper()} ({self.duration_seconds:.3f}s)",
             f"  started: {self.started_at}",
             f"  finished: {self.finished_at}",
             f"  {self.message}",

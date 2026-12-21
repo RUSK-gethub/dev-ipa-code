@@ -287,7 +287,9 @@ def resolve_build_toolchain(
             ),
         )
 
-    stub = write_stub_toolchain(project_root / "build" / "toolchain" / "stubs", ios_version=ios_version)
+    stub = write_stub_toolchain(
+        project_root / "build" / "toolchain" / "stubs", ios_version=ios_version
+    )
     return BuildToolchainSelection(
         sdk=sdk,
         llvm=llvm,

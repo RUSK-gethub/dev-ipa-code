@@ -86,9 +86,7 @@ def test_stub_linker_plan_uses_arch_platform_and_entry(
     with pytest.raises(DsapError, match="ld64.lld"):
         adapter.plan_invocation(context)
 
-    monkeypatch.setattr(
-        type(adapter), "executable_path", property(lambda self: Path("ld64.lld"))
-    )
+    monkeypatch.setattr(type(adapter), "executable_path", property(lambda self: Path("ld64.lld")))
     invocation = adapter.plan_invocation(context)
 
     command = invocation.command
@@ -105,9 +103,7 @@ def test_stub_linker_plan_uses_arch_platform_and_entry(
 def test_generated_info_plist_references_launch_storyboard(project_factory) -> None:
     project = project_factory(sources={})
     analysis = analyze_project(project)
-    payload = build_info_plist(
-        analysis.project.config, analysis.target, executable_name="Demo"
-    )
+    payload = build_info_plist(analysis.project.config, analysis.target, executable_name="Demo")
 
     assert payload["UILaunchStoryboardName"] == "LaunchScreen"
     assert "UILaunchScreen" not in payload
@@ -152,9 +148,7 @@ directory = "Resources"
 
     report = BuildPipeline(project).run(analyze_only=False)
 
-    assert report.outcome == "ipa-complete", [
-        item.message for item in report.errors
-    ]
+    assert report.outcome == "ipa-complete", [item.message for item in report.errors]
     assert report.toolchain is not None
     assert report.toolchain.stub_mode is True
     assert report.ipa_result is not None and report.ipa_result.succeeded

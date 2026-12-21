@@ -804,13 +804,7 @@ class BuildPipeline:
             (
                 f"Build {result.mode} finished with outcome {result.outcome}: "
                 f"{len(result.errors)} error(s), {len(result.warnings)} warning(s)."
-                + (
-                    f" Log: {build_log.paths[0]}"
-                    if build_log.paths
-                    else ""
-                )
+                + (f" Log: {build_log.paths[0]}" if build_log.paths else "")
             ),
         )
         return result
-
-

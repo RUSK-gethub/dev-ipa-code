@@ -156,10 +156,7 @@ def _format_log_entry(entry: object, language: str) -> str:
         for command in commands:
             lines.append("    $ " + " ".join(str(part) for part in command))
     else:
-        lines.append(
-            f"  {tr(language, 'build.log.commands')} "
-            f"{tr(language, 'build.log.none')}"
-        )
+        lines.append(f"  {tr(language, 'build.log.commands')} {tr(language, 'build.log.none')}")
     returncode = getattr(entry, "returncode", None)
     if returncode is not None:
         lines.append(f"  {tr(language, 'build.log.exit_code', code=returncode)}")
@@ -223,8 +220,10 @@ def _next_checks(language: str, stage: str | None) -> tuple[str, ...]:
 def _format_summary(run: BuildRun, language: str) -> str:
     """Render the final completion or failure summary block for the log."""
 
-    failed = bool(run.errors) or run.outcome == "blocked" or any(
-        stage.status == "error" for stage in run.stages
+    failed = (
+        bool(run.errors)
+        or run.outcome == "blocked"
+        or any(stage.status == "error" for stage in run.stages)
     )
     log_path = None
     if run.build_log is not None and run.build_log.paths:
@@ -237,9 +236,7 @@ def _format_summary(run: BuildRun, language: str) -> str:
             else tr(language, "problems.summary_unknown_stage")
         )
         lines = [f"[ERROR] ===== {tr(language, 'problems.summary_failed')} ====="]
-        lines.append(
-            "  " + tr(language, "problems.summary_failed_stage", stage=stage_text)
-        )
+        lines.append("  " + tr(language, "problems.summary_failed_stage", stage=stage_text))
         lines.append("  " + tr(language, "problems.summary_cause", cause=cause))
         lines.append("  " + tr(language, "problems.summary_next_checks"))
         for check in _next_checks(language, stage):

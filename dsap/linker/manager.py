@@ -69,9 +69,7 @@ class LinkerManager:
 
         languages = collection.languages
         use_stub = self._stub_toolchain is not None and sdk_path is None
-        available_adapters = (
-            (StubLinkerAdapter(),) if use_stub else self._adapters
-        )
+        available_adapters = (StubLinkerAdapter(),) if use_stub else self._adapters
         adapter = select_linker_adapter(languages, available_adapters)
         target_triple = apple_target_triple(self.analysis.target.version)
         executable_name = sanitize_identifier(config.project.name)

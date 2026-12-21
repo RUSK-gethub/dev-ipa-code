@@ -407,9 +407,7 @@ _EN: dict[str, str] = {
     "problems.no_project_before_build": "Open a project before starting a build.",
     "problems.refresh_tooltip": "Rescan project diagnostics without building",
     "problems.analyze_tooltip": "Analyze the project without compiling (Ctrl+Shift+A)",
-    "problems.build_tooltip": (
-        "Build an unsigned IPA through the shared pipeline (Ctrl+B)"
-    ),
+    "problems.build_tooltip": ("Build an unsigned IPA through the shared pipeline (Ctrl+B)"),
     "problems.show_log_tooltip": "Show the Build Log in the bottom panel",
     "problems.progress_preparing": "Preparing...",
     "problems.progress_stage": "{mode}: {stage}",
@@ -1043,9 +1041,7 @@ _JA: dict[str, str] = {
         "iPhoneOS SDK を用意するか、スタブモード用に LLVM clang + ld64.lld を"
         "インストールし、環境変数 SDKROOT と DEVELOPER_DIR を確認してください。"
     ),
-    "problems.summary_check_analyze": (
-        "上記の解析診断を修正してプロジェクトを更新してください。"
-    ),
+    "problems.summary_check_analyze": ("上記の解析診断を修正してプロジェクトを更新してください。"),
     "problems.summary_check_compile": (
         "上記のコンパイラ stderr とソースコード、SDK/スタブのヘッダー、"
         "コンパイラ診断を確認してください。"
@@ -1062,8 +1058,7 @@ _JA: dict[str, str] = {
         "再ビルドしてください。"
     ),
     "problems.summary_check_validate": (
-        "「dsap inspect dist/<name>.ipa」で IPA 構造を確認し、検証メッセージを"
-        "見直してください。"
+        "「dsap inspect dist/<name>.ipa」で IPA 構造を確認し、検証メッセージを見直してください。"
     ),
     "problems.summary_check_generic": (
         "上記のビルドログを確認し、「dsap doctor」を実行して再ビルドしてください。"
