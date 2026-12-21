@@ -26,19 +26,23 @@ Use this text exactly:
 
 ## Publication state
 
-As of 2026-12-18, the canonical GitHub repository is public and **v0.13.0 is
-published** as a GitHub Release (published 2026-12-13) with unsigned
-`Dev-ipa-code-Setup.exe`, `Dev-ipa-code-Portable.zip`, and `checksums.txt`.
-The published artifacts do not include the v0.14.0 `dsap update` command.
+As of 2026-12-21, the canonical GitHub repository is public and contains the
+full repository tree for the v0.13.0 release (source, documentation, installer,
+scripts, tests, workflows, and license/notice files), not only `README.md` and
+`LICENSE`. **v0.13.0 is the only published release** (published 2026-12-13),
+with unsigned `Dev-ipa-code-Setup.exe`, `Dev-ipa-code-Portable.zip`, and
+`checksums.txt`. The published v0.13.0 artifacts do not include the v0.14.0
+`dsap update` command.
 
-This local repository contains later **v0.14.0 development commits** that have
-not been pushed or released. The v0.14.0 Windows artifacts (installer, portable
-archive, wheel, sdist, combined `checksums.txt`, and release documents) are
-built and verified locally in `release/`; `dsap update`, the SDK-free build
-reproduction docs, and the signing/install research memo are included. Local
-commits, test results, and builds in `dist/` and `release/` are not public
-release artifacts for v0.14.0. Do not link to a v0.14.0 release until it has
-been published and its assets are actually available.
+As of 2026-12-21, the local development checkout contains later **v0.14.0
+development commits** that have not been pushed, tagged, or released. The v0.14.0 Windows artifacts
+(installer, portable archive, wheel, sdist, combined `checksums.txt`, and
+release documents) are built and verified locally in `release/`; `dsap update`,
+the SDK-free build reproduction docs, and the signing/install research memo are
+included in those local commits. Local commits, test results, and builds in
+`dist/` and `release/` are not public release artifacts for v0.14.0. Do not
+link to a v0.14.0 release until it has been published and its assets are
+actually available.
 
 ## Link policy
 
@@ -73,9 +77,10 @@ for Python 3.11, 3.12, and 3.13. It performs:
 9. CLI and headless GUI smoke tests
 10. upload of the package and `checksums.txt` as workflow artifacts
 
-A separate `windows-distribution` job installs PyInstaller, PySide6, and Inno
-Setup 6, builds the frozen CLI/GUI plus the portable archive and installer, runs
-the full release verification, and uploads `release/` as a workflow artifact.
+A separate `windows-distribution` job installs Inno Setup 6 and the project
+with the `dev`, `gui`, and `packaging` extras, builds the wheel and sdist,
+builds the frozen CLI/GUI plus the portable archive and installer, runs the
+full release verification, and uploads `release/` as a workflow artifact.
 
 CI uses fake compiler and linker processes for build tests. A passing CI run does
 not prove real iOS compilation, code signing, provisioning, device installation,
@@ -136,8 +141,11 @@ that the binaries are unsigned. Do not publish a release created locally by
 automation; automation in this repository only creates a draft and never signs
 or publishes it. Create the tag only after CI passes; the release workflow builds
 and smoke-tests the wheel and the Windows distribution but does not re-run the
-full test matrix. It was not executed on GitHub during the local-only v0.13.0
-preparation and has not been run for v0.14.0.
+full test matrix. The workflow ran successfully for the `v0.13.0` tag and has
+not been run for `v0.14.0`. The published v0.13.0 release body predates the
+body-digest procedure and contains only the generated changelog link; verify its
+assets against the attached `checksums.txt`, which proves integrity against
+that manifest, not publisher identity.
 
 Do not add `Dev-ipa-code-Setup.exe` or `Dev-ipa-code-Portable.zip` placeholders to
 a release. The files must exist and pass `scripts/verify_windows_release.py`
@@ -148,9 +156,9 @@ before they are attached to a draft.
 - v0.13.0 is published on GitHub Releases. No v0.14.0 tag, release, or package
   registry entry exists yet; v0.14.0 artifacts exist only in the local ignored
   `release/` directory until a release is explicitly published.
-- The local v0.14.0 development commits have not been pushed. Publishing v0.14.0
-  requires a manual tag/push and release publication; local automation never
-  pushes, tags, signs, or publishes.
+- As of 2026-12-21, the local v0.14.0 development commits have not been pushed.
+  Publishing v0.14.0 requires a manual tag/push and release publication; local
+  automation never pushes, tags, signs, or publishes.
 - `dsap update` (v0.14.0 development build) calls the public GitHub Releases API
   to check the latest release and download release assets. It does not create
   issues, pull requests, tags, or releases.

@@ -4,7 +4,10 @@ All notable changes to Dev ipa code are documented here.
 
 The project uses `MAJOR.MINOR.PATCH` semantic versioning.
 
-## [0.14.0] - 2026-12-18
+## [0.14.0] - Unreleased
+
+The latest public release is v0.13.0. The entries below describe the local
+v0.14.0 development build, which has not been published.
 
 ### Added
 
@@ -74,7 +77,7 @@ The project uses `MAJOR.MINOR.PATCH` semantic versioning.
 - The Japanese Build Log placeholder wraps cleanly instead of showing a horizontal
   scrollbar.
 
-## [0.13.0] - 2026-12-10
+## [0.13.0] - 2026-12-13
 
 ### Added
 
@@ -118,11 +121,15 @@ The project uses `MAJOR.MINOR.PATCH` semantic versioning.
   reinstall, `PATH`, CLI, GUI, data-retention, Start Menu, registry, and
   uninstall checks.
 
+### Publication
+
+- Published on GitHub Releases on 2026-12-13 as unsigned
+  `Dev-ipa-code-Setup.exe`, `Dev-ipa-code-Portable.zip`, and `checksums.txt`.
+- The release body does not include a SHA-256 section; verify downloads against
+  the attached `checksums.txt`.
+
 ### Limits
 
-- No public tag, GitHub Release, download page, or signed artifact has been
-  published. The generated artifacts exist only in the local `release/`
-  directory, which is ignored by Git.
 - The installer is unsigned; SmartScreen warnings are expected.
 - No automatic update, code signing, notarization, provisioning, App Store
   validation, or device installation is provided.

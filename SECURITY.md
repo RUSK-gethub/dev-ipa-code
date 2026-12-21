@@ -2,8 +2,8 @@
 
 ## Supported versions
 
-The `0.12.x` development line is the only line currently receiving security
-attention. No release artifacts are published yet.
+The currently supported public release is v0.13.0. The v0.14.0 development
+line is not published yet, and local v0.14.0 builds are not public releases.
 
 ## Reporting a vulnerability
 
@@ -24,7 +24,7 @@ Relevant areas include:
 - path traversal and unsafe filesystem cleanup
 - external-process invocation and argument handling
 - extension loading, permission checks, and archive extraction
-- handling of untrusted IPA archives (planned)
+- structural inspection of untrusted IPA archives (does not verify signatures)
 - release checksum generation, draft release automation, and CI artifact handling
 
 ## Boundaries

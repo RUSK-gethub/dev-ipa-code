@@ -164,7 +164,9 @@ addition to the attached `checksums.txt`:
 
 Automation in this repository only creates a draft; it never publishes or
 signs releases, and no release is created or published by the local build.
-See [GitHub integration](github-integration.md) for the workflow details.
+The published v0.13.0 release body predates this body-digest procedure and does
+not include a SHA-256 section; use its attached `checksums.txt`. See
+[GitHub integration](github-integration.md) for the workflow details.
 
 ## Source installation
 

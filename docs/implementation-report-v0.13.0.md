@@ -1,5 +1,9 @@
 # v0.13.0 Implementation Report
 
+> Historical record: this report documents the v0.13.0 implementation and its
+> release preparation. Later changes, including v0.14.0 development work, are
+> tracked in `CHANGELOG.md` and the other project documentation.
+
 ## Summary
 
 Phase 13 implements the Windows installer and portable distribution. It freezes
@@ -8,10 +12,12 @@ launcher, packages a per-user Inno Setup installer and a portable ZIP, and
 verifies the release lifecycle with SHA-256 checksums.
 
 - Version: `0.13.0`
-- Status: implemented and verified locally
-- Publication state: no commit has been pushed, no tag or GitHub Release has
-  been created, and no artifact has been uploaded
-- Artifact location: local `release/` directory, which is ignored by Git
+- Status: implemented, verified locally, and published as v0.13.0
+- Publication state: published on GitHub Releases on 2026-12-13 with unsigned
+  `Dev-ipa-code-Setup.exe`, `Dev-ipa-code-Portable.zip`, and `checksums.txt`;
+  the tag-triggered draft release workflow ran successfully for `v0.13.0`
+- Artifact location: local `release/` directory during preparation (ignored by
+  Git); published assets are on GitHub Releases
 
 ## Artifacts
 
@@ -149,15 +155,16 @@ verified after the build.
 
 ## Limits
 
-- No push, tag, GitHub Release, package-registry upload, or public download
-  exists. The artifacts are local and unsigned.
+- The published v0.13.0 assets are unsigned, and the release body does not
+  include a SHA-256 section. Verify downloads against the attached
+  `checksums.txt`.
 - No cross-version upgrade was tested because no earlier installer exists. The
   in-place reinstall path was tested with the same installer and preserved user
   data.
 - The installer is unsigned; Windows SmartScreen warnings are expected.
 - No code signing, provisioning, notarization, App Store validation, or device
   installation is provided.
-- No automatic update mechanism.
+- v0.13.0 has no automatic update mechanism.
 - The GUI launcher requires .NET Framework 4.x, which is included with supported
   Windows versions.
 - No real Apple compiler, linker, or SDK run was possible on this machine. The
