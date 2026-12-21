@@ -261,8 +261,8 @@ Extensions run in the same Python process. Permission checks cover the
 Checks the latest GitHub Release (`RUSK-gethub/dev-ipa-code`) for a newer
 version, requires user confirmation before downloading, fetches `checksums.txt`
 and the selected release asset, verifies SHA-256, and applies the update.
-Implemented in the v0.14.0 development build (not in the published v0.13.0
-artifacts).
+Implemented in the v0.14.0 development build (not yet published). The published
+v0.13.0 artifacts did not include it.
 
 ```powershell
 dsap update --check
@@ -290,7 +290,7 @@ Exit code 4 means SHA-256 verification failed; the existing installation is not
 changed. Exit code 1 covers network, metadata, confirmation, and apply errors.
 For the full flow and limits, see [Automatic update](update.md).
 
-## Not implemented in the current development build (v0.14.0)
+## Not implemented in v0.14.0
 
 The following commands parse arguments but return exit code 3 with a clear
 message:
@@ -304,8 +304,7 @@ returns exit code 3 because the pipeline stops at an implemented boundary.
 Extension process isolation, extension signature verification, registry/URL
 installation, and extension automatic updates are not implemented. Automatic
 updates for the installed Windows build are implemented as `dsap update` in
-v0.14.0 development builds, but the artifacts are unsigned and v0.13.0 does not
-contain the command.
+v0.14.0; the artifacts are unsigned.
 
 They must not be described as functional until the corresponding phase is
 implemented and tested.

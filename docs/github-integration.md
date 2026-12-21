@@ -27,16 +27,18 @@ Use this text exactly:
 ## Publication state
 
 As of 2026-12-18, the canonical GitHub repository is public and **v0.13.0 is
-published** as a GitHub Release (published 2026-12-13) with
+published** as a GitHub Release (published 2026-12-13) with unsigned
 `Dev-ipa-code-Setup.exe`, `Dev-ipa-code-Portable.zip`, and `checksums.txt`.
-The published artifacts are unsigned and do not include the v0.14.0
-`dsap update` command.
+The published artifacts do not include the v0.14.0 `dsap update` command.
 
 This local repository contains later **v0.14.0 development commits** that have
-not been pushed or released. Local commits, test results, package builds in
-`dist/`, and installer/portable builds in `release/` are not public release
-artifacts for v0.14.0. Do not link to a v0.14.0 release until it has been
-published and its assets are actually available.
+not been pushed or released. The v0.14.0 Windows artifacts (installer, portable
+archive, wheel, sdist, combined `checksums.txt`, and release documents) are
+built and verified locally in `release/`; `dsap update`, the SDK-free build
+reproduction docs, and the signing/install research memo are included. Local
+commits, test results, and builds in `dist/` and `release/` are not public
+release artifacts for v0.14.0. Do not link to a v0.14.0 release until it has
+been published and its assets are actually available.
 
 ## Link policy
 
@@ -105,7 +107,7 @@ missing files, malformed manifests, and digest mismatches. A matching checksum
 proves that the bytes match the recorded digest. It does **not** prove who
 published the file or that an Apple signature is valid.
 
-`dsap update` (v0.14.0 development build) uses the same `DIGEST  FILE` format
+`dsap update` (v0.14.0) uses the same `DIGEST  FILE` format
 for `checksums.txt` attached to releases: it fetches the manifest, requires the
 selected asset's SHA-256 entry, verifies the download, and only then applies the
 update. The manifest comes from the same release, so it proves integrity against
@@ -146,7 +148,9 @@ before they are attached to a draft.
 - v0.13.0 is published on GitHub Releases. No v0.14.0 tag, release, or package
   registry entry exists yet; v0.14.0 artifacts exist only in the local ignored
   `release/` directory until a release is explicitly published.
-- The local v0.14.0 development commits have not been pushed.
+- The local v0.14.0 development commits have not been pushed. Publishing v0.14.0
+  requires a manual tag/push and release publication; local automation never
+  pushes, tags, signs, or publishes.
 - `dsap update` (v0.14.0 development build) calls the public GitHub Releases API
   to check the latest release and download release assets. It does not create
   issues, pull requests, tags, or releases.

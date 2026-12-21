@@ -66,10 +66,9 @@ When publishing a GitHub Release, include the SHA-256 digests from
 `checksums.txt` (installer, portable archive, package files, and `checksums.txt`)
 in the GitHub Release body as well as attaching the manifest.
 
-## Automatic update (current development builds)
+## Automatic update (v0.14.0)
 
-The v0.14.0 development build includes `dsap update` (the published v0.13.0
-artifacts do not):
+This release includes `dsap update`:
 
 ```powershell
 dsap update --check
@@ -88,9 +87,9 @@ download or silent update.
   installation. Signing and device transfer are separate steps.
 - `dsap inspect` is structural only; it does not verify signatures, provisioning,
   or device behavior.
-- The published v0.13.0 release has no automatic update command. Current
-  development builds have `dsap update` with user confirmation, SHA-256
-  verification, and portable backup/rollback.
+- v0.14.0 includes `dsap update` with user confirmation, SHA-256 verification,
+  and portable backup/rollback. Earlier v0.13.0 artifacts did not include the
+  command.
 - Builds produce an unsigned IPA, not an installable app.
 - Build pipeline, compiler, linker, extension-provided, and terminal output is
   not translated.

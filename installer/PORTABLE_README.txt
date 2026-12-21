@@ -62,11 +62,10 @@ and device transfer are separate steps. dsap inspect is structural only and
 does not verify signatures or device behavior. Builds produce an unsigned IPA,
 not an installable app.
 
-Current development builds include `dsap update` (the published v0.13.0
-portable archive does not). It checks the latest GitHub Release, requires user
-confirmation, verifies SHA-256 from checksums.txt, and applies the portable
-update with a backup and rollback on failure. There is no silent background
-update.
+This v0.14.0 distribution includes `dsap update`. It checks the latest GitHub
+Release, requires user confirmation, verifies SHA-256 from checksums.txt, and
+applies the portable update with a backup and rollback on failure. There is no
+silent background update.
 
 Build pipeline, compiler, linker, extension-provided, and terminal output is
 not translated.

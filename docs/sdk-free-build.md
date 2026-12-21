@@ -1,4 +1,4 @@
-# SDK-free iOS builds on Windows (`dsap` v0.14.0 development build)
+# SDK-free iOS builds on Windows (`dsap` v0.14.0)
 
 This page records the reproducible build path, generated files, symbols, bundle
 metadata, and verification boundary for building an unsigned IPA on Windows

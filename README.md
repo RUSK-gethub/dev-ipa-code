@@ -15,7 +15,7 @@
 
 ### Verified scope on Windows
 
-The current source tree (v0.14.0 development build, unreleased) was verified on Windows 11 with LLVM (`clang` + `ld64.lld`) and no Apple iPhoneOS SDK:
+The v0.14.0 Windows build was verified on Windows 11 with LLVM (`clang` + `ld64.lld`) and no Apple iPhoneOS SDK:
 
 - A build from the GUI Build page or `dsap build` compiles and links the bundled Objective-C sample against generated TBD stubs, assembles `.app`, and produces an **unsigned** IPA.
 - `dsap inspect` checks the IPA layout (`Payload/<App>.app`, `Info.plist`, `PkgInfo`, executable). It is **structural only** and does not verify code signatures, provisioning profiles, entitlements, notarization, or behavior on a device.
@@ -27,7 +27,9 @@ Free Apple ID provisioning is commonly limited to 3 apps at a time and 10 App ID
 
 ### Development build additions (v0.14.0, unreleased)
 
-The latest public release is v0.13.0. The current source tree is v0.14.0 and has not been released yet. Development additions include:
+The latest public release is v0.13.0. The current source tree is v0.14.0; its
+Windows artifacts are built and verified locally but not yet published.
+Development additions include:
 
 - `dsap update`: checks the latest GitHub Release, asks for user confirmation, downloads the release asset plus `checksums.txt`, verifies SHA-256, then applies `Dev-ipa-code-Portable.zip` with a backup and rollback on failure, or launches the verified `Dev-ipa-code-Setup.exe`. It does not download or install without confirmation (`--yes` is required in non-interactive use). See [docs/update.md](docs/update.md) and [docs/installation.md](docs/installation.md).
 - Reproducible SDK-free build steps: [docs/sdk-free-build.md](docs/sdk-free-build.md) and [`examples/hello-ios/`](examples/hello-ios/).
@@ -40,6 +42,16 @@ Windows builds are available from the [GitHub Releases](https://github.com/RUSK-
 - `Dev-ipa-code-Setup.exe` — per-user installer; administrator rights are not required
 - `Dev-ipa-code-Portable.zip` — extract-and-run portable build
 - `checksums.txt` — SHA-256 digests for the release artifacts
+
+SHA-256 for the prepared (unpublished) v0.14.0 Windows artifacts, from the local
+`release/checksums.txt`:
+
+| File | SHA-256 |
+|---|---|
+| `Dev-ipa-code-Setup.exe` | `063b15a207460ccd2ae85b9ad7d70d80e959e30e114be9544f23b7f8022fa2e3` |
+| `Dev-ipa-code-Portable.zip` | `6bcf467b08074d2d62b54b439c79609bdbd6eb12f1c80bfb874e9d0b5444d24c` |
+
+`checksums.txt` also lists the Python wheel, sdist, and release documents.
 
 #### SmartScreen warning
 
@@ -55,7 +67,7 @@ Get-Content .\checksums.txt
 A matching digest proves integrity only; it does not prove who built the artifact.
 
 ### Current Status & Expectations
-- **v0.13.0 released:** The source code is public on GitHub, and v0.13.0 is the current Windows release.
+- **v0.13.0 released:** The source code is public on GitHub, and v0.13.0 is the current Windows release. The v0.14.0 build is prepared and verified locally, pending publication.
 - **Early development:** The UI, features, and behavior may change significantly in later releases.
 - **No promises / May be dropped:** This is a personal project. Depending on time, technical hurdles, or priorities, development may pause or be abandoned altogether. Please keep that in mind before relying on it.
 
@@ -77,7 +89,7 @@ A matching digest proves integrity only; it does not prove who built the artifac
 
 ### Windows だけで確認できている範囲
 
-現在のソースツリー（v0.14.0 開発版・未リリース）は、Apple の iPhoneOS SDK を使わず、Windows 11 + LLVM（`clang` + `ld64.lld`）で次を確認済み:
+v0.14.0 は、Apple の iPhoneOS SDK を使わず、Windows 11 + LLVM（`clang` + `ld64.lld`）で次を確認済み:
 
 - GUI の Build ページ、または `dsap build` で、同梱の Objective-C サンプルを生成 TBD スタブに対してコンパイル・リンクし、`.app` を組み立てて **未署名** IPA を生成できる。
 - `dsap inspect` は IPA の構造（`Payload/<App>.app`、`Info.plist`、`PkgInfo`、実行ファイル）を検証する。**構造検証のみ**であり、コード署名、プロビジョニングプロファイル、エンタイトルメント、公証、実機での動作は検証しない。
@@ -89,7 +101,7 @@ A matching digest proves integrity only; it does not prove who built the artifac
 
 ### 開発版での追加（v0.14.0・未リリース）
 
-最新の公開リリースは v0.13.0。現在のソースツリーは v0.14.0 で、まだリリースしていない。開発版では次を追加した:
+最新の公開リリースは v0.13.0。現在のソースツリーは v0.14.0 で、Windows 向け成果物はローカルでビルド・検証済みだが未公開。開発版では次を追加した:
 
 - `dsap update`: 最新の GitHub Release を確認し、ユーザー確認のうえで配布物と `checksums.txt` をダウンロードして SHA-256 を検証する。その後 `Dev-ipa-code-Portable.zip` はバックアップと失敗時ロールバック付きで適用し、`Dev-ipa-code-Setup.exe` は検証後に起動する。確認なしのダウンロード・インストールは行わない（非対話では `--yes` が必要）。詳細は [docs/update.md](docs/update.md) と [docs/installation.md](docs/installation.md)。
 - SDK なしビルドの再現手順: [docs/sdk-free-build.md](docs/sdk-free-build.md) と [`examples/hello-ios/`](examples/hello-ios/)。
@@ -102,6 +114,15 @@ Windows 向けビルドは [GitHub Releases](https://github.com/RUSK-gethub/dev-
 - `Dev-ipa-code-Setup.exe` — ユーザー単位のインストーラー（管理者権限不要）
 - `Dev-ipa-code-Portable.zip` — 展開して実行するポータブル版
 - `checksums.txt` — 配布物の SHA-256 一覧
+
+準備済み（未公開）の v0.14.0 Windows 向け成果物の SHA-256（ローカルの `release/checksums.txt` より）:
+
+| ファイル | SHA-256 |
+|---|---|
+| `Dev-ipa-code-Setup.exe` | `063b15a207460ccd2ae85b9ad7d70d80e959e30e114be9544f23b7f8022fa2e3` |
+| `Dev-ipa-code-Portable.zip` | `6bcf467b08074d2d62b54b439c79609bdbd6eb12f1c80bfb874e9d0b5444d24c` |
+
+`checksums.txt` には Python wheel、sdist、リリース文書も含まれる。
 
 #### SmartScreen の警告
 
@@ -117,7 +138,7 @@ Get-Content .\checksums.txt
 ハッシュの一致は改ざんされていないことの確認であり、作成者の証明ではない。
 
 ### 現在の状況とお願い（必ず読んでほしいこと）
-- **v0.13.0 公開済み：** ソースコードは GitHub で公開しており、v0.13.0 が現在の Windows 向けリリースだ。
+- **v0.13.0 公開済み：** ソースコードは GitHub で公開しており、v0.13.0 が現在の Windows 向け公開リリースだ。v0.14.0 はローカルで準備・検証済みで、公開待ち。
 - **開発中：** UI や機能、挙動は今後のリリースで大きく変更される可能性がある。
 - **個人プロジェクト・諦める可能性あり：** あくまで個人の趣味・実験プロジェクトだから、モチベーションや技術的な壁、他の優先事項次第では途中で止まったり、そのまま諦めるかもしれない。その点だけは理解してほしい。
 

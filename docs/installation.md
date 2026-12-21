@@ -2,16 +2,27 @@
 
 ## v0.13.0 Windows installer, portable distribution, and v0.14.0 development additions
 
-v0.13.0 is published on GitHub Releases with two Windows distribution formats:
+The latest public release is v0.13.0, available on GitHub Releases with two
+Windows distribution formats:
 
 - `Dev-ipa-code-Setup.exe` - a per-user installer
 - `Dev-ipa-code-Portable.zip` - an extract-and-run archive
 
-The current source tree is the unreleased v0.14.0 development build. It adds
-`dsap update` (see [Automatic update](#automatic-update)) and the documentation
-listed in [Documentation](README.md). The v0.13.0 downloads do not include the
-`dsap update` command yet. You can also use the source installation below or
-build the distribution from a checkout.
+The current source tree is the unreleased v0.14.0 development build. Its
+Windows artifacts are built and verified locally in `release/` but not yet
+published. v0.14.0 adds `dsap update` (see [Automatic update](#automatic-update))
+and the documentation listed in [Documentation](README.md). You can also use the
+source installation below or build the distribution from a checkout.
+
+SHA-256 for the prepared (unpublished) v0.14.0 Windows artifacts, from the local
+`release/checksums.txt`:
+
+| File | SHA-256 |
+|---|---|
+| `Dev-ipa-code-Setup.exe` | `063b15a207460ccd2ae85b9ad7d70d80e959e30e114be9544f23b7f8022fa2e3` |
+| `Dev-ipa-code-Portable.zip` | `6bcf467b08074d2d62b54b439c79609bdbd6eb12f1c80bfb874e9d0b5444d24c` |
+
+`checksums.txt` also lists the Python wheel, sdist, and release documents.
 
 ### Requirements
 
@@ -108,8 +119,9 @@ repository and CI-based builds.
 
 ### Automatic update
 
-The v0.14.0 development build adds `dsap update` (v0.13.0 artifacts do not have
-it yet). It checks the latest GitHub Release through the API, compares versions,
+The prepared v0.14.0 Windows distribution includes `dsap update` (the published
+v0.13.0 artifacts do not). It checks the latest GitHub Release through the API,
+compares versions,
 and requires user confirmation before downloading. It fetches `checksums.txt`
 and the selected release asset, verifies SHA-256, and applies the update only
 after verification succeeds.
@@ -239,8 +251,8 @@ and extensions.
 - `dsap inspect` is structural only; it does not verify signatures, provisioning,
   entitlements, or device behavior. Real-device behavior of a signed build is not
   verified in this repository.
-- The v0.13.0 release has no automatic update command. The v0.14.0 development
-  build has `dsap update`, which requires confirmation, verifies SHA-256, and
+- The published v0.13.0 artifacts do not include `dsap update`; the prepared
+  v0.14.0 distribution does, and it requires confirmation, verifies SHA-256, and
   keeps a backup/rollback for the portable path. It does not download in the
   background. See [Automatic update](update.md).
 - Free Apple ID provisioning is commonly limited to 3 apps at a time and 10 App

@@ -10,7 +10,7 @@
 - Optional: LLVM (`clang` + `ld64.lld`) for SDK-free unsigned builds using
   generated TBD stubs
 
-The v0.14.0 development build (and the published v0.13.0 release) can analyze
+The v0.14.0 build can analyze
 projects without an Apple SDK. With LLVM `clang` + `ld64.lld` and no usable
 iPhoneOS SDK, `dsap build` uses generated TBD stub declarations and minimal
 headers to compile, link, assemble `.app`, and package an unsigned IPA for the
@@ -37,8 +37,9 @@ py -3.11 -m venv .venv
 The `gui` extra installs PySide6. Omit it if you only need the CLI; the GUI then
 exits with an install hint. v0.13.0 is published on GitHub Releases with a
 per-user Windows installer and a portable archive. The current v0.14.0
-development source adds `dsap update` and additional documentation; its
-artifacts are not released yet. See [Installation](installation.md),
+development source adds `dsap update` and the documentation listed in
+[Documentation](README.md); its Windows artifacts are built and verified locally
+but not yet published. See [Installation](installation.md),
 [SDK-free iOS builds on Windows](sdk-free-build.md), and
 [GitHub integration](github-integration.md).
 
@@ -189,8 +190,8 @@ dsap gui --smoke-test
   validation, and device installation are not implemented. Signing and device
   transfer are separate steps. Real-device behavior of a signed build is not
   verified in this repository.
-- v0.13.0 is published on GitHub Releases as unsigned artifacts; the v0.14.0
-  development build adds `dsap update` (latest release check with user
+- v0.13.0 is published on GitHub Releases as unsigned artifacts; the current
+  v0.14.0 development build adds `dsap update` (latest release check with user
   confirmation, SHA-256 verification, and portable backup/rollback) and is not
   released yet. A tag-triggered workflow creates a draft release that a human
   must review and publish, including the SHA-256 values in the release body.

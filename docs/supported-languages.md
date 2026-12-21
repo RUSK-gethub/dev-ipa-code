@@ -1,16 +1,18 @@
 # Supported Languages
 
-## v0.13.0 status
+## v0.14.0 status
 
-v0.13.0 keeps the unsigned IPA pipeline, Phase 8 IDE features, the Phase 9
+v0.14.0 keeps the unsigned IPA pipeline, Phase 8 IDE features, the Phase 9
 integrated terminal, the Phase 10 extension manager, and Phase 11 GUI analysis
 and build execution on the shared core API. Phase 12, the v0.12.1 UI follow-up,
-and the v0.13.0 Windows distribution add no language or toolchain changes. If a
-compatible compiler and iPhoneOS SDK are configured,
-`dsap build` produces object files.
-If an Apple-compatible linker driver is also available, it links an executable,
-assembles an unsigned `.app` directory, and packages a structurally validated
-unsigned IPA. It does not sign, provision, notarize, or install an app.
+and the v0.13.0/v0.14.0 Windows distribution add release automation,
+localization, packaging, SDK-free stub builds, and update checking around the
+same build path. If a compatible compiler and iPhoneOS SDK are configured,
+`dsap build` produces object files. If an Apple-compatible linker driver is also
+available, it links an executable, assembles an unsigned `.app` directory, and
+packages a structurally validated unsigned IPA. With LLVM `clang` + `ld64.lld`
+and no usable SDK, the bundled sample can be built against generated TBD stubs.
+It does not sign, provision, notarize, or install an app.
 
 | Language | Priority | Adapter | Candidate executables | Object compilation | Linking |
 |---|---|---|---|---|---|

@@ -53,9 +53,9 @@ unusual path manually after verifying it.
 - `--run-installer` requires the installer asset and launches the verified
   `Dev-ipa-code-Setup.exe` with silent Inno Setup arguments. The installer itself
   remains unsigned, so SmartScreen warnings are still expected.
-- The published v0.13.0 artifacts do not include `dsap update`; use the current
-  source checkout or a later release. `dsap update` does not check on startup or
-  download in the background.
+- The published v0.13.0 artifacts do not include `dsap update`; the v0.14.0
+  development build does. Use the current source checkout or a later release.
+  `dsap update` does not check on startup or download in the background.
 - See [Automatic update](update.md) for flags, flow, and limits.
 
 ## Compiler not found

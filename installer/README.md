@@ -1,8 +1,8 @@
 # Installer
 
 Phase 13 implements the Windows installer, portable archive, and release
-checksums. v0.13.0 is published on GitHub Releases; the current local source is
-the unreleased v0.14.0 development build, which adds `dsap update` and the
+checksums. The latest public release is v0.13.0; the current local source is
+the unreleased v0.14.0 development build, which includes `dsap update` and the
 release-body checksum procedure below. The build script never signs, tags,
 uploads, or publishes anything.
 
@@ -57,7 +57,7 @@ release/
 `release/` is ignored by Git. The script never signs, uploads, tags, or
 publishes anything.
 
-## Auto-update (v0.14.0 development build)
+## Auto-update (v0.14.0)
 
 The installed distribution includes `dsap.exe`, which provides `dsap update`:
 
@@ -85,7 +85,7 @@ dsap update --asset installer --run-installer
 - The SHA-256 manifest is fetched from the same GitHub Release, so matching
   proves integrity against that release, not signer identity.
 
-The published v0.13.0 artifacts do not include `dsap update`. See
+Earlier v0.13.0 artifacts did not include `dsap update`. See
 [`docs/update.md`](../docs/update.md) for the full flow.
 
 ## Release procedure
@@ -129,9 +129,8 @@ lifecycle, and `--keep-temp` to inspect extracted or installed files.
 
 - The installer and portable archive are unsigned; SmartScreen warnings are
   expected.
-- `dsap update` is present in v0.14.0 development builds, not in the published
-  v0.13.0 artifacts. Updates are only downloaded after user confirmation and
-  SHA-256 verification; there is no silent background update.
+- `dsap update` is included in v0.14.0. Updates are only downloaded after user
+  confirmation and SHA-256 verification; there is no silent background update.
 - No code signing, notarization, provisioning, App Store validation, or device
   installation is provided. Signing and device transfer are separate steps.
 - `dsap inspect` is structural only and does not verify signatures or device

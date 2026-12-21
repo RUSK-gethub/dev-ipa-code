@@ -1,17 +1,18 @@
 # Compiler Setup
 
-## What v0.13.0 can do
+## What v0.14.0 can do
 
 `dsap build` can invoke C, C++, Objective-C, Swift, and Rust compilers to
 produce iOS-target object files when both the compiler and an iPhoneOS SDK are
 available. When an Apple-compatible linker driver is also available, it can
 link an executable, assemble an unsigned `.app` directory, and package a
-structurally validated unsigned IPA. It does not sign, provision, notarize, or
-install the IPA.
+structurally validated unsigned IPA. With LLVM `clang` + `ld64.lld` and no
+usable iPhoneOS SDK, it can instead use generated TBD stubs for the bundled
+sample. It does not sign, provision, notarize, or install the IPA.
 
-Phase 12, the v0.12.1 UI follow-up, and the v0.13.0 Windows distribution add no
-compiler or toolchain changes; they add release automation, localization, and
-packaging around the same build path.
+Phase 12, the v0.12.1 UI follow-up, and the v0.13.0/v0.14.0 Windows distribution
+add release automation, localization, packaging, SDK-free stub builds, and
+update checking around the same build path.
 
 Compilation requires:
 

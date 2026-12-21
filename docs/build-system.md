@@ -2,8 +2,8 @@
 
 ## Status: unsigned IPA packaging, GUI build execution, and SDK-free stub builds
 
-v0.13.0 implemented unsigned IPA packaging, GUI build execution, and the Windows
-distribution. The v0.14.0 development build adds SDK-free builds using LLVM
+v0.14.0 implemented unsigned IPA packaging, GUI build execution, and the Windows
+distribution. It also adds SDK-free builds using LLVM
 `clang` + `ld64.lld` with generated TBD stubs when no usable iPhoneOS SDK is
 present (see [SDK-free iOS builds on Windows](sdk-free-build.md)). Build output
 is still unsigned and not installable on a device.

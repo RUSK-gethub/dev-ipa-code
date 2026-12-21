@@ -37,7 +37,7 @@ Current runtime dependencies:
 - typing-extensions (PSF-2.0)
 - typing-inspection (MIT)
 
-PySide6 is the optional GUI dependency in v0.13.0 and is installed only through the
+PySide6 is the optional GUI dependency in v0.14.0 and is installed only through the
 `gui` extra. It is not included in the `dev-ipa-code` wheel. The Phase 13 frozen
 installer and portable archive intentionally bundle PySide6 and the Qt libraries
 needed by the GUI. Qt for Python is offered under LGPL-3.0-only, GPL-2.0-only, or
@@ -55,7 +55,7 @@ bundling applications under other licenses; it does not relicense this project.
 
 ## Compatibility categories
 
-`dsap licenses` remains unimplemented in v0.13.0. Licensing inventory was deferred
+`dsap licenses` remains unimplemented in v0.14.0. Licensing inventory was deferred
 from the Phase 11 GUI-build iteration; the manual license ledger and the CI
 ledger check are implemented.
 

@@ -2,7 +2,7 @@
 
 Dev ipa code (`dsap`) documentation.
 
-## Implemented in v0.13.0 and the v0.14.0 development build
+## Implemented in v0.14.0
 
 - [Getting started](getting-started.md)
 - [Architecture](architecture.md)
@@ -12,7 +12,7 @@ Dev ipa code (`dsap`) documentation.
 - [Project format](project-format.md)
 - [Hash verification](hash-verification.md) - SHA-1 / SHA-256, verification, and checksum manifests
 - [GitHub integration](github-integration.md) - canonical links, CI, release checksums, release body SHA-256 procedure, and publication limits
-- [Automatic update](update.md) - `dsap update` release check, user confirmation, SHA-256 verification, portable backup/rollback, and limits (v0.14.0 development build; not in v0.13.0 artifacts)
+- [Automatic update](update.md) - `dsap update` release check, user confirmation, SHA-256 verification, portable backup/rollback, and limits
 - [Signing and install research](signing-install-research.md) - next-version research memo: zsign, pymobiledevice3/libimobiledevice, Apple ID + anisette, licenses, and password non-storage policy
 - [GUI guide](gui-guide.md) - PySide6 editor: tabs, file tree, search, diagnostics, themes, English/Japanese interface, terminal, builds, and explicit limits
 - [Integrated terminal guide](terminal-guide.md) - PowerShell and Command Prompt tabs, `dsap` CLI integration, encoding, and limitations

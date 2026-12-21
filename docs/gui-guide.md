@@ -1,12 +1,12 @@
 # GUI Guide
 
-## Status: Xcode-inspired shell in the current development build; GUI build execution in v0.11.0, English/Japanese interface in v0.12.1, and Windows distribution in v0.13.0
+## Status: Xcode-inspired shell in v0.14.0; GUI build execution in v0.11.0, English/Japanese interface in v0.12.1, Windows distribution in v0.13.0, and SDK-free builds plus automatic update CLI in v0.14.0
 
 `dsap gui` launches a PySide6 desktop editor for Dev ipa code projects. It is
 still **not a complete IDE** and does not replace the tested CLI for inspection
 or hash workflows.
 
-Implemented in v0.13.0 and the current development build:
+Implemented in v0.14.0:
 
 - Menu Bar, toolbar with a centered jump bar, top navigator icon strip, sidebar,
   tabbed editor area, right-hand inspector, resizable bottom debug area, and

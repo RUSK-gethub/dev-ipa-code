@@ -1,8 +1,8 @@
 # Architecture
 
-## Scope of v0.13.0
+## Scope of v0.14.0
 
-v0.13.0 is a Windows CLI with build analysis, compilation, link planning and
+v0.14.0 is a Windows CLI with build analysis, compilation, link planning and
 execution, app-bundle assembly, unsigned IPA packaging, and structural IPA
 validation, plus a PySide6 GUI with Phase 8 IDE features, a Phase 9 integrated
 terminal, a Phase 10 extension manager, Phase 11 GUI build execution, and the
@@ -10,7 +10,9 @@ Phase 12 UI follow-up with English/Japanese interface text. Phase 12 adds GitHub
 link checks, release checksum automation, CI hardening, and release
 documentation. Phase 13 adds a frozen one-folder Windows build, a console-free
 GUI launcher, a per-user Inno Setup installer, a portable archive, and local
-release verification. It implements:
+release verification. v0.14.0 adds SDK-free LLVM stub builds, automatic update
+checking/downloading through `dsap update`, and the Windows distribution update.
+It implements:
 
 - project scaffolding (`init`)
 - validated `dsap.toml` loading
@@ -58,6 +60,11 @@ release verification. It implements:
 - local build and verification scripts that exercise checksums, portable layout,
   frozen CLI/GUI startup, clean install, upgrade, `PATH`, user-data retention,
   Start Menu and registry registration, and uninstall
+- SDK-free stub builds with LLVM `clang` + `ld64.lld` and generated TBD v4
+  declarations when no usable iPhoneOS SDK is present
+- `dsap update`, which checks the latest GitHub Release, requires user
+  confirmation, verifies SHA-256 from `checksums.txt`, and applies portable
+  updates with backup/rollback or launches the verified installer
 
 It does **not** implement code signing, provisioning profiles, entitlements,
 notarization, App Store validation, or device installation. A successful
@@ -108,10 +115,10 @@ window refuses to close while it runs.
 
 ## Package map
 
-| Path | Responsibility | v0.13.0 status |
+| Path | Responsibility | v0.14.0 status |
 |---|---|---|
 | `dsap/cli/main.py` | parser, dispatch, logging, error boundary | implemented |
-| `dsap/cli/commands/` | command handlers | init/doctor/clean/build/inspect/hash/languages/report/credits/gui/extensions implemented; licenses is an honest stub |
+| `dsap/cli/commands/` | command handlers | init/doctor/clean/build/inspect/hash/languages/report/credits/gui/extensions/update implemented; licenses is an honest stub |
 | `ide/` | PySide6 editor, file tree, search, diagnostics, English/Japanese catalogue, settings, themes, icons, extensions page, build worker, application bootstrap | editor, terminal, extension manager, build execution, localization, and Xcode-inspired shell implemented |
 | `ide/terminal/` | Qt-free shell discovery and `QProcess` terminal sessions | PowerShell and `cmd.exe` implemented; line-oriented, no ConPTY |
 | `ide/widgets/` | navigator icon strip, sidebar, editor area, inspector, jump bar, bottom debug area, terminal tabs, dialogs | implemented for the documented scope |
@@ -123,10 +130,11 @@ window refuses to close while it runs.
 | `dsap/hash/` | streaming hashing and verification | implemented |
 | `dsap/diagnostics/` | environment checks and reports | implemented, including linker checks |
 | `dsap/compilers/` | adapters, target triples, process execution | implemented for five languages |
-| `installer/` | PyInstaller entry point, GUI launcher, Inno Setup script, portable/release readmes | Phase 13 local distribution implemented; unsigned and unpublished |
+| `installer/` | PyInstaller entry point, GUI launcher, Inno Setup script, portable/release readmes | Windows distribution implemented; unsigned |
 | `scripts/` | link checker, release checksum helper, Windows build and verification | implemented; no signing or upload |
 | `dsap/linker/` | object collection, dependency validation, adapters, planning, execution | implemented for Apple clang and Swift drivers |
-| `dsap/sdk/` | Apple toolchain and iPhoneOS SDK discovery | presence + SDK path/version |
+| `dsap/sdk/` | Apple toolchain and iPhoneOS SDK discovery, LLVM stub toolchain generation | presence + SDK path/version; SDK-free stub mode implemented |
+| `dsap/update/` | GitHub Release check, checksum verification, download, portable apply/rollback | implemented; installer launch and portable update |
 | `dsap/utils/process.py` | shell-free subprocess execution | implemented |
 | `dsap/licenses/` | license inventory | placeholder |
 | `dsap/extensions/` | extension manifest, state, loader, manager, archive extraction, permission-guarded context API | implemented for API version 1; in-process, no OS sandbox |

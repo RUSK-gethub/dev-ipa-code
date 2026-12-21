@@ -173,9 +173,10 @@ addition to attaching `checksums.txt`). The body should state that the digests
 prove integrity only and that the binaries are unsigned. Automation in this
 repository only creates a draft and never publishes or signs releases.
 
-The v0.14.0 development build adds `dsap update`, which downloads the latest
-release's `checksums.txt` and selected asset, parses the same `DIGEST  FILE`
-format, compares the SHA-256 digest, and applies the update only after
+The v0.14.0 development build (not yet published) adds `dsap update`, which
+downloads the latest release's `checksums.txt` and selected asset, parses the
+same `DIGEST  FILE` format, compares the SHA-256 digest, and applies the update
+only after
 verification succeeds. A mismatch exits with code 4 and leaves the existing
 installation unchanged. Because the manifest is fetched from the same release,
 this proves integrity against that release, not publisher identity. See

@@ -4,7 +4,7 @@ All notable changes to Dev ipa code are documented here.
 
 The project uses `MAJOR.MINOR.PATCH` semantic versioning.
 
-## [0.14.0] - 2026-12-14
+## [0.14.0] - 2026-12-18
 
 ### Added
 
@@ -30,6 +30,17 @@ The project uses `MAJOR.MINOR.PATCH` semantic versioning.
   and installer.
 - Inspector and jump-bar regression tests, GUI icon tests, and Windows icon
   packaging checks.
+- `dsap update`: checks the latest GitHub Release, asks for user confirmation,
+  downloads the release asset and `checksums.txt`, verifies SHA-256, applies
+  portable updates with a backup and rollback on failure, or launches the
+  verified installer. It never downloads or installs without confirmation and
+  does not run background updates on startup.
+- Offline update tests covering version comparison, release metadata parsing,
+  checksum parsing, SHA-256 verification, download atomicity, archive safety,
+  portable backup/rollback, and CLI confirmation behavior.
+- `examples/hello-ios/`, `docs/sdk-free-build.md`, and
+  `docs/signing-install-research.md` for reproducible SDK-free builds and
+  next-version signing/install research.
 
 ### Changed
 
@@ -46,6 +57,8 @@ The project uses `MAJOR.MINOR.PATCH` semantic versioning.
 - Release and installation documentation now explains the expected SmartScreen
   warning for unsigned builds and how to verify SHA-256 digests before running
   the installer or portable archive.
+- Release documentation and the GitHub release procedure now include the
+  SHA-256 values in the release body, not only in `checksums.txt`.
 
 ### Fixed
 
