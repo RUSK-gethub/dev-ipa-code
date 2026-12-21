@@ -18,6 +18,9 @@ htmlcov/
 *.spec
 release/
 
+# Local scratch project from manual build debugging
+/test-app/
+
 # Editors
 .vscode/
 .idea/
