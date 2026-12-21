@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja">
+<html lang="ja" data-lang="ja">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -12,6 +12,16 @@
   <meta property="og:description" content="ローカルで IPA を作成する Windows ツール。v0.13.0 の Setup.exe / Portable.zip を配布中。">
   <meta property="og:type" content="website">
   <title>Dev ipa code — Windows で IPA を作る</title>
+  <script>
+    // Decide the language before first paint: ?lang= > saved choice > browser language.
+    (() => {
+      let l;
+      try { l = new URLSearchParams(location.search).get("lang") || localStorage.getItem("dsap-lang"); } catch (e) {}
+      if (l !== "en" && l !== "ja") l = /^ja\b/i.test(navigator.language || "") ? "ja" : "en";
+      document.documentElement.dataset.lang = l;
+      document.documentElement.lang = l;
+    })();
+  </script>
   <style>
     :root {
       color-scheme: light dark;
@@ -70,22 +80,16 @@
       }
     }
 
-    *,
-    *::before,
-    *::after {
-      box-sizing: border-box;
-    }
+    /* Language switching: show only the active language */
+    html[data-lang="ja"] .t-en { display: none !important; }
+    html[data-lang="en"] .t-ja { display: none !important; }
 
-    html {
-      scroll-behavior: smooth;
-    }
-
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
     body {
       margin: 0;
       min-height: 100vh;
-      background:
-        radial-gradient(900px 520px at 50% -8%, var(--accent-soft), transparent 70%),
-        var(--bg);
+      background: radial-gradient(900px 520px at 50% -8%, var(--accent-soft), transparent 70%), var(--bg);
       color: var(--text);
       font-family: var(--font);
       font-size: 16px;
@@ -93,890 +97,221 @@
       -webkit-font-smoothing: antialiased;
       text-rendering: optimizeLegibility;
     }
-
-    a {
-      color: var(--accent);
-      text-decoration: none;
-    }
-
-    a:hover {
-      text-decoration: underline;
-    }
-
-    button {
-      font: inherit;
-    }
-
-    svg {
-      display: block;
-    }
-
-    .svg-defs {
-      position: absolute;
-      width: 0;
-      height: 0;
-      overflow: hidden;
-    }
-
-    .icon {
-      width: 18px;
-      height: 18px;
-      flex: none;
-    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    button { font: inherit; }
+    svg { display: block; }
+    .svg-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+    .icon { width: 18px; height: 18px; flex: none; }
 
     .topbar {
-      position: sticky;
-      top: 0;
-      z-index: 20;
+      position: sticky; top: 0; z-index: 20;
       border-bottom: 1px solid var(--border);
       background: var(--topbar);
       -webkit-backdrop-filter: saturate(180%) blur(20px);
       backdrop-filter: saturate(180%) blur(20px);
     }
-
     .topbar-inner {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      max-width: var(--max);
-      margin: 0 auto;
-      padding: 12px 24px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+      max-width: var(--max); margin: 0 auto; padding: 12px 24px;
     }
-
-    .brand {
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-      min-width: 0;
-      color: var(--text);
-      font-weight: 600;
-      letter-spacing: -0.01em;
-    }
-
-    .brand:hover {
-      text-decoration: none;
-    }
-
-    .app-icon {
-      width: 28px;
-      height: 28px;
-      flex: none;
-      border-radius: 7px;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
-    }
-
-    .brand-name {
-      font-size: 15px;
-      white-space: nowrap;
-    }
-
+    .brand { display: inline-flex; align-items: center; gap: 10px; min-width: 0; color: var(--text); font-weight: 600; letter-spacing: -0.01em; }
+    .brand:hover { text-decoration: none; }
+    .app-icon { width: 28px; height: 28px; flex: none; border-radius: 7px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18); }
+    .brand-name { font-size: 15px; white-space: nowrap; }
     .brand-badge {
-      padding: 2px 7px;
-      border: 1px solid var(--border);
-      border-radius: 999px;
-      background: var(--surface-2);
-      color: var(--text-2);
-      font-size: 11px;
-      font-weight: 600;
-      white-space: nowrap;
+      padding: 2px 7px; border: 1px solid var(--border); border-radius: 999px;
+      background: var(--surface-2); color: var(--text-2); font-size: 11px; font-weight: 600; white-space: nowrap;
     }
+    .topbar-right { display: flex; align-items: center; gap: 20px; }
+    .topnav { display: flex; align-items: center; gap: 20px; font-size: 13px; font-weight: 500; }
+    .topnav a { color: var(--text-2); }
+    .topnav a:hover { color: var(--text); text-decoration: none; }
 
-    .topnav {
-      display: flex;
-      align-items: center;
-      gap: 20px;
-      font-size: 13px;
-      font-weight: 500;
+    .lang-switch {
+      display: inline-flex; padding: 2px;
+      border: 1px solid var(--border); border-radius: 999px; background: var(--surface-2);
     }
-
-    .topnav a {
-      color: var(--text-2);
+    .lang-switch button {
+      min-height: 26px; padding: 0 11px; border: 0; border-radius: 999px;
+      background: transparent; color: var(--text-2); font-size: 12px; font-weight: 600; cursor: pointer;
+      transition: background 0.18s ease, color 0.18s ease;
     }
+    .lang-switch button:hover { color: var(--text); }
+    .lang-switch button[aria-pressed="true"] { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14); }
 
-    .topnav a:hover {
-      color: var(--text);
-      text-decoration: none;
-    }
-
-    main {
-      max-width: var(--max);
-      margin: 0 auto;
-      padding: 0 24px 80px;
-    }
-
-    .hero {
-      padding: clamp(56px, 9vw, 96px) 0 40px;
-      text-align: center;
-    }
-
+    main { max-width: var(--max); margin: 0 auto; padding: 0 24px 80px; }
+    .hero { padding: clamp(56px, 9vw, 96px) 0 40px; text-align: center; }
     .eyebrow {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 5px 11px;
-      border: 1px solid var(--border);
-      border-radius: 999px;
-      background: var(--surface);
-      box-shadow: var(--shadow-sm);
-      color: var(--text-2);
-      font-size: 12px;
-      font-weight: 600;
-      letter-spacing: 0.01em;
+      display: inline-flex; align-items: center; gap: 8px; padding: 5px 11px;
+      border: 1px solid var(--border); border-radius: 999px; background: var(--surface);
+      box-shadow: var(--shadow-sm); color: var(--text-2); font-size: 12px; font-weight: 600; letter-spacing: 0.01em;
     }
-
-    .status-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: #30d158;
-      box-shadow: 0 0 0 4px rgba(48, 209, 88, 0.14);
-    }
-
-    h1 {
-      max-width: 820px;
-      margin: 22px auto 18px;
-      font-size: clamp(40px, 7vw, 72px);
-      font-weight: 700;
-      letter-spacing: -0.045em;
-      line-height: 1.04;
-    }
-
-    h1 .accent {
-      background: linear-gradient(135deg, var(--accent), #34aadc);
-      -webkit-background-clip: text;
-      background-clip: text;
-      color: transparent;
-    }
-
-    .lead {
-      max-width: 680px;
-      margin: 0 auto 8px;
-      color: var(--text-2);
-      font-size: clamp(16px, 2vw, 19px);
-    }
-
-    .lead-en {
-      max-width: 680px;
-      margin: 0 auto;
-      color: var(--text-3);
-      font-size: 14px;
-    }
-
-    .hero-actions {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 12px;
-      margin: 32px 0 16px;
-    }
+    .status-dot { width: 7px; height: 7px; border-radius: 50%; background: #30d158; box-shadow: 0 0 0 4px rgba(48, 209, 88, 0.14); }
+    h1 { max-width: 820px; margin: 22px auto 18px; font-size: clamp(40px, 7vw, 72px); font-weight: 700; letter-spacing: -0.045em; line-height: 1.04; }
+    h1 .accent { background: linear-gradient(135deg, var(--accent), #34aadc); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .lead { max-width: 680px; margin: 0 auto 8px; color: var(--text-2); font-size: clamp(16px, 2vw, 19px); }
+    .hero-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin: 32px 0 16px; }
 
     .button {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 9px;
-      min-height: 48px;
-      padding: 0 21px;
-      border: 1px solid transparent;
-      border-radius: 12px;
-      font-size: 14px;
-      font-weight: 600;
-      line-height: 1;
+      display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+      min-height: 48px; padding: 0 21px; border: 1px solid transparent; border-radius: 12px;
+      font-size: 14px; font-weight: 600; line-height: 1;
       transition: background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
     }
+    .button:hover { text-decoration: none; transform: translateY(-1px); }
+    .button:active { transform: translateY(0); }
+    .button.primary { background: linear-gradient(180deg, var(--accent), var(--accent-strong)); color: var(--on-accent); box-shadow: 0 8px 24px var(--accent-soft); }
+    .button.primary:hover { background: var(--accent-hover); box-shadow: 0 10px 28px var(--accent-soft); }
+    .button.secondary { border-color: var(--border-strong); background: var(--surface); color: var(--text); box-shadow: var(--shadow-sm); }
+    .button.secondary:hover { background: var(--surface-2); }
+    .button:focus-visible, .copy-button:focus-visible, .card-link:focus-visible, .link-card:focus-visible,
+    .lang-switch button:focus-visible, summary:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 
-    .button:hover {
-      text-decoration: none;
-      transform: translateY(-1px);
-    }
+    .requirements { margin: 16px 0 0; color: var(--text-3); font-size: 12px; }
+    .source-note { margin: 10px 0 0; color: var(--text-3); font-size: 12px; }
 
-    .button:active {
-      transform: translateY(0);
-    }
-
-    .button.primary {
-      background: linear-gradient(180deg, var(--accent), var(--accent-strong));
-      color: var(--on-accent);
-      box-shadow: 0 8px 24px var(--accent-soft);
-    }
-
-    .button.primary:hover {
-      background: var(--accent-hover);
-      box-shadow: 0 10px 28px var(--accent-soft);
-    }
-
-    .button.secondary {
-      border-color: var(--border-strong);
-      background: var(--surface);
-      color: var(--text);
-      box-shadow: var(--shadow-sm);
-    }
-
-    .button.secondary:hover {
-      background: var(--surface-2);
-    }
-
-    .button:focus-visible,
-    .copy-button:focus-visible,
-    .card-link:focus-visible,
-    .link-card:focus-visible,
-    summary:focus-visible,
-    a:focus-visible {
-      outline: 2px solid var(--accent);
-      outline-offset: 3px;
-    }
-
-    .requirements {
-      margin: 16px 0 0;
-      color: var(--text-3);
-      font-size: 12px;
-    }
-
-    .source-note {
-      margin: 10px 0 0;
-      color: var(--text-3);
-      font-size: 12px;
-    }
-
-    .section {
-      margin-top: 56px;
-    }
-
-    .section-head {
-      display: flex;
-      align-items: flex-end;
-      justify-content: space-between;
-      gap: 16px;
-      margin-bottom: 18px;
-    }
-
-    .section-head h2 {
-      margin: 0;
-      font-size: clamp(22px, 3vw, 28px);
-      letter-spacing: -0.02em;
-      line-height: 1.2;
-    }
-
-    .section-head h2 span {
-      margin-left: 8px;
-      color: var(--text-3);
-      font-size: 0.55em;
-      font-weight: 500;
-      letter-spacing: 0;
-    }
-
+    .section { margin-top: 56px; }
+    .section-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+    .section-head h2 { margin: 0; font-size: clamp(22px, 3vw, 28px); letter-spacing: -0.02em; line-height: 1.2; }
+    .section-head h2 span { margin-left: 8px; color: var(--text-3); font-size: 0.55em; font-weight: 500; letter-spacing: 0; }
     .release-badge {
-      flex: none;
-      padding: 4px 10px;
-      border: 1px solid var(--border);
-      border-radius: 999px;
-      background: var(--surface);
-      color: var(--text-2);
-      font-size: 11px;
-      font-weight: 600;
-      white-space: nowrap;
+      flex: none; padding: 4px 10px; border: 1px solid var(--border); border-radius: 999px;
+      background: var(--surface); color: var(--text-2); font-size: 11px; font-weight: 600; white-space: nowrap;
     }
+    .section-lead { max-width: 720px; margin: 0 0 22px; color: var(--text-2); font-size: 14px; }
 
-    .section-lead {
-      max-width: 720px;
-      margin: 0 0 22px;
-      color: var(--text-2);
-      font-size: 14px;
-    }
-
-    .download-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 16px;
-    }
-
+    .download-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
     .download-card {
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-      padding: 22px;
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      background: var(--surface);
-      box-shadow: var(--shadow-sm);
+      display: flex; flex-direction: column; gap: 14px; padding: 22px;
+      border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow-sm);
       transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
     }
-
-    .download-card:hover {
-      border-color: var(--border-strong);
-      box-shadow: var(--shadow-lg);
-      transform: translateY(-2px);
+    .download-card:hover { border-color: var(--border-strong); box-shadow: var(--shadow-lg); transform: translateY(-2px); }
+    .card-top { display: flex; align-items: flex-start; gap: 13px; }
+    .card-icon { display: grid; place-items: center; width: 42px; height: 42px; flex: none; border-radius: 12px; background: var(--accent-soft); color: var(--accent); }
+    .card-icon svg { width: 22px; height: 22px; }
+    .card-title { margin: 0; font-size: 17px; letter-spacing: -0.01em; line-height: 1.35; }
+    .card-title .file {
+      display: block; margin-top: 2px; color: var(--text-3); font-family: var(--mono);
+      font-size: 12px; font-weight: 400; letter-spacing: 0; overflow-wrap: anywhere;
     }
+    .card-desc { margin: 0; color: var(--text-2); font-size: 14px; }
+    .card-link { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; margin-top: 2px; color: var(--accent); font-size: 13px; font-weight: 600; }
+    .card-link svg { width: 15px; height: 15px; transition: transform 0.18s ease; }
+    .card-link:hover { text-decoration: none; }
+    .card-link:hover svg { transform: translateX(2px); }
 
-    .card-top {
-      display: flex;
-      align-items: flex-start;
-      gap: 13px;
-    }
-
-    .card-icon {
-      display: grid;
-      place-items: center;
-      width: 42px;
-      height: 42px;
-      flex: none;
-      border-radius: 12px;
-      background: var(--accent-soft);
-      color: var(--accent);
-    }
-
-    .card-icon svg {
-      width: 22px;
-      height: 22px;
-    }
-
-    .card-title {
-      margin: 0;
-      font-size: 17px;
-      letter-spacing: -0.01em;
-      line-height: 1.35;
-    }
-
-    .card-title span {
-      display: block;
-      margin-top: 2px;
-      color: var(--text-3);
-      font-family: var(--mono);
-      font-size: 12px;
-      font-weight: 400;
-      letter-spacing: 0;
-      overflow-wrap: anywhere;
-    }
-
-    .card-desc {
-      margin: 0;
-      color: var(--text-2);
-      font-size: 14px;
-    }
-
-    .card-desc-en {
-      margin: -6px 0 0;
-      color: var(--text-3);
-      font-size: 12px;
-    }
-
-    .card-link {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      align-self: flex-start;
-      margin-top: 2px;
-      color: var(--accent);
-      font-size: 13px;
-      font-weight: 600;
-    }
-
-    .card-link svg {
-      width: 15px;
-      height: 15px;
-      transition: transform 0.18s ease;
-    }
-
-    .card-link:hover {
-      text-decoration: none;
-    }
-
-    .card-link:hover svg {
-      transform: translateX(2px);
-    }
-
-    .hash-block {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      margin-top: 2px;
-      padding-top: 14px;
-      border-top: 1px solid var(--border);
-    }
-
-    .hash-label {
-      color: var(--text-3);
-      font-size: 10px;
-      font-weight: 700;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-    }
-
-    .hash-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
+    .hash-block { display: flex; flex-direction: column; gap: 6px; margin-top: 2px; padding-top: 14px; border-top: 1px solid var(--border); }
+    .hash-label { color: var(--text-3); font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+    .hash-row { display: flex; align-items: center; gap: 8px; }
     .hash {
-      flex: 1;
-      min-width: 0;
-      padding: 9px 10px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      background: var(--surface-2);
-      color: var(--text-2);
-      font-family: var(--mono);
-      font-size: 11px;
-      line-height: 1.45;
-      overflow-wrap: anywhere;
-      user-select: all;
+      flex: 1; min-width: 0; padding: 9px 10px; border: 1px solid var(--border); border-radius: 8px;
+      background: var(--surface-2); color: var(--text-2); font-family: var(--mono); font-size: 11px; line-height: 1.45;
+      overflow-wrap: anywhere; user-select: all;
     }
-
     .copy-button {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      min-height: 34px;
-      flex: none;
-      padding: 0 10px;
-      border: 1px solid var(--border-strong);
-      border-radius: 8px;
-      background: var(--surface);
-      color: var(--text-2);
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 34px; flex: none; padding: 0 10px;
+      border: 1px solid var(--border-strong); border-radius: 8px; background: var(--surface); color: var(--text-2);
+      font-size: 12px; font-weight: 600; cursor: pointer;
       transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
     }
+    .copy-button:hover { background: var(--surface-2); color: var(--text); }
+    .copy-button svg { width: 14px; height: 14px; }
+    .copy-button .icon-check { display: none; }
+    .copy-button.copied { border-color: var(--success); color: var(--success); }
+    .copy-button.copied .icon-copy { display: none; }
+    .copy-button.copied .icon-check { display: block; }
 
-    .copy-button:hover {
-      background: var(--surface-2);
-      color: var(--text);
-    }
-
-    .copy-button svg {
-      width: 14px;
-      height: 14px;
-    }
-
-    .copy-button .icon-check {
-      display: none;
-    }
-
-    .copy-button.copied {
-      border-color: var(--success);
-      color: var(--success);
-    }
-
-    .copy-button.copied .icon-copy {
-      display: none;
-    }
-
-    .copy-button.copied .icon-check {
-      display: block;
-    }
-
-    .verify {
-      margin-top: 14px;
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      background: var(--surface);
-      box-shadow: var(--shadow-sm);
-    }
-
+    .verify { margin-top: 14px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); box-shadow: var(--shadow-sm); }
     .verify summary {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 13px 16px;
-      color: var(--text-2);
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-      list-style: none;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 16px;
+      color: var(--text-2); font-size: 13px; font-weight: 600; cursor: pointer; list-style: none;
     }
-
-    .verify summary::-webkit-details-marker {
-      display: none;
-    }
-
-    .verify summary .summary-en {
-      margin-left: 6px;
-      color: var(--text-3);
-      font-size: 11px;
-      font-weight: 500;
-    }
-
-    .verify summary::after {
-      content: "+";
-      color: var(--text-3);
-      font-size: 18px;
-      font-weight: 400;
-      line-height: 1;
-    }
-
-    .verify[open] summary::after {
-      content: "−";
-    }
-
-    .verify-body {
-      padding: 0 16px 16px;
-    }
-
+    .verify summary::-webkit-details-marker { display: none; }
+    .verify summary::after { content: "+"; color: var(--text-3); font-size: 18px; font-weight: 400; line-height: 1; }
+    .verify[open] summary::after { content: "−"; }
+    .verify-body { padding: 0 16px 16px; }
     .verify pre {
-      margin: 0 0 10px;
-      padding: 13px 14px;
-      overflow-x: auto;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      background: var(--surface-2);
-      color: var(--text-2);
-      font-family: var(--mono);
-      font-size: 12px;
-      line-height: 1.6;
+      margin: 0 0 10px; padding: 13px 14px; overflow-x: auto; border: 1px solid var(--border); border-radius: 8px;
+      background: var(--surface-2); color: var(--text-2); font-family: var(--mono); font-size: 12px; line-height: 1.6;
     }
-
-    .verify p {
-      margin: 0;
-      color: var(--text-3);
-      font-size: 12px;
-    }
+    .verify p { margin: 0; color: var(--text-3); font-size: 12px; }
 
     .warning {
-      display: flex;
-      gap: 16px;
-      margin-top: 28px;
-      padding: 20px;
-      border: 1px solid var(--warning-border);
-      border-radius: var(--radius);
-      background: var(--warning-bg);
-      color: var(--warning);
+      display: flex; gap: 16px; margin-top: 28px; padding: 20px;
+      border: 1px solid var(--warning-border); border-radius: var(--radius); background: var(--warning-bg); color: var(--warning);
     }
+    .warning-icon { display: grid; place-items: center; width: 38px; height: 38px; flex: none; border-radius: 11px; background: rgba(255, 255, 255, 0.45); color: var(--warning); }
+    @media (prefers-color-scheme: dark) { .warning-icon { background: rgba(255, 255, 255, 0.06); } }
+    .warning-icon svg { width: 21px; height: 21px; }
+    .warning-body { min-width: 0; }
+    .warning h2 { margin: 0 0 6px; font-size: 16px; letter-spacing: -0.01em; }
+    .warning p { margin: 0 0 6px; font-size: 13px; line-height: 1.65; }
+    .warning p:last-child { margin-bottom: 0; }
+    .warning .warning-foot { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--warning-border); font-size: 12px; font-weight: 600; }
 
-    .warning-icon {
-      display: grid;
-      place-items: center;
-      width: 38px;
-      height: 38px;
-      flex: none;
-      border-radius: 11px;
-      background: rgba(255, 255, 255, 0.45);
-      color: var(--warning);
-    }
+    .about-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .about-card { padding: 18px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); box-shadow: var(--shadow-sm); }
+    .about-card h3 { margin: 0 0 5px; font-size: 14px; letter-spacing: -0.01em; }
+    .about-card p { margin: 0; color: var(--text-2); font-size: 12px; line-height: 1.6; }
 
-    @media (prefers-color-scheme: dark) {
-      .warning-icon {
-        background: rgba(255, 255, 255, 0.06);
-      }
-    }
-
-    .warning-icon svg {
-      width: 21px;
-      height: 21px;
-    }
-
-    .warning-body {
-      min-width: 0;
-    }
-
-    .warning h2 {
-      margin: 0 0 6px;
-      font-size: 16px;
-      letter-spacing: -0.01em;
-    }
-
-    .warning h2 span {
-      margin-left: 6px;
-      color: var(--warning);
-      font-size: 0.72em;
-      font-weight: 500;
-      opacity: 0.75;
-    }
-
-    .warning p {
-      margin: 0 0 6px;
-      font-size: 13px;
-      line-height: 1.65;
-    }
-
-    .warning p:last-child {
-      margin-bottom: 0;
-    }
-
-    .warning .en {
-      color: var(--warning);
-      font-size: 12px;
-      opacity: 0.82;
-    }
-
-    .warning .warning-foot {
-      margin-top: 10px;
-      padding-top: 10px;
-      border-top: 1px solid var(--warning-border);
-      font-size: 12px;
-      font-weight: 600;
-    }
-
-    .about-grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 14px;
-    }
-
-    .about-card {
-      padding: 18px;
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      background: var(--surface);
-      box-shadow: var(--shadow-sm);
-    }
-
-    .about-card h3 {
-      margin: 0 0 5px;
-      font-size: 14px;
-      letter-spacing: -0.01em;
-    }
-
-    .about-card h3 span {
-      display: block;
-      margin-top: 2px;
-      color: var(--text-3);
-      font-size: 10px;
-      font-weight: 500;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-    }
-
-    .about-card p {
-      margin: 0;
-      color: var(--text-2);
-      font-size: 12px;
-      line-height: 1.6;
-    }
-
-    .link-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 14px;
-    }
-
+    .link-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
     .link-card {
-      display: flex;
-      align-items: center;
-      gap: 13px;
-      padding: 16px 18px;
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      background: var(--surface);
-      box-shadow: var(--shadow-sm);
-      color: var(--text);
+      display: flex; align-items: center; gap: 13px; padding: 16px 18px;
+      border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); box-shadow: var(--shadow-sm); color: var(--text);
       transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
     }
+    .link-card:hover { border-color: var(--border-strong); box-shadow: var(--shadow-lg); text-decoration: none; transform: translateY(-1px); }
+    .link-icon { display: grid; place-items: center; width: 36px; height: 36px; flex: none; border-radius: 10px; background: var(--surface-2); color: var(--text-2); }
+    .link-icon svg { width: 19px; height: 19px; }
+    .link-text { min-width: 0; flex: 1; }
+    .link-text strong { display: block; font-size: 14px; letter-spacing: -0.01em; }
+    .link-text small { display: block; margin-top: 1px; color: var(--text-3); font-size: 11px; }
+    .link-arrow { width: 16px; height: 16px; flex: none; color: var(--text-3); transition: transform 0.18s ease; }
+    .link-card:hover .link-arrow { transform: translateX(2px); }
 
-    .link-card:hover {
-      border-color: var(--border-strong);
-      box-shadow: var(--shadow-lg);
-      text-decoration: none;
-      transform: translateY(-1px);
-    }
-
-    .link-icon {
-      display: grid;
-      place-items: center;
-      width: 36px;
-      height: 36px;
-      flex: none;
-      border-radius: 10px;
-      background: var(--surface-2);
-      color: var(--text-2);
-    }
-
-    .link-icon svg {
-      width: 19px;
-      height: 19px;
-    }
-
-    .link-text {
-      min-width: 0;
-      flex: 1;
-    }
-
-    .link-text strong {
-      display: block;
-      font-size: 14px;
-      letter-spacing: -0.01em;
-    }
-
-    .link-text small {
-      display: block;
-      margin-top: 1px;
-      color: var(--text-3);
-      font-size: 11px;
-    }
-
-    .link-arrow {
-      width: 16px;
-      height: 16px;
-      flex: none;
-      color: var(--text-3);
-      transition: transform 0.18s ease;
-    }
-
-    .link-card:hover .link-arrow {
-      transform: translateX(2px);
-    }
-
-    .footer {
-      border-top: 1px solid var(--border);
-      background: var(--surface);
-    }
-
+    .footer { border-top: 1px solid var(--border); background: var(--surface); }
     .footer-inner {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      max-width: var(--max);
-      margin: 0 auto;
-      padding: 26px 24px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px;
+      max-width: var(--max); margin: 0 auto; padding: 26px 24px;
     }
-
-    .footer-brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      color: var(--text);
-      font-size: 13px;
-      font-weight: 600;
-    }
-
-    .footer-brand .app-icon {
-      width: 24px;
-      height: 24px;
-      border-radius: 6px;
-    }
-
-    .footer-license {
-      margin: 0;
-      color: var(--text-3);
-      font-size: 11px;
-    }
-
-    .footer-license a {
-      font-weight: 600;
-    }
-
-    .footer-links {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 16px;
-      font-size: 12px;
-      font-weight: 500;
-    }
-
-    .footer-links a {
-      color: var(--text-2);
-    }
+    .footer-brand { display: flex; align-items: center; gap: 10px; color: var(--text); font-size: 13px; font-weight: 600; }
+    .footer-brand .app-icon { width: 24px; height: 24px; border-radius: 6px; }
+    .footer-license { margin: 0; color: var(--text-3); font-size: 11px; }
+    .footer-license a { font-weight: 600; }
+    .footer-links { display: flex; flex-wrap: wrap; gap: 16px; font-size: 12px; font-weight: 500; }
+    .footer-links a { color: var(--text-2); }
 
     .toast {
-      position: fixed;
-      left: 50%;
-      bottom: 28px;
-      z-index: 50;
-      padding: 10px 16px;
-      border-radius: 999px;
-      background: var(--text);
-      color: var(--bg);
-      box-shadow: var(--shadow-lg);
-      font-size: 13px;
-      font-weight: 600;
-      opacity: 0;
-      pointer-events: none;
-      transform: translate(-50%, 12px);
+      position: fixed; left: 50%; bottom: 28px; z-index: 50; padding: 10px 16px; border-radius: 999px;
+      background: var(--text); color: var(--bg); box-shadow: var(--shadow-lg); font-size: 13px; font-weight: 600;
+      opacity: 0; pointer-events: none; transform: translate(-50%, 12px);
       transition: opacity 0.18s ease, transform 0.18s ease;
     }
-
-    .toast.show {
-      opacity: 1;
-      transform: translate(-50%, 0);
-    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
     @media (max-width: 780px) {
-      .download-grid,
-      .about-grid,
-      .link-grid {
-        grid-template-columns: 1fr;
-      }
-
-      .section-head {
-        align-items: flex-start;
-        flex-direction: column;
-        gap: 8px;
-      }
-
-      .section-head h2 span {
-        display: block;
-        margin: 2px 0 0;
-        font-size: 0.6em;
-      }
+      .download-grid, .about-grid, .link-grid { grid-template-columns: 1fr; }
+      .section-head { align-items: flex-start; flex-direction: column; gap: 8px; }
+      .section-head h2 span { display: block; margin: 2px 0 0; font-size: 0.6em; }
     }
-
     @media (max-width: 600px) {
-      .topbar-inner,
-      main,
-      .footer-inner {
-        padding-left: 18px;
-        padding-right: 18px;
-      }
-
-      .topnav {
-        gap: 14px;
-      }
-
-      .brand-badge {
-        display: none;
-      }
-
-      .hero {
-        padding-top: 44px;
-      }
-
-      .hero-actions {
-        flex-direction: column;
-        align-items: stretch;
-      }
-
-      .button {
-        width: 100%;
-      }
-
-      .hash-row {
-        flex-direction: column;
-        align-items: stretch;
-      }
-
-      .copy-button {
-        width: 100%;
-      }
-
-      .warning {
-        flex-direction: column;
-        gap: 12px;
-      }
-
-      .footer-inner {
-        flex-direction: column;
-        align-items: flex-start;
-      }
+      .topbar-inner, main, .footer-inner { padding-left: 18px; padding-right: 18px; }
+      .topbar-right { gap: 12px; }
+      .topnav { display: none; }
+      .brand-badge { display: none; }
+      .hero { padding-top: 44px; }
+      .hero-actions { flex-direction: column; align-items: stretch; }
+      .button { width: 100%; }
+      .hash-row { flex-direction: column; align-items: stretch; }
+      .copy-button { width: 100%; }
+      .warning { flex-direction: column; gap: 12px; }
+      .footer-inner { flex-direction: column; align-items: flex-start; }
     }
-
     @media (prefers-reduced-motion: reduce) {
-      html {
-        scroll-behavior: auto;
-      }
-
-      *,
-      *::before,
-      *::after {
-        animation-duration: 0.01ms !important;
-        animation-iteration-count: 1 !important;
-        transition-duration: 0.01ms !important;
-      }
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
     }
   </style>
 </head>
@@ -992,7 +327,7 @@
 
   <header class="topbar">
     <div class="topbar-inner">
-      <a class="brand" href="#top" aria-label="Dev ipa code ページ上部へ">
+      <a class="brand" href="#top" data-aria-ja="Dev ipa code ページ上部へ" data-aria-en="Dev ipa code — back to top" aria-label="Dev ipa code ページ上部へ">
         <svg class="app-icon" viewBox="0 0 64 64" aria-hidden="true">
           <rect width="64" height="64" rx="15" fill="url(#appGradient)"></rect>
           <path d="M20 18h17l7 7v21H20z" fill="none" stroke="#fff" stroke-width="3.5" stroke-linejoin="round"></path>
@@ -1002,10 +337,16 @@
         <span class="brand-name">Dev ipa code</span>
         <span class="brand-badge">v0.13.0</span>
       </a>
-      <nav class="topnav" aria-label="サイトリンク">
-        <a href="https://github.com/RUSK-gethub/dev-ipa-code" target="_blank" rel="noopener">GitHub</a>
-        <a href="https://github.com/RUSK-gethub/dev-ipa-code/releases" target="_blank" rel="noopener">Releases</a>
-      </nav>
+      <div class="topbar-right">
+        <nav class="topnav" data-aria-ja="サイトリンク" data-aria-en="Site links" aria-label="サイトリンク">
+          <a href="https://github.com/RUSK-gethub/dev-ipa-code" target="_blank" rel="noopener">GitHub</a>
+          <a href="https://github.com/RUSK-gethub/dev-ipa-code/releases" target="_blank" rel="noopener">Releases</a>
+        </nav>
+        <div class="lang-switch" role="group" data-aria-ja="言語" data-aria-en="Language" aria-label="言語">
+          <button type="button" data-set-lang="ja" aria-pressed="true" lang="ja">日本語</button>
+          <button type="button" data-set-lang="en" aria-pressed="false" lang="en">English</button>
+        </div>
+      </div>
     </div>
   </header>
 
@@ -1013,11 +354,14 @@
     <section class="hero" aria-labelledby="hero-title">
       <div class="eyebrow">
         <span class="status-dot" aria-hidden="true"></span>
-        Latest release · v0.13.0
+        <span class="t-ja">最新リリース · v0.13.0</span><span class="t-en" lang="en">Latest release · v0.13.0</span>
       </div>
-      <h1 id="hero-title">Windows で、<span class="accent">IPA を作る。</span></h1>
-      <p class="lead">ローカルで IPA を作成する Windows ツール。パッケージング、構成検証、ビルドパイプラインをひとつのワークフローに。Windows だけで未署名 IPA を作り、構造検証まで確認済みです。<strong>署名・実機転送は別工程</strong>です。</p>
-      <p class="lead-en" lang="en">A local Windows tool for creating, inspecting, and packaging IPA files. Verified on Windows alone: build an unsigned IPA and validate its structure. Code signing and device transfer are separate steps.</p>
+      <h1 id="hero-title">
+        <span class="t-ja">Windows で、<span class="accent">IPA を作る。</span></span>
+        <span class="t-en" lang="en">Build IPAs <span class="accent">on Windows.</span></span>
+      </h1>
+      <p class="lead t-ja">ローカルで IPA を作成する Windows ツール。パッケージング、構成検証、ビルドパイプラインをひとつのワークフローに。Windows だけで未署名 IPA を作り、構造検証まで確認済みです。<strong>署名・実機転送は別工程</strong>です。</p>
+      <p class="lead t-en" lang="en">A local Windows tool for creating, inspecting, and packaging IPA files — packaging, structure validation, and the build pipeline in one workflow. Verified on Windows alone: build an unsigned IPA and validate its structure. Code signing and device transfer are separate steps.</p>
 
       <div class="hero-actions">
         <a class="button primary" href="https://github.com/RUSK-gethub/dev-ipa-code/releases/download/v0.13.0/Dev-ipa-code-Setup.exe">
@@ -1026,7 +370,7 @@
             <path d="m7 10 5 5 5-5"></path>
             <path d="M5 21h14"></path>
           </svg>
-          セットアップ版をダウンロード
+          <span class="t-ja">セットアップ版をダウンロード</span><span class="t-en" lang="en">Download installer</span>
         </a>
         <a class="button secondary" href="https://github.com/RUSK-gethub/dev-ipa-code/releases/download/v0.13.0/Dev-ipa-code-Portable.zip">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1035,20 +379,23 @@
             <path d="M3 8h18"></path>
             <path d="M9 12h6"></path>
           </svg>
-          ポータブル版をダウンロード
+          <span class="t-ja">ポータブル版をダウンロード</span><span class="t-en" lang="en">Download portable</span>
         </a>
       </div>
 
-      <p class="requirements">Windows 10 / 11 (64-bit) · Setup.exe は管理者権限不要 · Portable.zip は展開して実行</p>
-      <p class="source-note">ソースコードとリリースノートは <a href="https://github.com/RUSK-gethub/dev-ipa-code" target="_blank" rel="noopener">GitHub</a> と <a href="https://github.com/RUSK-gethub/dev-ipa-code/releases" target="_blank" rel="noopener">Releases</a> で公開しています。</p>
+      <p class="requirements t-ja">Windows 10 / 11 (64-bit) · Setup.exe は管理者権限不要 · Portable.zip は展開して実行</p>
+      <p class="requirements t-en" lang="en">Windows 10 / 11 (64-bit) · Setup.exe needs no administrator rights · Portable.zip: extract and run</p>
+      <p class="source-note t-ja">ソースコードとリリースノートは <a href="https://github.com/RUSK-gethub/dev-ipa-code" target="_blank" rel="noopener">GitHub</a> と <a href="https://github.com/RUSK-gethub/dev-ipa-code/releases" target="_blank" rel="noopener">Releases</a> で公開しています。</p>
+      <p class="source-note t-en" lang="en">Source code and release notes are available on <a href="https://github.com/RUSK-gethub/dev-ipa-code" target="_blank" rel="noopener">GitHub</a> and <a href="https://github.com/RUSK-gethub/dev-ipa-code/releases" target="_blank" rel="noopener">Releases</a>.</p>
     </section>
 
     <section class="section" aria-labelledby="release-title">
       <div class="section-head">
-        <h2 id="release-title">Release v0.13.0 <span>ダウンロードとチェックサム</span></h2>
+        <h2 id="release-title">Release v0.13.0 <span class="t-ja">ダウンロードとチェックサム</span><span class="t-en" lang="en">Downloads &amp; checksums</span></h2>
         <span class="release-badge">Latest</span>
       </div>
-      <p class="section-lead">Windows 向けの 2 つの配布形式を用意しています。ダウンロード後に SHA-256 を確認できます。</p>
+      <p class="section-lead t-ja">Windows 向けの 2 つの配布形式を用意しています。ダウンロード後に SHA-256 を確認できます。</p>
+      <p class="section-lead t-en" lang="en">Two Windows distributions are available. You can verify the SHA-256 after downloading.</p>
 
       <div class="download-grid">
         <article class="download-card">
@@ -1060,12 +407,12 @@
                 <path d="M5 21h14"></path>
               </svg>
             </div>
-            <h3 class="card-title">セットアップ版 <span>Dev-ipa-code-Setup.exe</span></h3>
+            <h3 class="card-title"><span class="t-ja">セットアップ版</span><span class="t-en" lang="en">Installer</span> <span class="file">Dev-ipa-code-Setup.exe</span></h3>
           </div>
-          <p class="card-desc">スタートメニューに登録するインストーラー。管理者権限は不要です。</p>
-          <p class="card-desc-en" lang="en">Per-user installer. No administrator rights required.</p>
+          <p class="card-desc t-ja">スタートメニューに登録するインストーラー。管理者権限は不要です。</p>
+          <p class="card-desc t-en" lang="en">Per-user installer that adds an entry to the Start menu. No administrator rights required.</p>
           <a class="card-link" href="https://github.com/RUSK-gethub/dev-ipa-code/releases/download/v0.13.0/Dev-ipa-code-Setup.exe">
-            Setup.exe をダウンロード
+            <span class="t-ja">Setup.exe をダウンロード</span><span class="t-en" lang="en">Download Setup.exe</span>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M5 12h14"></path>
               <path d="m13 6 6 6-6 6"></path>
@@ -1075,7 +422,7 @@
             <span class="hash-label">SHA-256</span>
             <div class="hash-row">
               <code class="hash" id="sha-setup">594badf151815e6d68ab9d990617dbccb18dfedc9f8f7cbea33bc825565f2c30</code>
-              <button class="copy-button" type="button" data-copy-target="sha-setup" aria-label="Setup.exe の SHA-256 をコピー">
+              <button class="copy-button" type="button" data-copy-target="sha-setup" data-aria-ja="Setup.exe の SHA-256 をコピー" data-aria-en="Copy SHA-256 of Setup.exe" aria-label="Setup.exe の SHA-256 をコピー">
                 <svg class="icon-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <rect x="9" y="9" width="11" height="11" rx="2"></rect>
                   <path d="M5 15V5a2 2 0 0 1 2-2h10"></path>
@@ -1099,12 +446,12 @@
                 <path d="M9 12h6"></path>
               </svg>
             </div>
-            <h3 class="card-title">ポータブル版 <span>Dev-ipa-code-Portable.zip</span></h3>
+            <h3 class="card-title"><span class="t-ja">ポータブル版</span><span class="t-en" lang="en">Portable</span> <span class="file">Dev-ipa-code-Portable.zip</span></h3>
           </div>
-          <p class="card-desc">展開してすぐに実行できるポータブル版。PATH やレジストリを変更しません。</p>
-          <p class="card-desc-en" lang="en">Extract-and-run build. Does not modify PATH or the registry.</p>
+          <p class="card-desc t-ja">展開してすぐに実行できるポータブル版。PATH やレジストリを変更しません。</p>
+          <p class="card-desc t-en" lang="en">Extract and run. Does not modify PATH or the registry.</p>
           <a class="card-link" href="https://github.com/RUSK-gethub/dev-ipa-code/releases/download/v0.13.0/Dev-ipa-code-Portable.zip">
-            Portable.zip をダウンロード
+            <span class="t-ja">Portable.zip をダウンロード</span><span class="t-en" lang="en">Download Portable.zip</span>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M5 12h14"></path>
               <path d="m13 6 6 6-6 6"></path>
@@ -1114,7 +461,7 @@
             <span class="hash-label">SHA-256</span>
             <div class="hash-row">
               <code class="hash" id="sha-portable">771eef977817d4e2727332a1307c6309cdc3772368d84360774130e19668fd06</code>
-              <button class="copy-button" type="button" data-copy-target="sha-portable" aria-label="Portable.zip の SHA-256 をコピー">
+              <button class="copy-button" type="button" data-copy-target="sha-portable" data-aria-ja="Portable.zip の SHA-256 をコピー" data-aria-en="Copy SHA-256 of Portable.zip" aria-label="Portable.zip の SHA-256 をコピー">
                 <svg class="icon-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <rect x="9" y="9" width="11" height="11" rx="2"></rect>
                   <path d="M5 15V5a2 2 0 0 1 2-2h10"></path>
@@ -1131,40 +478,47 @@
 
       <details class="verify">
         <summary>
-          <span class="summary-title">PowerShell で確認 <span class="summary-en">Verify in PowerShell</span></span>
+          <span class="summary-title"><span class="t-ja">PowerShell で確認</span><span class="t-en" lang="en">Verify in PowerShell</span></span>
         </summary>
         <div class="verify-body">
           <pre><code>Get-FileHash .\Dev-ipa-code-Setup.exe -Algorithm SHA256
 Get-FileHash .\Dev-ipa-code-Portable.zip -Algorithm SHA256</code></pre>
-          <p>表示されたハッシュが上の SHA-256 と一致することを確認してください。 / Compare the output with the SHA-256 values above.</p>
+          <p class="t-ja">表示されたハッシュが上の SHA-256 と一致することを確認してください。</p>
+          <p class="t-en" lang="en">Make sure the output matches the SHA-256 values above.</p>
         </div>
       </details>
     </section>
 
     <section class="section" aria-labelledby="verified-title">
       <div class="section-head">
-        <h2 id="verified-title">Windows だけで作れること <span>Verified scope</span></h2>
+        <h2 id="verified-title"><span class="t-ja">Windows だけで作れること</span><span class="t-en" lang="en">What you can build on Windows</span></h2>
       </div>
-      <p class="section-lead">確認済みの範囲は「GUI ビルド → 未署名 IPA → <code>dsap inspect</code> で構造 VALID」までです。署名・実機転送・実機動作は別工程です。</p>
+      <p class="section-lead t-ja">確認済みの範囲は「GUI ビルド → 未署名 IPA → <code>dsap inspect</code> で構造 VALID」までです。署名・実機転送・実機動作は別工程です。</p>
+      <p class="section-lead t-en" lang="en">The verified scope covers “GUI build → unsigned IPA → structural VALID with <code>dsap inspect</code>”. Code signing, device transfer, and testing on a device are separate steps.</p>
       <div class="about-grid">
         <article class="about-card">
-          <h3>Windows だけでビルド <span>No Apple SDK</span></h3>
-          <p>LLVM の <code>clang</code> + <code>ld64.lld</code> と生成 TBD スタブを使い、iPhoneOS SDK なしで Objective-C サンプルをコンパイル・リンク・<code>.app</code> 化し、<strong>未署名 IPA</strong> を生成できます。GUI の Build ページと <code>dsap build</code> の両方で確認済みです。</p>
+          <h3><span class="t-ja">Windows だけでビルド</span><span class="t-en" lang="en">Build on Windows alone — no Apple SDK</span></h3>
+          <p class="t-ja">LLVM の <code>clang</code> + <code>ld64.lld</code> と生成 TBD スタブを使い、iPhoneOS SDK なしで Objective-C サンプルをコンパイル・リンク・<code>.app</code> 化し、<strong>未署名 IPA</strong> を生成できます。GUI の Build ページと <code>dsap build</code> の両方で確認済みです。</p>
+          <p class="t-en" lang="en">Using LLVM’s <code>clang</code> and <code>ld64.lld</code> with generated TBD stubs, you can compile, link, and package an Objective-C sample into a <code>.app</code> and produce an <strong>unsigned IPA</strong> without the iPhoneOS SDK. Verified in both the GUI Build page and <code>dsap build</code>.</p>
         </article>
         <article class="about-card">
-          <h3><code>dsap inspect</code> は構造検証のみ <span>Structural only</span></h3>
-          <p><code>dsap inspect</code> は ZIP レイアウト、<code>Payload/&lt;App&gt;.app</code>、<code>Info.plist</code>、<code>PkgInfo</code>、実行ファイルを確認します。コード署名、プロビジョニング、エンタイトルメント、公証、実機での動作は検証しません。</p>
+          <h3><span class="t-ja"><code>dsap inspect</code> は構造検証のみ</span><span class="t-en" lang="en"><code>dsap inspect</code> — structural checks only</span></h3>
+          <p class="t-ja"><code>dsap inspect</code> は ZIP レイアウト、<code>Payload/&lt;App&gt;.app</code>、<code>Info.plist</code>、<code>PkgInfo</code>、実行ファイルを確認します。コード署名、プロビジョニング、エンタイトルメント、公証、実機での動作は検証しません。</p>
+          <p class="t-en" lang="en"><code>dsap inspect</code> checks the ZIP layout, <code>Payload/&lt;App&gt;.app</code>, <code>Info.plist</code>, <code>PkgInfo</code>, and the executable. It does not verify code signing, provisioning, entitlements, notarization, or behavior on a device.</p>
         </article>
         <article class="about-card">
-          <h3>署名・実機転送は別工程 <span>Signing is separate</span></h3>
-          <p>生成される IPA は未署名で、そのままでは実機にインストールできません。署名・実機転送・実機での動作確認は各自の別工程です。無料 Apple ID の署名は一般に同時 3 アプリ・1 週間あたり 10 App ID が上限とされます（Apple の最新公式条件は未確認）。</p>
+          <h3><span class="t-ja">署名・実機転送は別工程</span><span class="t-en" lang="en">Signing and device transfer are separate steps</span></h3>
+          <p class="t-ja">生成される IPA は未署名で、そのままでは実機にインストールできません。署名・実機転送・実機での動作確認は各自の別工程です。無料 Apple ID の署名は一般に同時 3 アプリ・1 週間あたり 10 App ID が上限とされます（Apple の最新公式条件は未確認）。</p>
+          <p class="t-en" lang="en">The generated IPA is unsigned and cannot be installed on a device as-is. Code signing, device transfer, and testing on a device are separate steps. Free Apple ID signing is generally limited to 3 apps at a time and 10 App IDs per week (current Apple official terms not verified).</p>
         </article>
         <article class="about-card">
-          <h3>自動更新（開発版 v0.14.0） <span>Auto-update</span></h3>
-          <p>開発版では <code>dsap update</code> を追加しました。最新の GitHub Release を確認し、ユーザー確認後にダウンロード、<code>checksums.txt</code> の SHA-256 を検証してから適用します。ポータブル版はバックアップと失敗時ロールバック付きです。公開済み v0.13.0 の配布物にはまだ含まれていません。</p>
+          <h3><span class="t-ja">自動更新（未公開の開発版 v0.14.0）</span><span class="t-en" lang="en">Auto-update (unreleased development v0.14.0)</span></h3>
+          <p class="t-ja">開発版では <code>dsap update</code> を追加しました。最新の GitHub Release を確認し、ユーザー確認後にダウンロード、<code>checksums.txt</code> の SHA-256 を検証してから適用します。ポータブル版はバックアップと失敗時ロールバック付きです。v0.14.0 は未公開で、公開済み v0.13.0 の配布物にはまだ含まれていません。</p>
+          <p class="t-en" lang="en">The development line adds <code>dsap update</code>. It checks the latest GitHub Release, downloads after user confirmation, verifies the SHA-256 in <code>checksums.txt</code>, and then applies it. The portable build includes backup and rollback on failure. v0.14.0 is not published yet, and the published v0.13.0 artifacts do not include it.</p>
         </article>
       </div>
-      <p class="source-note">再現手順と確認範囲: <a href="https://github.com/RUSK-gethub/dev-ipa-code/blob/main/docs/sdk-free-build.md" target="_blank" rel="noopener">docs/sdk-free-build.md</a> ・ <code>examples/hello-ios/</code> ／ 調査メモ: <a href="https://github.com/RUSK-gethub/dev-ipa-code/blob/main/docs/signing-install-research.md" target="_blank" rel="noopener">docs/signing-install-research.md</a></p>
+      <p class="source-note t-ja">再現手順と確認範囲: <a href="https://github.com/RUSK-gethub/dev-ipa-code/blob/main/docs/sdk-free-build.md" target="_blank" rel="noopener">docs/sdk-free-build.md</a> ・ <code>examples/hello-ios/</code> ／ 調査メモ: <a href="https://github.com/RUSK-gethub/dev-ipa-code/blob/main/docs/signing-install-research.md" target="_blank" rel="noopener">docs/signing-install-research.md</a></p>
+      <p class="source-note t-en" lang="en">Reproduction steps and verified scope: <a href="https://github.com/RUSK-gethub/dev-ipa-code/blob/main/docs/sdk-free-build.md" target="_blank" rel="noopener">docs/sdk-free-build.md</a> · <code>examples/hello-ios/</code> / Research notes: <a href="https://github.com/RUSK-gethub/dev-ipa-code/blob/main/docs/signing-install-research.md" target="_blank" rel="noopener">docs/signing-install-research.md</a></p>
     </section>
 
     <section class="warning" aria-labelledby="smartscreen-title">
@@ -1175,36 +529,40 @@ Get-FileHash .\Dev-ipa-code-Portable.zip -Algorithm SHA256</code></pre>
         </svg>
       </div>
       <div class="warning-body">
-        <h2 id="smartscreen-title">SmartScreen の警告 <span>SmartScreen warning</span></h2>
-        <p>このビルドはコード署名されていません。初回起動時に「Windows によって PC が保護されました」と表示されることがあります。配布元と SHA-256 を確認したうえで、<strong>詳細情報</strong> → <strong>実行</strong> を選んでください。</p>
-        <p class="en" lang="en">These builds are not code-signed. If you downloaded the file from the official release and its SHA-256 matches, choose <strong>More info</strong> &gt; <strong>Run anyway</strong>.</p>
-        <p class="warning-foot">SmartScreen や Microsoft Defender は無効化しないでください。 / Do not disable SmartScreen or Microsoft Defender.</p>
+        <h2 id="smartscreen-title"><span class="t-ja">SmartScreen の警告</span><span class="t-en" lang="en">SmartScreen warning</span></h2>
+        <p class="t-ja">このビルドはコード署名されていません。初回起動時に「Windows によって PC が保護されました」と表示されることがあります。配布元と SHA-256 を確認したうえで、<strong>詳細情報</strong> → <strong>実行</strong> を選んでください。</p>
+        <p class="t-en" lang="en">These builds are not code-signed, so Windows may show “Windows protected your PC” on first launch. If you downloaded the file from the official release and its SHA-256 matches, choose <strong>More info</strong> &gt; <strong>Run anyway</strong>.</p>
+        <p class="warning-foot t-ja">SmartScreen や Microsoft Defender は無効化しないでください。</p>
+        <p class="warning-foot t-en" lang="en">Do not disable SmartScreen or Microsoft Defender.</p>
       </div>
     </section>
 
     <section class="section" aria-labelledby="about-title">
       <div class="section-head">
-        <h2 id="about-title">Dev ipa code について <span>About</span></h2>
+        <h2 id="about-title"><span class="t-ja">Dev ipa code について</span><span class="t-en" lang="en">About Dev ipa code</span></h2>
       </div>
       <div class="about-grid">
         <article class="about-card">
-          <h3>ローカルで完結 <span>Local by design</span></h3>
-          <p>Windows 上で IPA の作成、構成検証、ビルドを実行します。</p>
+          <h3><span class="t-ja">ローカルで完結</span><span class="t-en" lang="en">Local by design</span></h3>
+          <p class="t-ja">Windows 上で IPA の作成、構成検証、ビルドを実行します。</p>
+          <p class="t-en" lang="en">Create, validate, and build IPAs entirely on Windows.</p>
         </article>
         <article class="about-card">
-          <h3>実験的プロジェクト <span>Experimental</span></h3>
-          <p>v0.13.0 は初期リリースです。UI や機能は変更される可能性があります。</p>
+          <h3><span class="t-ja">実験的プロジェクト</span><span class="t-en" lang="en">Experimental</span></h3>
+          <p class="t-ja">v0.13.0 は初期リリースです。UI や機能は変更される可能性があります。</p>
+          <p class="t-en" lang="en">v0.13.0 is an early release. The UI and features may change.</p>
         </article>
         <article class="about-card">
-          <h3>オープンソース <span>Open source</span></h3>
-          <p>GNU General Public License v3.0（GPL-3.0）の下で公開されています。</p>
+          <h3><span class="t-ja">オープンソース</span><span class="t-en" lang="en">Open source</span></h3>
+          <p class="t-ja">GNU General Public License v3.0（GPL-3.0）の下で公開されています。</p>
+          <p class="t-en" lang="en">Released under the GNU General Public License v3.0 (GPL-3.0).</p>
         </article>
       </div>
     </section>
 
     <section class="section" aria-labelledby="links-title">
       <div class="section-head">
-        <h2 id="links-title">リンク <span>Links</span></h2>
+        <h2 id="links-title"><span class="t-ja">リンク</span><span class="t-en" lang="en">Links</span></h2>
       </div>
       <div class="link-grid">
         <a class="link-card" href="https://github.com/RUSK-gethub/dev-ipa-code" target="_blank" rel="noopener">
@@ -1214,8 +572,8 @@ Get-FileHash .\Dev-ipa-code-Portable.zip -Algorithm SHA256</code></pre>
             </svg>
           </span>
           <span class="link-text">
-            <strong>GitHub リポジトリ</strong>
-            <small>ソースコードとドキュメント</small>
+            <strong class="t-ja">GitHub リポジトリ</strong><strong class="t-en" lang="en">GitHub repository</strong>
+            <small class="t-ja">ソースコードとドキュメント</small><small class="t-en" lang="en">Source code and documentation</small>
           </span>
           <svg class="link-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M5 12h14"></path>
@@ -1231,7 +589,7 @@ Get-FileHash .\Dev-ipa-code-Portable.zip -Algorithm SHA256</code></pre>
           </span>
           <span class="link-text">
             <strong>GitHub Releases</strong>
-            <small>すべてのリリースとダウンロード</small>
+            <small class="t-ja">すべてのリリースとダウンロード</small><small class="t-en" lang="en">All releases and downloads</small>
           </span>
           <svg class="link-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M5 12h14"></path>
@@ -1253,8 +611,9 @@ Get-FileHash .\Dev-ipa-code-Portable.zip -Algorithm SHA256</code></pre>
         </svg>
         Dev ipa code
       </div>
-      <p class="footer-license">GNU General Public License v3.0（<a href="https://github.com/RUSK-gethub/dev-ipa-code/blob/main/LICENSE" target="_blank" rel="noopener">GPL-3.0</a>）の下で公開されています。 / Released under the GNU General Public License v3.0.</p>
-      <nav class="footer-links" aria-label="フッターリンク">
+      <p class="footer-license t-ja">GNU General Public License v3.0（<a href="https://github.com/RUSK-gethub/dev-ipa-code/blob/main/LICENSE" target="_blank" rel="noopener">GPL-3.0</a>）の下で公開されています。</p>
+      <p class="footer-license t-en" lang="en">Released under the GNU General Public License v3.0 (<a href="https://github.com/RUSK-gethub/dev-ipa-code/blob/main/LICENSE" target="_blank" rel="noopener">GPL-3.0</a>).</p>
+      <nav class="footer-links" data-aria-ja="フッターリンク" data-aria-en="Footer links" aria-label="フッターリンク">
         <a href="https://github.com/RUSK-gethub/dev-ipa-code" target="_blank" rel="noopener">GitHub</a>
         <a href="https://github.com/RUSK-gethub/dev-ipa-code/releases" target="_blank" rel="noopener">Releases</a>
         <a href="https://github.com/RUSK-gethub/dev-ipa-code/blob/main/LICENSE" target="_blank" rel="noopener">License</a>
@@ -1266,8 +625,56 @@ Get-FileHash .\Dev-ipa-code-Portable.zip -Algorithm SHA256</code></pre>
 
   <script>
     (() => {
+      const STR = {
+        ja: {
+          title: "Dev ipa code — Windows で IPA を作る",
+          desc: "Dev ipa code (dsap) — ローカルで IPA を作成する Windows ツール。v0.13.0 の Setup.exe と Portable.zip をダウンロードできます。",
+          copy: "コピー",
+          copied: "コピー済み",
+          toast: "SHA-256 をコピーしました",
+          fail: "コピーできませんでした。手動で選択してください。"
+        },
+        en: {
+          title: "Dev ipa code — Build IPAs on Windows",
+          desc: "Dev ipa code (dsap) — a Windows tool for creating, inspecting, and packaging IPA files locally. Download Setup.exe or Portable.zip for v0.13.0.",
+          copy: "Copy",
+          copied: "Copied",
+          toast: "SHA-256 copied",
+          fail: "Could not copy. Please select it manually."
+        }
+      };
+
+      const root = document.documentElement;
+      const descMeta = document.querySelector('meta[name="description"]');
       const toast = document.getElementById("toast");
+      const getLang = () => (root.dataset.lang === "en" ? "en" : "ja");
       let toastTimer;
+
+      const applyLang = (lang, persist) => {
+        root.dataset.lang = lang;
+        root.lang = lang;
+        document.title = STR[lang].title;
+        if (descMeta) descMeta.setAttribute("content", STR[lang].desc);
+
+        document.querySelectorAll("[data-set-lang]").forEach((b) => {
+          b.setAttribute("aria-pressed", String(b.dataset.setLang === lang));
+        });
+        document.querySelectorAll("[data-aria-ja]").forEach((el) => {
+          el.setAttribute("aria-label", lang === "en" ? el.dataset.ariaEn : el.dataset.ariaJa);
+        });
+        document.querySelectorAll(".copy-button").forEach((btn) => {
+          const label = btn.querySelector(".copy-label");
+          if (label) label.textContent = btn.classList.contains("copied") ? STR[lang].copied : STR[lang].copy;
+        });
+
+        if (persist) {
+          try { localStorage.setItem("dsap-lang", lang); } catch (e) {}
+        }
+      };
+
+      document.querySelectorAll("[data-set-lang]").forEach((b) => {
+        b.addEventListener("click", () => applyLang(b.dataset.setLang, true));
+      });
 
       const showToast = (message) => {
         if (!toast) return;
@@ -1282,11 +689,10 @@ Get-FileHash .\Dev-ipa-code-Portable.zip -Algorithm SHA256</code></pre>
           try {
             await navigator.clipboard.writeText(text);
             return;
-          } catch {
+          } catch (e) {
             // Fall back to execCommand when the Clipboard API is unavailable or denied.
           }
         }
-
         const textarea = document.createElement("textarea");
         textarea.value = text;
         textarea.setAttribute("readonly", "");
@@ -1294,13 +700,9 @@ Get-FileHash .\Dev-ipa-code-Portable.zip -Algorithm SHA256</code></pre>
         textarea.style.opacity = "0";
         document.body.appendChild(textarea);
         textarea.select();
-
         const copied = document.execCommand("copy");
         document.body.removeChild(textarea);
-
-        if (!copied) {
-          throw new Error("Copy failed");
-        }
+        if (!copied) throw new Error("Copy failed");
       };
 
       document.querySelectorAll("[data-copy-target]").forEach((button) => {
@@ -1308,25 +710,25 @@ Get-FileHash .\Dev-ipa-code-Portable.zip -Algorithm SHA256</code></pre>
         button.addEventListener("click", async () => {
           const target = document.getElementById(button.dataset.copyTarget);
           if (!target) return;
-
           const label = button.querySelector(".copy-label");
-          const originalLabel = label ? label.textContent : "";
 
           try {
             await copyText(target.textContent.trim());
             button.classList.add("copied");
-            if (label) label.textContent = "コピー済み";
-            showToast("SHA-256 をコピーしました");
+            if (label) label.textContent = STR[getLang()].copied;
+            showToast(STR[getLang()].toast);
             window.clearTimeout(resetTimer);
             resetTimer = window.setTimeout(() => {
               button.classList.remove("copied");
-              if (label) label.textContent = originalLabel;
+              if (label) label.textContent = STR[getLang()].copy;
             }, 1800);
           } catch (error) {
-            showToast("コピーできませんでした。手動で選択してください。");
+            showToast(STR[getLang()].fail);
           }
         });
       });
+
+      applyLang(getLang(), false);
     })();
   </script>
 </body>
