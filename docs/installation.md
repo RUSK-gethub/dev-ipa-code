@@ -19,8 +19,8 @@ SHA-256 for the prepared (unpublished) v0.14.0 Windows artifacts, from the local
 
 | File | SHA-256 |
 |---|---|
-| `Dev-ipa-code-Setup.exe` | `063b15a207460ccd2ae85b9ad7d70d80e959e30e114be9544f23b7f8022fa2e3` |
-| `Dev-ipa-code-Portable.zip` | `6bcf467b08074d2d62b54b439c79609bdbd6eb12f1c80bfb874e9d0b5444d24c` |
+| `Dev-ipa-code-Setup.exe` | `340659cc19792d6d0d09b51f12290cb994b3dc24e77c2fda2560ce771606fdeb` |
+| `Dev-ipa-code-Portable.zip` | `2b51bcdae05514569162c7e887778803bd3f145043903c05e0fb498d074aa995` |
 
 `checksums.txt` also lists the Python wheel, sdist, and release documents.
 
