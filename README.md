@@ -50,17 +50,16 @@ The v0.14.0 Windows build was verified on Windows 11 with LLVM (`clang` + `ld64.
 
 Free Apple ID provisioning is commonly limited to 3 apps at a time and 10 App IDs per week (Apple's latest official terms are unverified / 未確認). Free provisioning profiles expire and need re-signing.
 
-### Development build additions (v0.14.0, unreleased)
+### v0.14.0 additions (released)
 
-The latest public release is v0.13.0. The current source tree is v0.14.0; its
-Windows artifacts are built and verified locally but not yet published.
-Development additions include:
+The latest public release is v0.14.0, available on GitHub Releases for Windows.
+v0.14.0 additions include:
 
 - `dsap update`: checks the latest GitHub Release, asks for user confirmation, downloads the release asset plus `checksums.txt`, verifies SHA-256, then applies `Dev-ipa-code-Portable.zip` with a backup and rollback on failure, or launches the verified `Dev-ipa-code-Setup.exe`. It does not download or install without confirmation (`--yes` is required in non-interactive use). See [docs/update.md](docs/update.md) and [docs/installation.md](docs/installation.md).
 - Reproducible SDK-free build steps: [docs/sdk-free-build.md](docs/sdk-free-build.md) and [`examples/hello-ios/`](examples/hello-ios/).
 - Signing and device-install research memo: [docs/signing-install-research.md](docs/signing-install-research.md).
 
-### Download & Installation (v0.13.0)
+### Download & Installation (v0.14.0)
 
 Windows builds are available from the [GitHub Releases](https://github.com/RUSK-gethub/dev-ipa-code/releases) page:
 
@@ -68,8 +67,7 @@ Windows builds are available from the [GitHub Releases](https://github.com/RUSK-
 - `Dev-ipa-code-Portable.zip` — extract-and-run portable build
 - `checksums.txt` — SHA-256 digests for the release artifacts
 
-SHA-256 for the prepared (unpublished) v0.14.0 Windows artifacts, from the local
-`release/checksums.txt`:
+SHA-256 for the v0.14.0 Windows artifacts, from the release's `checksums.txt`:
 
 | File | SHA-256 |
 |---|---|
@@ -92,7 +90,7 @@ Get-Content .\checksums.txt
 A matching digest proves integrity only; it does not prove who built the artifact.
 
 ### Current Status & Expectations
-- **v0.13.0 released:** The source code is public on GitHub, and v0.13.0 is the current Windows release. The v0.14.0 build is prepared and verified locally, pending publication.
+- **v0.14.0 released:** The source code is public on GitHub, and v0.14.0 is the current Windows release.
 - **Early development:** The UI, features, and behavior may change significantly in later releases.
 - **No promises / May be dropped:** This is a personal project. Depending on time, technical hurdles, or priorities, development may pause or be abandoned altogether. Please keep that in mind before relying on it.
 
@@ -124,15 +122,15 @@ v0.14.0 は、Apple の iPhoneOS SDK を使わず、Windows 11 + LLVM（`clang` 
 
 無料 Apple ID のプロビジョニングは、一般に同時 3 アプリ・1 週間あたり 10 App ID が上限とされる（Apple の最新公式条件は未確認）。無料プロファイルは有効期限が短く、再署名が必要。
 
-### 開発版での追加（v0.14.0・未リリース）
+### v0.14.0 での追加（公開済み）
 
-最新の公開リリースは v0.13.0。現在のソースツリーは v0.14.0 で、Windows 向け成果物はローカルでビルド・検証済みだが未公開。開発版では次を追加した:
+最新の公開リリースは v0.14.0。Windows 向けのインストーラーとポータブル版は GitHub Releases で配布している。v0.14.0 では次を追加した:
 
 - `dsap update`: 最新の GitHub Release を確認し、ユーザー確認のうえで配布物と `checksums.txt` をダウンロードして SHA-256 を検証する。その後 `Dev-ipa-code-Portable.zip` はバックアップと失敗時ロールバック付きで適用し、`Dev-ipa-code-Setup.exe` は検証後に起動する。確認なしのダウンロード・インストールは行わない（非対話では `--yes` が必要）。詳細は [docs/update.md](docs/update.md) と [docs/installation.md](docs/installation.md)。
 - SDK なしビルドの再現手順: [docs/sdk-free-build.md](docs/sdk-free-build.md) と [`examples/hello-ios/`](examples/hello-ios/)。
 - 署名・実機インストールの調査メモ: [docs/signing-install-research.md](docs/signing-install-research.md)。
 
-### ダウンロードとインストール（v0.13.0）
+### ダウンロードとインストール（v0.14.0）
 
 Windows 向けビルドは [GitHub Releases](https://github.com/RUSK-gethub/dev-ipa-code/releases) で配布している。
 
@@ -140,7 +138,7 @@ Windows 向けビルドは [GitHub Releases](https://github.com/RUSK-gethub/dev-
 - `Dev-ipa-code-Portable.zip` — 展開して実行するポータブル版
 - `checksums.txt` — 配布物の SHA-256 一覧
 
-準備済み（未公開）の v0.14.0 Windows 向け成果物の SHA-256（ローカルの `release/checksums.txt` より）:
+v0.14.0 Windows 向け成果物の SHA-256（リリースの `checksums.txt` より）:
 
 | ファイル | SHA-256 |
 |---|---|
@@ -163,7 +161,7 @@ Get-Content .\checksums.txt
 ハッシュの一致は改ざんされていないことの確認であり、作成者の証明ではない。
 
 ### 現在の状況とお願い（必ず読んでほしいこと）
-- **v0.13.0 公開済み：** ソースコードは GitHub で公開しており、v0.13.0 が現在の Windows 向け公開リリースだ。v0.14.0 はローカルで準備・検証済みで、公開待ち。
+- **v0.14.0 公開済み：** ソースコードは GitHub で公開しており、v0.14.0 が現在の Windows 向け公開リリースだ。
 - **開発中：** UI や機能、挙動は今後のリリースで大きく変更される可能性がある。
 - **個人プロジェクト・諦める可能性あり：** あくまで個人の趣味・実験プロジェクトだから、モチベーションや技術的な壁、他の優先事項次第では途中で止まったり、そのまま諦めるかもしれない。その点だけは理解してほしい。
 
