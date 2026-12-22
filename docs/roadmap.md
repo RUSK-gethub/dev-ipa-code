@@ -1,11 +1,10 @@
 # Roadmap
 
-Status reflects the local v0.14.0 development build. v0.13.0 is published on
-GitHub Releases (unsigned installer, portable archive, and checksums). The
-v0.14.0 changes — `dsap update`, SDK-free build reproduction docs, and the
-signing/install research memo — are implemented locally; its Windows artifacts
-are built and verified in `release/` but not pushed or released. Signing and
-device installation remain unimplemented.
+Status reflects the published v0.14.0 release. v0.14.0 is published on GitHub
+Releases (unsigned installer, portable archive, and checksums). The v0.14.0
+changes — `dsap update`, SDK-free build reproduction docs, and the
+signing/install research memo — are included in the release. Signing and device
+installation remain unimplemented.
 
 | Phase | Scope | Status |
 |---|---|---|
@@ -21,9 +20,9 @@ device installation remain unimplemented.
 | 9 | Integrated terminal | PowerShell 7, Windows PowerShell, and `cmd.exe` tabs, project-root working directories, command history, and `dsap` CLI shortcuts implemented and tested in v0.9; GUI build execution added in v0.11 |
 | 10 | Extension system | manifest validation, loader, API permission guards, CLI commands, and GUI manager implemented and tested in v0.10; no OS sandbox, registry, signature verification, or auto-update |
 | 11 | GUI build execution (user-directed iteration; the master specification's licensing scope is deferred) | shared `run_build` service, background GUI worker, and streaming Build Log implemented and tested in v0.11 with fake toolchains; licensing command remains unimplemented |
-| 12 | GitHub integration, CI, releases, docs | public repository and exact description verified; link checks, CI checksum generation, and a tag-triggered draft release workflow added in v0.12; v0.13.0 published on GitHub Releases (2026-12-13); v0.14.0 release artifacts verified locally |
+| 12 | GitHub integration, CI, releases, docs | public repository and exact description verified; link checks, CI checksum generation, and a tag-triggered draft release workflow added in v0.12; v0.13.0 published on GitHub Releases (2026-12-13); v0.14.0 published on GitHub Releases (2026-12-22) |
 | 12.1 | GUI usability and English/Japanese interface (user-directed follow-up to Phase 12) | translated application-owned GUI text, persisted language setting, immediate switching, and catalogue/regression tests added in v0.12.1; build, compiler, linker, extension, and terminal output remains untranslated |
-| 13 | Windows installer and portable build | per-user Inno Setup installer, one-folder PyInstaller build, console-free GUI launcher, portable ZIP, combined checksums, build/verification scripts, CI job, and validation implemented in v0.13.0. v0.14.0 adds `dsap update` with confirmation, SHA-256 verification, and portable backup/rollback; the v0.14.0 artifacts are built and verified locally |
+| 13 | Windows installer and portable build | per-user Inno Setup installer, one-folder PyInstaller build, console-free GUI launcher, portable ZIP, combined checksums, build/verification scripts, CI job, and validation implemented in v0.13.0. v0.14.0 adds `dsap update` with confirmation, SHA-256 verification, and portable backup/rollback, and is published on GitHub Releases (2026-12-22) |
 | 14 | Stable 1.0 | not started |
 | 15 | Future expansion (LSP, debugging, themes, speed) | not started |
 

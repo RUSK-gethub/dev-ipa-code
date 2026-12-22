@@ -4,10 +4,9 @@ All notable changes to Dev ipa code are documented here.
 
 The project uses `MAJOR.MINOR.PATCH` semantic versioning.
 
-## [0.14.0] - Unreleased
+## [0.14.0] - 2026-12-22
 
-The latest public release is v0.13.0. The entries below describe the local
-v0.14.0 development build, which has not been published.
+v0.14.0 is the latest public release.
 
 ### Added
 
@@ -76,6 +75,13 @@ v0.14.0 development build, which has not been published.
 - The main window title no longer repeats the product name on Windows.
 - The Japanese Build Log placeholder wraps cleanly instead of showing a horizontal
   scrollbar.
+
+### Publication
+
+- Published on GitHub Releases on 2026-12-22 as v0.14.0 with unsigned
+  `Dev-ipa-code-Setup.exe`, `Dev-ipa-code-Portable.zip`, and `checksums.txt`.
+- The release artifacts include `dsap update`, SDK-free build reproduction docs,
+  and the signing/install research memo.
 
 ## [0.13.0] - 2026-12-13
 

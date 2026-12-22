@@ -26,23 +26,19 @@ Use this text exactly:
 
 ## Publication state
 
-As of 2026-12-21, the canonical GitHub repository is public and contains the
-full repository tree for the v0.13.0 release (source, documentation, installer,
+As of 2026-12-22, the canonical GitHub repository is public and contains the
+full repository tree for the v0.14.0 release (source, documentation, installer,
 scripts, tests, workflows, and license/notice files), not only `README.md` and
-`LICENSE`. **v0.13.0 is the only published release** (published 2026-12-13),
-with unsigned `Dev-ipa-code-Setup.exe`, `Dev-ipa-code-Portable.zip`, and
-`checksums.txt`. The published v0.13.0 artifacts do not include the v0.14.0
-`dsap update` command.
+`LICENSE`. **v0.14.0 is the latest published release** (published 2026-12-22),
+and v0.13.0 was published on 2026-12-13. Both releases ship unsigned
+`Dev-ipa-code-Setup.exe`, `Dev-ipa-code-Portable.zip`, and `checksums.txt`.
+v0.14.0 adds the `dsap update` command; the published v0.13.0 artifacts do not
+include it.
 
-As of 2026-12-21, the local development checkout contains later **v0.14.0
-development commits** that have not been pushed, tagged, or released. The v0.14.0 Windows artifacts
-(installer, portable archive, wheel, sdist, combined `checksums.txt`, and
-release documents) are built and verified locally in `release/`; `dsap update`,
-the SDK-free build reproduction docs, and the signing/install research memo are
-included in those local commits. Local commits, test results, and builds in
-`dist/` and `release/` are not public release artifacts for v0.14.0. Do not
-link to a v0.14.0 release until it has been published and its assets are
-actually available.
+The local checkout and `main` track the v0.14.0 release. Builds and test results
+in the local `dist/` and `release/` directories are local outputs and are not
+public release artifacts; use the assets attached to the published GitHub
+Release.
 
 ## Link policy
 
@@ -141,8 +137,8 @@ that the binaries are unsigned. Do not publish a release created locally by
 automation; automation in this repository only creates a draft and never signs
 or publishes it. Create the tag only after CI passes; the release workflow builds
 and smoke-tests the wheel and the Windows distribution but does not re-run the
-full test matrix. The workflow ran successfully for the `v0.13.0` tag and has
-not been run for `v0.14.0`. The published v0.13.0 release body predates the
+full test matrix. The workflow ran successfully for the `v0.13.0` and
+`v0.14.0` tags. The published v0.13.0 release body predates the
 body-digest procedure and contains only the generated changelog link; verify its
 assets against the attached `checksums.txt`, which proves integrity against
 that manifest, not publisher identity.
@@ -153,15 +149,13 @@ before they are attached to a draft.
 
 ## Current limits
 
-- v0.13.0 is published on GitHub Releases. No v0.14.0 tag, release, or package
-  registry entry exists yet; v0.14.0 artifacts exist only in the local ignored
-  `release/` directory until a release is explicitly published.
-- As of 2026-12-21, the local v0.14.0 development commits have not been pushed.
-  Publishing v0.14.0 requires a manual tag/push and release publication; local
-  automation never pushes, tags, signs, or publishes.
-- `dsap update` (v0.14.0 development build) calls the public GitHub Releases API
-  to check the latest release and download release assets. It does not create
-  issues, pull requests, tags, or releases.
+- v0.14.0 is published on GitHub Releases (2026-12-22), and v0.13.0 remains
+  available as the previous release. No package registry entry exists.
+- Local automation never pushes, tags, signs, or publishes; release publication
+  requires a manual tag/push and a human-reviewed release.
+- `dsap update` (v0.14.0) calls the public GitHub Releases API to check the
+  latest release and download release assets. It does not create issues, pull
+  requests, tags, or releases.
 - Release assets are unsigned. Code signing, provisioning, notarization, App
   Store validation, and device installation are not implemented. Signing and
   device transfer are separate steps; `dsap inspect` is structural only.

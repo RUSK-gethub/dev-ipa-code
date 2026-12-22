@@ -1,10 +1,9 @@
 # Installer
 
 Phase 13 implements the Windows installer, portable archive, and release
-checksums. The latest public release is v0.13.0; the current local source is
-the unreleased v0.14.0 development build, which includes `dsap update` and the
-release-body checksum procedure below. The build script never signs, tags,
-uploads, or publishes anything.
+checksums. The latest public release is v0.14.0, which includes `dsap update`
+and the release-body checksum procedure below. The build script never signs,
+tags, uploads, or publishes anything.
 
 ## Sources
 

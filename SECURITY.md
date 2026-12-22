@@ -2,8 +2,8 @@
 
 ## Supported versions
 
-The currently supported public release is v0.13.0. The v0.14.0 development
-line is not published yet, and local v0.14.0 builds are not public releases.
+The currently supported public release is v0.14.0. Local development builds
+are not public releases.
 
 ## Reporting a vulnerability
 

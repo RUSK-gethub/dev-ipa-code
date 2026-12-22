@@ -1,7 +1,7 @@
 # Automatic update (`dsap update`)
 
-Implemented in the v0.14.0 development build (not yet published). The published
-v0.13.0 artifacts do not contain this command.
+Implemented in v0.14.0. The published v0.13.0 artifacts do not contain this
+command.
 
 `dsap update` checks the latest GitHub Release for
 `RUSK-gethub/dev-ipa-code`, compares its tag with the running version, and after

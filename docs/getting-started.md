@@ -35,11 +35,10 @@ py -3.11 -m venv .venv
 ```
 
 The `gui` extra installs PySide6. Omit it if you only need the CLI; the GUI then
-exits with an install hint. v0.13.0 is published on GitHub Releases with a
-per-user Windows installer and a portable archive. The current v0.14.0
-development source adds `dsap update` and the documentation listed in
-[Documentation](README.md); its Windows artifacts are built and verified locally
-but not yet published. See [Installation](installation.md),
+exits with an install hint. v0.14.0 is published on GitHub Releases with a
+per-user Windows installer and a portable archive. v0.14.0 adds `dsap update`
+and the documentation listed in [Documentation](README.md). See
+[Installation](installation.md),
 [SDK-free iOS builds on Windows](sdk-free-build.md), and
 [GitHub integration](github-integration.md).
 
@@ -190,11 +189,11 @@ dsap gui --smoke-test
   validation, and device installation are not implemented. Signing and device
   transfer are separate steps. Real-device behavior of a signed build is not
   verified in this repository.
-- v0.13.0 is published on GitHub Releases as unsigned artifacts; the current
-  v0.14.0 development build adds `dsap update` (latest release check with user
-  confirmation, SHA-256 verification, and portable backup/rollback) and is not
-  released yet. A tag-triggered workflow creates a draft release that a human
-  must review and publish, including the SHA-256 values in the release body.
+- v0.14.0 is published on GitHub Releases as unsigned artifacts and adds
+  `dsap update` (latest release check with user confirmation, SHA-256
+  verification, and portable backup/rollback). A tag-triggered workflow creates
+  a draft release that a human must review and publish, including the SHA-256
+  values in the release body.
 - A structurally valid unsigned IPA is not installable on a normal iPhone with
   Windows alone. Apple tooling and signing requirements still apply, and free
   Apple ID provisioning is commonly limited to 3 apps at a time and 10 App IDs

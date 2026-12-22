@@ -261,8 +261,7 @@ Extensions run in the same Python process. Permission checks cover the
 Checks the latest GitHub Release (`RUSK-gethub/dev-ipa-code`) for a newer
 version, requires user confirmation before downloading, fetches `checksums.txt`
 and the selected release asset, verifies SHA-256, and applies the update.
-Implemented in the v0.14.0 development build (not yet published). The published
-v0.13.0 artifacts did not include it.
+Implemented in v0.14.0. The published v0.13.0 artifacts did not include it.
 
 ```powershell
 dsap update --check
