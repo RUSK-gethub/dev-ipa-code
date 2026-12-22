@@ -43,3 +43,6 @@ Desktop.ini
 credentials.json
 secrets.*
 .aws/
+
+# Local tool configuration
+/opencode.json
