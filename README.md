@@ -2,9 +2,34 @@
 
 > Project: IPA packaging on Windows, built for devs.
 
-**Development tool for creating IPA files on Windows**
+**Windows-native CLI & IDE tool for packaging, inspecting, and validating iOS `.ipa` files.**<br>
+Windows 環境で IPA のパッケージング・構造検証・ビルドパイプラインを完結させる開発ツール
+
+[![Release](https://img.shields.io/github/v/release/RUSK-gethub/dev-ipa-code?label=release)](https://github.com/RUSK-gethub/dev-ipa-code/releases/latest)
+[![License: GPL v3](https://img.shields.io/github/license/RUSK-gethub/dev-ipa-code?label=license)](https://github.com/RUSK-gethub/dev-ipa-code/blob/main/LICENSE)
+[![Platform](https://img.shields.io/badge/platform-Windows-0078D4)](https://github.com/RUSK-gethub/dev-ipa-code/releases)
+[![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13-3776AB)](https://github.com/RUSK-gethub/dev-ipa-code/blob/main/pyproject.toml)
+[![Tests](https://img.shields.io/github/actions/workflow/status/RUSK-gethub/dev-ipa-code/ci.yml?label=tests)](https://github.com/RUSK-gethub/dev-ipa-code/actions/workflows/ci.yml)
 
 [English](#english) | [日本語](#日本語)
+
+---
+
+## Scope at a glance / ひと目でわかる範囲
+
+| Workflow / 工程 | `dsap` (Windows) | macOS / Xcode |
+| :--- | :---: | :---: |
+| **IPA packaging & repackaging** (パッケージング・再梱包) | ✅ Supported | ✅ |
+| **Structure & bundle validation** (構成・構造の静的検証) | ✅ Supported | ✅ |
+| **Build pipeline & CLI diagnostics** (パイプライン診断・CLI実行) | ✅ Supported | ✅ |
+| **Local GUI / IDE inspection** (GUIでのファイル・問題箇所確認) | ✅ Supported | — |
+| **Bundled Obj-C sample build with LLVM** (同梱Obj-CサンプルのLLVMビルド) | ✅ Verified | ✅ |
+| **Full native iOS app / Swift / Apple SDK builds** (本格的なネイティブビルド) | ❌ Not supported | ✅ Required |
+| **Official Apple code signing / App Store submission** (公式本署名・提出) | ❌ Not supported | ✅ Required |
+| **Real-device install with a signed build** (署名済みビルドの実機導入) | ⚠️ Not verified | ✅ |
+
+`dsap` does **not** pretend that Windows alone replaces Apple's official toolchain. `dsap inspect` is **structural only**; it does not verify signatures, provisioning profiles, entitlements, notarization, or device behavior. Signing, provisioning, and device transfer are separate steps, and the IPA produced locally is **unsigned**.<br>
+`dsap` は「Windows単体でApple公式環境を完全に代替できる」とは謳いません。`dsap inspect` は**構造検証のみ**で、署名・プロビジョニング・entitlements・公証・実機動作は検証しません。署名・プロビジョニング・実機転送は別工程で、ローカルで生成される IPA は**未署名**です。
 
 ---
 
